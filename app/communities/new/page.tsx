@@ -28,6 +28,7 @@ export default function NewCommunity() {
     e.preventDefault();
     if (!name.trim()) return setError("Please give your community a name.");
     const id = d.createCommunity({ name, type, description, gradient, coverImage, photo });
+    if (typeof id !== "string") return setError(id.error);
     router.push(`/community/?id=${id}`);
   }
 

@@ -29,6 +29,11 @@ export type DemoEvent = {
   dream: string; // the dream wish
   createdBy?: PersonId; // the organiser
   sample?: boolean;
+  /** Who the celebration is for (a member), if chosen. */
+  forPerson?: PersonId;
+  /** Surprise: hidden from forPerson until the organiser reveals it. */
+  surprise?: boolean;
+  revealedAt?: number;
   celebrated?: boolean; // goal reached and celebrated
   celebratedAt?: number;
   removed?: boolean; // taken down by a moderator
@@ -156,4 +161,14 @@ export type ModerationAction = { id: string; reportId: string; byId: PersonId; a
 
 export const reports: Report[] = [
   { id: "r1", communityId: "sharma-family", reporterId: "neha", target: { type: "contribution", contributionId: "c4" }, summary: "A contribution record on Anjali's Wedding (₹11,000)", reason: "fake", note: "I don't think this was given.", status: "open", when: "2h ago" },
+];
+
+/** A person's own list of dreams, written any time (not tied to a celebration). Visible to their communities. */
+export type WishBoxOccasion = "birthday" | "engagement" | "wedding" | "anniversary" | "any";
+export type WishBoxItem = { id: string; personId: PersonId; title: string; occasion: WishBoxOccasion };
+export const wishBox: WishBoxItem[] = [
+  { id: "wb1", personId: "neha", title: "A laptop for my studies", occasion: "birthday" },
+  { id: "wb2", personId: "neha", title: "A Goa trip with my college friends", occasion: "any" },
+  { id: "wb3", personId: "amit", title: "Kedarnath yatra with Mummy and Papa", occasion: "any" },
+  { id: "wb4", personId: "priya", title: "A family photoshoot with everyone", occasion: "anniversary" },
 ];

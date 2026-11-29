@@ -5,6 +5,7 @@ import type { Celebration } from "@/lib/celebrations";
 import { useDemo } from "@/lib/demo/store";
 import { Panel } from "@/components/celebrate/Theme";
 import { ReportButton } from "@/components/app/ReportButton";
+import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const chip = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-small font-semibold transition active:scale-[0.98]";
@@ -78,6 +79,7 @@ export function Contributions({ eventId, c }: { eventId: string; c: Celebration 
             Message <span className="font-normal text-white/60">(optional)</span>
             <input value={message} maxLength={120} onChange={(e) => setMessage(e.target.value)} placeholder="Blessings!" className={`${box} mt-1 min-h-12`} />
           </label>
+          {findPaymentDetails(message) && <p role="alert" data-testid="payment-warning" className="rounded-2xl bg-[#ffb4c4]/15 px-4 py-3 text-small text-[#ffd0da]">{PAYMENT_BLOCKED}</p>}
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-small">
             <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-5 w-5 accent-[#fe8f02]" />
             <span>

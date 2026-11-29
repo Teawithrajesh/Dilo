@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { Avatar } from "@/components/app/Avatar";
+import { TheirWishBox } from "@/components/app/WishBox";
 import { PrivateWall } from "@/components/app/CommunityView";
 import { QueryParam } from "@/components/app/QueryParam";
 import { SectionTitle } from "@/components/app/ui";
@@ -91,6 +92,7 @@ function Members({ id }: { id: string }) {
                 </span>
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-tiny font-semibold" data-testid="member-role">{roleLabel[m.role]}</span>
               </div>
+              <TheirWishBox personId={m.personId} />
               {!isMe && (
                 <div className="mt-2 flex flex-wrap items-start gap-1">
                   <ReportButton communityId={id} target={{ type: "member", personId: m.personId }} summary={`Member: ${m.person.name}`} label="Report" />

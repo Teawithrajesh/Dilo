@@ -5,7 +5,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as seed from "./data";
 import { isBirthdayToday, todayKey, validBirthday, type Birthday } from "@/lib/birthday";
-import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish } from "./data";
+import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
+import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
 
@@ -45,9 +46,15 @@ type DemoState = {
   myNotices: Notice[];
   unread: number;
   // actions
-  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string }) => string;
+  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string }) => string | { error: string };
   setCommunityImages: (communityId: string, images: { coverImage?: string; photo?: string }) => Result;
-  createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string }) => { ok: true; id: string } | { ok: false; error: string };
+  createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string; forPerson?: PersonId; surprise?: boolean }) => { ok: true; id: string } | { ok: false; error: string };
+  revealSurprise: (eventId: string) => Result;
+  /** Is this celebration a surprise that is still hidden from its person? */
+  isHiddenSurprise: (e: DemoEvent) => boolean;
+  wishBoxOf: (personId: PersonId) => WishBoxItem[];
+  addToWishBox: (w: { title: string; occasion: WishBoxOccasion }) => Result;
+  removeFromWishBox: (id: string) => void;
   setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => void;
   createInvite: (communityId: string) => InviteLink | null;
   revokeInvite: (code: string) => void;
@@ -128,6 +135,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { amit: { birthday: { d: now.getDate(), m: now.getMonth() + 1 }, shareBirthday: true } };
   });
   const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
+  const [wishBox, setWishBox] = useState<WishBoxItem[]>(seed.wishBox);
   const [anonDefault, setAnonDefault] = useState<Partial<Record<PersonId, boolean>>>({});
   const [blocks, setBlocks] = useState<{ by: PersonId; who: PersonId }[]>([]);
   const [reports, setReports] = useState<Report[]>(seed.reports);
@@ -204,13 +212,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const myNotices = [...birthdayNotices, ...notices.filter((n) => n.personId === meId)];
     // "Recorded" always comes from the contribution records (self-reported + confirmed).
     const recordedFor = (eid: string) => contribs.filter((c) => c.eventId === eid).reduce((t, c) => t + c.amount, 0);
-    const liveEvents = events.filter((e) => !e.removed).map((e) => ({ ...e, recorded: recordedFor(e.id) }));
+    // A surprise stays hidden from the person it is for until the organiser reveals it.
+    const hiddenFromMe = (e: DemoEvent) => !!e.surprise && !e.revealedAt && !!meId && e.forPerson === meId;
+    const hiddenEventIds = new Set(events.filter(hiddenFromMe).map((e) => e.id));
+    const liveEvents = events.filter((e) => !e.removed && !hiddenFromMe(e)).map((e) => ({ ...e, recorded: recordedFor(e.id) }));
     const findEvent = (eid: string) => liveEvents.find((e) => e.id === eid);
     const isOrganiser = (eid: string) => {
       const e = findEvent(eid);
       if (!e || !meId) return false;
       const r = roleOf(e.communityId, meId);
-      return r !== null && (e.createdBy === meId || r === "owner" || r === "admin");
+      return r !== null && e.forPerson !== meId && (e.createdBy === meId || r === "owner" || r === "admin");
     };
     const organisersOf = (e: DemoEvent) =>
       memberships
@@ -221,6 +232,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
     const ownersOf = (cid: string) => memberships.filter((m) => m.communityId === cid && m.role === "owner");
+    const shares = (pid: PersonId) => !!meId && memberships.some((m) => m.personId === pid && memberships.some((x) => x.personId === meId && x.communityId === m.communityId));
 
     const notify = (personIds: PersonId[], text: string, href?: string) =>
       setNotices((n) => [
@@ -281,6 +293,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       unread: myNotices.filter((n) => !n.read).length,
 
       createCommunity: ({ name, type, description, gradient, coverImage, photo }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
+        if (findPaymentDetails(name, description)) return { error: PAYMENT_BLOCKED };
         const id = slugify(name);
         setCommunities((c) => [...c, { id, name: name.trim(), type, description: description.trim(), gradient, coverImage, photo }]);
         if (meId) setMemberships((m) => [...m, { communityId: id, personId: meId, role: "owner" }]);
@@ -293,17 +306,51 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
 
-      createEvent: ({ communityId, kind, title, date, goal, dream, photo, invitation }) => once(`createEvent:${meId}:${communityId}:${title.trim()}:${date}`, () => {
+      createEvent: ({ communityId, kind, title, date, goal, dream, photo, invitation, forPerson, surprise }) => once(`createEvent:${meId}:${communityId}:${title.trim()}:${date}`, () => {
         if (!meId || !can.createEvent(roleIn(communityId))) return { ok: false, error: "Join this community before adding a celebration." };
+        if (findPaymentDetails(title, dream)) return { ok: false, error: PAYMENT_BLOCKED };
+        if (forPerson && roleOf(communityId, forPerson) === null) return { ok: false, error: "Please choose someone from this community." };
+        if (surprise && !forPerson) return { ok: false, error: "Choose who the surprise is for." };
+        if (surprise && forPerson === meId) return { ok: false, error: "You can't plan a surprise for yourself. 🙂" };
         const id = slugify(title);
-        setEvents((e) => [...e, { id, communityId, kind, title: title.trim(), date, goal, recorded: 0, wishes: 0, dream: dream.trim(), createdBy: meId, photo, invitation }]);
-        // Every member of the community hears about it (except the person who added it).
-        const others = memberships.filter((m) => m.communityId === communityId && m.personId !== meId).map((m) => m.personId);
+        setEvents((e) => [...e, { id, communityId, kind, title: title.trim(), date, goal, recorded: 0, wishes: 0, dream: dream.trim(), createdBy: meId, photo, invitation, forPerson, surprise: !!surprise }]);
+        // Every member of the community hears about it (except the person who added it, and the surprise person).
+        const others = memberships.filter((m) => m.communityId === communityId && m.personId !== meId && !(surprise && m.personId === forPerson)).map((m) => m.personId);
         const when = new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-        notify(others, `${person(meId).short} added a new celebration in ${community(communityId)?.name}: ${title.trim()} on ${when}.`);
+        notify(
+          others,
+          surprise
+            ? `🤫 Surprise for ${person(forPerson!).short}! ${person(meId).short} added ${title.trim()} on ${when}. Please don't tell them.`
+            : `${person(meId).short} added a new celebration in ${community(communityId)?.name}: ${title.trim()} on ${when}.`,
+          `/event/?id=${id}`,
+        );
         log(communityId, `${person(meId).short} created ${title.trim()}.`, id);
         return { ok: true, id };
       }),
+
+      revealSurprise: (eid) => once(`reveal:${eid}`, () => {
+        const e = events.find((x) => x.id === eid);
+        if (!e || !e.surprise || e.revealedAt) return { ok: false, error: "This isn't a hidden surprise." };
+        if (!isOrganiser(eid)) return { ok: false, error: "Only the organiser can reveal the surprise." };
+        setEvents((list) => list.map((x) => (x.id === eid ? { ...x, revealedAt: Date.now() } : x)));
+        if (e.forPerson) notify([e.forPerson], `🎁 Surprise! Your family planned ${e.title} for you. Tap to see it. ❤️`, `/event/?id=${eid}`);
+        log(e.communityId, `🎁 The surprise ${e.title} was revealed!`, eid);
+        return { ok: true };
+      }),
+      isHiddenSurprise: (e) => !!e.surprise && !e.revealedAt,
+
+      wishBoxOf: (pid) => (pid === meId || shares(pid) ? wishBox.filter((w) => w.personId === pid) : []),
+      addToWishBox: ({ title, occasion }) => {
+        if (!meId) return { ok: false, error: "Not signed in." };
+        const t = title.trim();
+        if (!t) return { ok: false, error: "Please write your dream." };
+        if (t.length > 80) return { ok: false, error: "Please keep it under 80 characters." };
+        if (findPaymentDetails(t)) return { ok: false, error: PAYMENT_BLOCKED };
+        if (wishBox.filter((w) => w.personId === meId).length >= 8) return { ok: false, error: "Your Wish Box can hold 8 dreams. Remove one first." };
+        setWishBox((list) => [...list, { id: `wb-${Date.now()}`, personId: meId, title: t, occasion }]);
+        return { ok: true };
+      },
+      removeFromWishBox: (id) => setWishBox((list) => list.filter((w) => !(w.id === id && w.personId === meId))),
 
       setEventImages: (eventId, images) => {
         setEvents((e) => e.map((x) => (x.id === eventId && roleIn(x.communityId) !== null ? { ...x, ...images } : x)));
@@ -389,6 +436,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!isOrganiser(eid)) return { ok: false, error: "Only the organiser can add wishes." };
         if (!w.title.trim()) return { ok: false, error: "Please name the wish." };
         if (!Number.isInteger(w.cost) || w.cost <= 0) return { ok: false, error: "Please enter the cost in whole rupees." };
+        if (findPaymentDetails(w.title, w.link)) return { ok: false, error: PAYMENT_BLOCKED };
         const pos = Math.max(0, ...wishes.filter((x) => x.eventId === eid).map((x) => x.position)) + 1;
         setWishes((list) => [...list, { id: `w-${Date.now()}`, eventId: eid, title: w.title.trim(), cost: w.cost, priority: w.priority, link: w.link?.trim() || undefined, fulfilled: false, position: pos }]);
         const e = findEvent(eid)!;
@@ -401,6 +449,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!w || !isOrganiser(w.eventId)) return { ok: false, error: "Only the organiser can edit wishes." };
         if (patch.title !== undefined && !patch.title.trim()) return { ok: false, error: "Please name the wish." };
         if (patch.cost !== undefined && (!Number.isInteger(patch.cost) || patch.cost <= 0)) return { ok: false, error: "Please enter the cost in whole rupees." };
+        if (findPaymentDetails(patch.title, patch.link)) return { ok: false, error: PAYMENT_BLOCKED };
         setWishes((list) => list.map((x) => (x.id === wid ? { ...x, ...patch, title: (patch.title ?? x.title).trim() } : x)));
         return { ok: true };
       },
@@ -448,6 +497,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!e || !meId || roleIn(e.communityId) === null) return { ok: false, error: "Only members can record a contribution." };
         if (!Number.isInteger(c.amount) || c.amount <= 0) return { ok: false, error: "Please enter the amount in whole rupees." };
         if (c.amount > 1_00_00_000) return { ok: false, error: "Please enter an amount up to ₹1,00,00,000." };
+        if (findPaymentDetails(c.message)) return { ok: false, error: PAYMENT_BLOCKED };
         setContribs((list) => [...list, { id: `c-${Date.now()}`, eventId: eid, personId: meId, amount: c.amount, wishId: c.wishId || undefined, message: c.message?.trim() || undefined, anonymous: c.anonymous, status: "self_reported", when: "Just now" }]);
         const who = c.anonymous ? "Someone" : person(meId).short;
         log(e.communityId, `${who} recorded a contribution to ${e.title}.`, eid);
@@ -455,7 +505,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const total = e.recorded + c.amount;
         if (total >= e.goal && !e.celebrated) {
           setEvents((list) => list.map((x) => (x.id === eid ? { ...x, celebrated: true, celebratedAt: Date.now() } : x)));
-          const all = memberships.filter((m) => m.communityId === e.communityId).map((m) => m.personId);
+          const all = memberships.filter((m) => m.communityId === e.communityId && !(e.surprise && !e.revealedAt && m.personId === e.forPerson)).map((m) => m.personId);
           notify(all, `🎉 ${e.title} reached its goal! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।`, `/event/?id=${eid}`);
           log(e.communityId, `🎉 ${e.title} reached its goal!`, eid);
         }
@@ -478,7 +528,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
 
-      feed: (cid) => activity.filter((a) => a.communityId === cid),
+      feed: (cid) => activity.filter((a) => a.communityId === cid && !(a.eventId && hiddenEventIds.has(a.eventId))),
 
       dreamsCameTrue: [
         ...wishes
@@ -496,6 +546,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!meId) return { ok: false, error: "Not signed in." };
         if (name !== undefined && !name.trim()) return { ok: false, error: "Please enter your name." };
         if (birthday && !validBirthday(birthday)) return { ok: false, error: "Please choose a real date for your birthday." };
+        if (findPaymentDetails(name, bio)) return { ok: false, error: PAYMENT_BLOCKED };
         setProfiles((p) => {
           const cur: ProfileEdit = { ...p[meId] };
           if (name !== undefined) cur.name = name.trim().slice(0, 40);
@@ -523,6 +574,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           contributions: contribs.filter((c) => mine(c.personId)).map((c) => ({ event: findEvent(c.eventId)?.title, amount: c.amount, anonymous: c.anonymous, status: c.status, message: c.message ?? "" })),
           notifications: notices.filter((n) => n.personId === meId).map((n) => n.text),
           blocked: blocks.filter((b) => b.by === meId).map((b) => person(b.who).name),
+          wishBox: wishBox.filter((w) => w.personId === meId).map((w) => ({ dream: w.title, occasion: w.occasion })),
         };
       },
 
@@ -532,6 +584,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (lastOwnerOf.length) return { ok: false, error: `You're the only owner of ${lastOwnerOf.map((c) => c.name).join(", ")}. Make someone else an owner first.` };
         setMemberships((m) => m.filter((x) => x.personId !== meId));
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
+        setWishBox((list) => list.filter((w) => w.personId !== meId));
         return { ok: true };
       },
 
@@ -592,7 +645,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, signIn, signOut, once]);
+  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

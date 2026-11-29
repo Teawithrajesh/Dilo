@@ -13,6 +13,7 @@ import { roleLabel } from "@/lib/permissions";
 import { resetTours } from "@/lib/tour";
 import { birthdayLabel } from "@/lib/birthday";
 import { BirthdayFields, toBirthday } from "@/components/app/BirthdayFields";
+import { MyWishBox } from "@/components/app/WishBox";
 
 const box = "w-full rounded-2xl border border-white/15 bg-white/[0.04] px-4 text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none";
 const row = "flex min-h-14 items-center justify-between gap-3 px-4 font-semibold transition hover:bg-white/[0.04]";
@@ -105,6 +106,13 @@ export default function Profile() {
               ))}
             </ul>
           )}
+        </>
+      )}
+
+      {!d.isPlatformAdmin && (
+        <>
+          <SectionTitle>🎁 My Wish Box</SectionTitle>
+          <MyWishBox />
         </>
       )}
 

@@ -33,6 +33,7 @@ export function EventCard({ e, community }: { e: DemoEvent; community?: string }
           <div className="flex items-center gap-2">
             <p className="text-tiny font-semibold uppercase tracking-wider text-white/60">{c.title}</p>
             {!e.createdBy && <SampleTag />}
+            {e.surprise && !e.revealedAt && <span className="rounded-full bg-violet/40 px-2 py-0.5 text-tiny font-semibold text-white" data-testid="surprise-tag">🤫 Surprise</span>}
           </div>
           <h3 className="mt-1 font-display text-body font-bold">{e.title}</h3>
           <p className="text-small text-white/60">
