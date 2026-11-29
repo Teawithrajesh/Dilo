@@ -4,6 +4,8 @@ import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useDemo } from "@/lib/demo/store";
+import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
+import type { PersonId } from "@/lib/demo/data";
 import type { Celebration } from "@/lib/celebrations";
 import { Icon } from "@/components/Icon";
 import { Divider, Panel } from "./Theme";
@@ -140,6 +142,8 @@ export function CelebrationForm({ c }: { c: Celebration }) {
   const [invitation, setInvitation] = useState<string | undefined>();
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [forPerson, setForPerson] = useState<PersonId | "">("");
+  const [surprise, setSurprise] = useState(false);
 
   // Coming from a community page? Pre-select it.
   useEffect(() => {
@@ -152,6 +156,11 @@ export function CelebrationForm({ c }: { c: Celebration }) {
   const today = new Date().toISOString().slice(0, 10);
 
   const budgetNumber = Number(budget.replace(/[^0-9]/g, ""));
+  const chosenCommunity = signedIn && mine.length > 0 ? (mine.some((m) => m.id === communityId) ? communityId : mine[0].id) : "";
+  const people = chosenCommunity ? d.members(chosenCommunity) : [];
+  const forName = forPerson ? d.person(forPerson).short : "";
+  const theirBox = forPerson ? d.wishBoxOf(forPerson) : [];
+  const payWarning = findPaymentDetails(title, wish) ? PAYMENT_BLOCKED : null;
 
   function onBudget(e: React.ChangeEvent<HTMLInputElement>) {
     const digits = e.target.value.replace(/[^0-9]/g, "").slice(0, 8);
@@ -166,11 +175,12 @@ export function CelebrationForm({ c }: { c: Celebration }) {
       if (date < today) return setError("Please choose today or a future date.");
     }
     if (!wish.trim()) return setError("Please write the dream wish.");
+    if (payWarning) return setError(payWarning);
     if (!budgetNumber) return setError("Please enter an estimated budget in rupees.");
     if (budgetNumber > MAX_BUDGET) return setError("Please enter a budget up to ₹1,00,00,000.");
     setError(null);
     if (signedIn && mine.length > 0) {
-      const r = d.createEvent({ communityId: mine.some((m) => m.id === communityId) ? communityId : mine[0].id, kind: c.slug, title, date, goal: budgetNumber, dream: wish, photo, invitation });
+      const r = d.createEvent({ communityId: chosenCommunity, kind: c.slug, title, date, goal: budgetNumber, dream: wish, photo, invitation, forPerson: forPerson || undefined, surprise: surprise && !!forPerson });
       if (!r.ok) return setError(r.error);
       router.push(`/event/?id=${r.id}`);
       return;
@@ -213,7 +223,41 @@ export function CelebrationForm({ c }: { c: Celebration }) {
                 </select>
               </div>
             </div>
-            <p className="text-tiny text-white/60">Everyone in the community gets a notification.</p>
+            <div>
+              <label htmlFor="efor" className={fieldLabel} style={{ color: c.gold }}>Who is it for?</label>
+              <select
+                id="efor"
+                value={forPerson}
+                onChange={(e) => { const v = e.target.value as PersonId | ""; setForPerson(v); if (!v || v === d.me?.id) setSurprise(false); }}
+                className={`${fieldBox} mt-3 min-h-14 px-4 [color-scheme:dark] focus:border-white/40`}
+                style={border}
+              >
+                <option value="">Someone not on DILO yet</option>
+                {people.map((m) => <option key={m.personId} value={m.personId}>{m.personId === d.me?.id ? `Me (${m.person.name})` : m.person.name}</option>)}
+              </select>
+            </div>
+            {forPerson && forPerson !== d.me?.id && (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-black/15 p-4" data-testid="surprise-toggle">
+                <input type="checkbox" checked={surprise} onChange={(e) => setSurprise(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[#fe8f02]" />
+                <span>
+                  <span className="block font-semibold">🤫 Keep it a surprise for {forName}</span>
+                  <span className="block text-tiny text-white/70">{forName} won&apos;t see this celebration, its wishes or any notification until you reveal it.</span>
+                </span>
+              </label>
+            )}
+            {theirBox.length > 0 && (
+              <div data-testid="wishbox-picker">
+                <p className="text-small font-semibold">🎁 {forName}&apos;s Wish Box <span className="font-normal text-white/60">— tap one to use it as the dream</span></p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {theirBox.map((w) => (
+                    <button key={w.id} type="button" onClick={() => setWish(w.title.slice(0, MAX_WISH))} className="inline-flex min-h-11 items-center rounded-full border border-white/20 bg-white/[0.06] px-4 text-small">
+                      {w.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-tiny text-white/60">{surprise ? `Everyone in the community except ${forName} gets a notification.` : "Everyone in the community gets a notification."}</p>
           </div>
         )}
         <label htmlFor="wish" className={fieldLabel} style={{ color: c.gold }}>Dream wish</label>
@@ -227,6 +271,7 @@ export function CelebrationForm({ c }: { c: Celebration }) {
           style={border}
         />
         <p className="mt-1 text-right text-tiny text-white/60">{wish.length}/{MAX_WISH}</p>
+        {payWarning && <p role="alert" data-testid="payment-warning" className="mt-2 rounded-2xl bg-[#ffb4c4]/15 px-4 py-3 text-small text-[#ffd0da]">{payWarning}</p>}
 
         <label htmlFor="budget" className={`${fieldLabel} mt-6`} style={{ color: c.gold }}>Estimated budget</label>
         <div className={`${fieldBox} mt-3 flex items-center focus-within:border-white/40`} style={border}>

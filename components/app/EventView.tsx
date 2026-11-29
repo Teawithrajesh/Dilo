@@ -14,6 +14,8 @@ import { Contributions } from "@/components/app/event/Contributions";
 import { ReportButton } from "@/components/app/ReportButton";
 import { Tour } from "@/components/app/Tour";
 import { DreamCard } from "@/components/app/DreamCard";
+import { SurprisePanel } from "@/components/app/SurprisePanel";
+import { TrustNote } from "@/components/app/TrustNote";
 import { eventTour } from "@/components/app/tours";
 
 /** Event page in its celebration theme. Wishlist and contributions arrive in Step 6. */
@@ -70,6 +72,7 @@ export function EventView({ id }: { id: string }) {
           )}
         </header>
 
+        <SurprisePanel e={e} />
         {e.recorded >= e.goal && <DreamCard e={e} c={c} />}
 
         <div className="mt-12" data-tour="progress">
@@ -107,7 +110,8 @@ export function EventView({ id }: { id: string }) {
 
         <Divider gold={c.gold} />
         <div data-tour="wishlist"><Wishlist eventId={e.id} c={c} /></div>
-        <div className="mt-8" data-tour="contributions">
+        <TrustNote className="mt-8" />
+        <div className="mt-6" data-tour="contributions">
           <Contributions eventId={e.id} c={c} />
         </div>
         <div className="mt-8 flex justify-center">

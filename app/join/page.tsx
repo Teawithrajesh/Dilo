@@ -6,6 +6,7 @@ import { QueryParam } from "@/components/app/QueryParam";
 import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
+import { TrustNote } from "@/components/app/TrustNote";
 
 const reasons = {
   "not-found": "This invite link isn't valid. Check the code, or ask for a new link.",
@@ -84,6 +85,7 @@ function Join({ code }: { code: string }) {
             </div>
           </div>
         )}
+        <TrustNote className="mt-4" />
       </div>
     </main>
   );
