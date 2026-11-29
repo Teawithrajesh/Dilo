@@ -233,7 +233,7 @@ export function CelebrationForm({ c }: { c: Celebration }) {
                 style={border}
               >
                 <option value="">Someone not on DILO yet</option>
-                {people.map((m) => <option key={m.personId} value={m.personId}>{m.personId === d.me?.id ? `Me (${m.person.name})` : m.person.name}</option>)}
+                {people.map((m) => <option key={m.personId} value={m.personId}>{m.personId === d.me?.id ? `Me (${m.person.name})` : `${m.person.name}${d.relationOf(m.personId) ? ` (${d.relationOf(m.personId)})` : ""}`}</option>)}
               </select>
             </div>
             {forPerson && forPerson !== d.me?.id && (

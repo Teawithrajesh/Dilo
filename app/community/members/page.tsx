@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { Avatar } from "@/components/app/Avatar";
 import { TheirWishBox } from "@/components/app/WishBox";
+import { RelationEditor } from "@/components/app/RelationEditor";
 import { PrivateWall } from "@/components/app/CommunityView";
 import { QueryParam } from "@/components/app/QueryParam";
 import { SectionTitle } from "@/components/app/ui";
@@ -61,6 +62,11 @@ function Members({ id }: { id: string }) {
                       <span className="text-tiny text-white/60">Wants to join</span>
                     </span>
                   </div>
+                  {d.joinNoteFor(id, p.id) ? (
+                    <p className="mt-2 rounded-2xl bg-black/15 px-3 py-2 text-small" data-testid="join-note">&ldquo;{d.joinNoteFor(id, p.id)}&rdquo;</p>
+                  ) : (
+                    <p className="mt-2 rounded-2xl bg-[#f6c26b]/15 px-3 py-2 text-small text-[#f8d58f]" data-testid="join-note-missing">⚠️ इन्होंने नहीं बताया कि ये किसे जानते हैं। Approve करने से पहले पक्का कर लें।</p>
+                  )}
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => say(d.decide(id, p.id, false), `${p.short}'s request was declined.`)} className={`${small} border border-white/25`}>
                       Reject
@@ -89,9 +95,11 @@ function Members({ id }: { id: string }) {
                 <span className="flex-1 font-semibold">
                   {m.person.name}
                   {isMe && <span className="text-white/60"> (you)</span>}
+                  {!isMe && d.relationOf(m.personId) && <span className="ml-1 rounded-full bg-orange/20 px-2 py-0.5 text-tiny font-semibold text-[#ffd7a8]" data-testid="relation-label">{d.relationOf(m.personId)}</span>}
                 </span>
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-tiny font-semibold" data-testid="member-role">{roleLabel[m.role]}</span>
               </div>
+              {!isMe && !d.isPlatformAdmin && <RelationEditor personId={m.personId} name={m.person.short} />}
               <TheirWishBox personId={m.personId} />
               {!isMe && (
                 <div className="mt-2 flex flex-wrap items-start gap-1">

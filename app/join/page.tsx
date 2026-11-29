@@ -7,6 +7,8 @@ import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
 import { TrustNote } from "@/components/app/TrustNote";
+import { useState } from "react";
+import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
 
 const reasons = {
   "not-found": "This invite link isn't valid. Check the code, or ask for a new link.",
@@ -31,6 +33,9 @@ function OwnCommunityNudge() {
 function Join({ code }: { code: string }) {
   const d = useDemo();
   const check = d.checkInvite(code);
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const payWarn = findPaymentDetails(note);
 
   return (
     <main className="relative grid min-h-[calc(100dvh-2rem)] place-items-center overflow-hidden bg-navy px-4 py-10 text-white">
@@ -74,13 +79,28 @@ function Join({ code }: { code: string }) {
                   <OwnCommunityNudge />
                 </>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => d.requestToJoin(check.community.id, code)}
-                  className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-orange font-display font-bold text-navy"
-                >
-                  Request to join
-                </button>
+                <>
+                  <label className="mt-6 block text-left text-small font-semibold">
+                    आप यहाँ किसे जानते हैं, और कैसे? <span className="font-normal text-white/60">(optional)</span>
+                    <span className="block text-tiny font-normal text-white/60">Who do you know here? Only the people who approve requests see this.</span>
+                    <textarea
+                      value={note}
+                      maxLength={120}
+                      rows={2}
+                      onChange={(e) => { setNote(e.target.value); setErr(null); }}
+                      placeholder="जैसे: Priya की भाभी की बहन"
+                      className="mt-2 w-full resize-none rounded-2xl border border-white/15 bg-black/20 px-4 py-3 text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none"
+                    />
+                  </label>
+                  {(err || payWarn) && <p role="alert" className="mt-2 text-left text-small text-[#ffd0da]">{err ?? PAYMENT_BLOCKED}</p>}
+                  <button
+                    type="button"
+                    onClick={() => { const r = d.requestToJoin(check.community.id, code, note); if (!r.ok) setErr(r.error); }}
+                    className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-orange font-display font-bold text-navy"
+                  >
+                    Request to join
+                  </button>
+                </>
               )}
             </div>
           </div>
