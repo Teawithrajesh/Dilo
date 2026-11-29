@@ -4,6 +4,7 @@
 // except which demo person you picked (kept for this browser tab only).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as seed from "./data";
+import { isBirthdayToday, todayKey, validBirthday, type Birthday } from "@/lib/birthday";
 import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
@@ -72,7 +73,7 @@ type DemoState = {
   dreamsCameTrue: DreamCameTrue[];
   // Step 7: profile, privacy, safety, admin
   person: (id: PersonId) => Person;
-  updateProfile: (p: { name?: string; bio?: string; photo?: string }) => Result;
+  updateProfile: (p: { name?: string; bio?: string; photo?: string; birthday?: Birthday | null; shareBirthday?: boolean }) => Result;
   anonymousByDefault: boolean;
   setAnonymousByDefault: (on: boolean) => void;
   exportMyData: () => object;
@@ -120,7 +121,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [wishes, setWishes] = useState<Wish[]>(seed.wishes);
   const [contribs, setContribs] = useState<Contribution[]>(seed.contributions);
   const [activity, setActivity] = useState<Activity[]>(seed.activity);
-  const [profiles, setProfiles] = useState<Partial<Record<PersonId, { name?: string; bio?: string; photo?: string }>>>({});
+  type ProfileEdit = { name?: string; bio?: string; photo?: string; birthday?: Birthday; shareBirthday?: boolean };
+  // Demo: Amit's birthday is "today" (and shared), so the birthday wishes can be seen in the prototype.
+  const [profiles, setProfiles] = useState<Partial<Record<PersonId, ProfileEdit>>>(() => {
+    const now = new Date();
+    return { amit: { birthday: { d: now.getDate(), m: now.getMonth() + 1 }, shareBirthday: true } };
+  });
+  const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
   const [anonDefault, setAnonDefault] = useState<Partial<Record<PersonId, boolean>>>({});
   const [blocks, setBlocks] = useState<{ by: PersonId; who: PersonId }[]>([]);
   const [reports, setReports] = useState<Report[]>(seed.reports);
@@ -184,7 +191,17 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const roleIn = (cid: string) => (meId ? roleOf(cid, meId) : null);
     const myCommunities = communities.filter((c) => roleIn(c.id) !== null);
     const today = new Date().toISOString().slice(0, 10);
-    const myNotices = notices.filter((n) => n.personId === meId);
+    // Birthday wishes for people who share a community with me and chose to share their birthday.
+    const day = todayKey();
+    const birthdayNotices: Notice[] = !meId ? [] : seed.people
+      .filter((p) => p.id !== meId && !p.platformAdmin)
+      .filter((p) => { const o = profiles[p.id]; return !!o?.shareBirthday && isBirthdayToday(o.birthday); })
+      .filter((p) => memberships.some((m) => m.personId === p.id && memberships.some((x) => x.personId === meId && x.communityId === m.communityId)))
+      .map((p) => {
+        const id = `bday-${p.id}-${day}`;
+        return { id, personId: meId, text: `🎂 आज ${person(p.id).name} का जन्मदिन है! उन्हें बधाई दें।`, when: "Today", read: readBirthdays.includes(id) };
+      });
+    const myNotices = [...birthdayNotices, ...notices.filter((n) => n.personId === meId)];
     // "Recorded" always comes from the contribution records (self-reported + confirmed).
     const recordedFor = (eid: string) => contribs.filter((c) => c.eventId === eid).reduce((t, c) => t + c.amount, 0);
     const liveEvents = events.filter((e) => !e.removed).map((e) => ({ ...e, recorded: recordedFor(e.id) }));
@@ -205,9 +222,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
     const ownersOf = (cid: string) => memberships.filter((m) => m.communityId === cid && m.role === "owner");
 
-    const notify = (personIds: PersonId[], text: string) =>
+    const notify = (personIds: PersonId[], text: string, href?: string) =>
       setNotices((n) => [
-        ...personIds.map((pid, i) => ({ id: `n-${Date.now()}-${i}-${pid}`, personId: pid, text, when: "Just now", read: false })),
+        ...personIds.map((pid, i) => ({ id: `n-${Date.now()}-${i}-${pid}`, personId: pid, text, when: "Just now", read: false, ...(href ? { href } : {}) })),
         ...n,
       ]);
     const approversOf = (cid: string) =>
@@ -360,7 +377,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
 
-      markAllRead: () => setNotices((n) => n.map((x) => (x.personId === meId ? { ...x, read: true } : x))),
+      markAllRead: () => {
+        setNotices((n) => n.map((x) => (x.personId === meId ? { ...x, read: true } : x)));
+        setReadBirthdays((r) => Array.from(new Set([...r, ...birthdayNotices.map((b) => b.id)])));
+      },
 
       isOrganiser,
       wishesFor: (eid) => wishes.filter((w) => w.eventId === eid).sort((a, b) => a.position - b.position),
@@ -436,7 +456,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (total >= e.goal && !e.celebrated) {
           setEvents((list) => list.map((x) => (x.id === eid ? { ...x, celebrated: true, celebratedAt: Date.now() } : x)));
           const all = memberships.filter((m) => m.communityId === e.communityId).map((m) => m.personId);
-          notify(all, `🎉 ${e.title} reached its goal! Thank you, everyone.`);
+          notify(all, `🎉 ${e.title} reached its goal! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।`, `/event/?id=${eid}`);
           log(e.communityId, `🎉 ${e.title} reached its goal!`, eid);
         }
         return { ok: true };
@@ -472,10 +492,20 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ].sort((a, b) => b.at - a.at),
 
       person,
-      updateProfile: ({ name, bio, photo }) => {
+      updateProfile: ({ name, bio, photo, birthday, shareBirthday }) => {
         if (!meId) return { ok: false, error: "Not signed in." };
         if (name !== undefined && !name.trim()) return { ok: false, error: "Please enter your name." };
-        setProfiles((p) => ({ ...p, [meId]: { ...p[meId], ...(name !== undefined ? { name: name.trim().slice(0, 40) } : {}), ...(bio !== undefined ? { bio: bio.trim().slice(0, 140) } : {}), ...(photo ? { photo } : {}) } }));
+        if (birthday && !validBirthday(birthday)) return { ok: false, error: "Please choose a real date for your birthday." };
+        setProfiles((p) => {
+          const cur: ProfileEdit = { ...p[meId] };
+          if (name !== undefined) cur.name = name.trim().slice(0, 40);
+          if (bio !== undefined) cur.bio = bio.trim().slice(0, 140);
+          if (photo) cur.photo = photo;
+          if (birthday === null) { delete cur.birthday; cur.shareBirthday = false; }
+          else if (birthday) cur.birthday = { d: birthday.d, m: birthday.m };
+          if (shareBirthday !== undefined) cur.shareBirthday = !!shareBirthday && !!cur.birthday;
+          return { ...p, [meId]: cur };
+        });
         return { ok: true };
       },
       anonymousByDefault: !!(meId && anonDefault[meId]),
@@ -487,7 +517,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return {
           exportedAt: new Date().toISOString(),
           note: "DILO demo data export. In the real app this file lists everything DILO stores about you.",
-          profile: { name: person(meId).name, bio: person(meId).bio ?? "", hasPhoto: !!person(meId).photo },
+          profile: { name: person(meId).name, bio: person(meId).bio ?? "", hasPhoto: !!person(meId).photo, birthday: person(meId).birthday ? `${person(meId).birthday!.d}/${person(meId).birthday!.m}` : "", shareBirthday: !!person(meId).shareBirthday },
           settings: { anonymousByDefault: !!anonDefault[meId] },
           communities: memberships.filter((m) => m.personId === meId).map((m) => ({ community: community(m.communityId)?.name, role: m.role })),
           contributions: contribs.filter((c) => mine(c.personId)).map((c) => ({ event: findEvent(c.eventId)?.title, amount: c.amount, anonymous: c.anonymous, status: c.status, message: c.message ?? "" })),
@@ -501,6 +531,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const lastOwnerOf = communities.filter((c) => roleOf(c.id, meId) === "owner" && ownersOf(c.id).length <= 1);
         if (lastOwnerOf.length) return { ok: false, error: `You're the only owner of ${lastOwnerOf.map((c) => c.name).join(", ")}. Make someone else an owner first.` };
         setMemberships((m) => m.filter((x) => x.personId !== meId));
+        setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         return { ok: true };
       },
 
@@ -561,7 +592,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, signIn, signOut, once]);
+  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

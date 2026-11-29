@@ -97,7 +97,7 @@ test("Ravi requests to join, then Priya sees 1 waiting request", async ({ page }
 
 test("notifications: unread badge clears with Mark all read", async ({ page }) => {
   await signInAs(page, "Priya");
-  await expect(tab(page, "Notifications")).toContainText("3"); // 2 sample + the welcome letter
+  await expect(tab(page, "Notifications")).toContainText("4"); // 2 sample + the welcome letter + Amit's birthday (demo: today)
   await tab(page, "Notifications").click();
   await page.getByRole("button", { name: "Mark all read" }).click();
   await expect(page.getByText("All caught up")).toBeVisible();

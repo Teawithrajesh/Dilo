@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app/AppShell";
 import { DreamsSpotlight } from "@/components/app/DreamsSpotlight";
 import { Tour } from "@/components/app/Tour";
+import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { homeTour } from "@/components/app/tours";
 import { SparklesCard } from "@/components/app/SparklesCard";
 import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
@@ -18,6 +19,8 @@ export default function Home() {
     <AppShell title="Home">
       <p className="text-white/70">Namaste,</p>
       <p className="font-display text-title font-extrabold">{me?.short} 👋</p>
+
+      <BirthdayCard />
 
       {!d_isAdmin && <SparklesCard />}
 

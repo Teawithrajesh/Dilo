@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Glows } from "@/components/landing/Glows";
 import { Icon, type IconName } from "@/components/Icon";
+import { BirthdayFields, toBirthday } from "@/components/app/BirthdayFields";
+import { useDemo } from "@/lib/demo/store";
 
 const cards: { icon: IconName; title: string; text: string }[] = [
   { icon: "dream", title: "Dream", text: "Create a birthday, engagement, wedding or anniversary, and add the dream wish." },
@@ -14,7 +16,17 @@ const cards: { icon: IconName; title: string; text: string }[] = [
 export default function Onboarding() {
   const [i, setI] = useState(0);
   const router = useRouter();
+  const { updateProfile } = useDemo();
+  const [bday, setBday] = useState({ day: "", month: "", share: false });
+  const [err, setErr] = useState("");
   const last = i === cards.length - 1;
+
+  function getStarted() {
+    const birthday = toBirthday(bday.day, bday.month);
+    if (birthday === undefined) return setErr("Please choose both the day and the month, or leave both empty.");
+    if (birthday) updateProfile({ birthday, shareBirthday: bday.share });
+    finish();
+  }
 
   function finish() {
     try { sessionStorage.setItem("dilo-onboarded", "1"); } catch { /* ignore */ }
@@ -43,9 +55,15 @@ export default function Onboarding() {
         </div>
       </section>
       <div className="relative mx-auto w-full max-w-md">
+        {last && (
+          <div className="mb-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 text-left">
+            <BirthdayFields day={bday.day} month={bday.month} share={bday.share} onChange={(v) => { setBday(v); setErr(""); }} />
+            {err && <p role="alert" className="mt-2 text-small text-[#ffd0da]">{err}</p>}
+          </div>
+        )}
         <button
           type="button"
-          onClick={() => (last ? finish() : setI(i + 1))}
+          onClick={() => (last ? getStarted() : setI(i + 1))}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange font-display font-bold text-navy transition active:scale-[0.98]"
         >
           {last ? "Get started" : "Next"}

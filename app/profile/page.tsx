@@ -11,6 +11,8 @@ import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
 import { roleLabel } from "@/lib/permissions";
 import { resetTours } from "@/lib/tour";
+import { birthdayLabel } from "@/lib/birthday";
+import { BirthdayFields, toBirthday } from "@/components/app/BirthdayFields";
 
 const box = "w-full rounded-2xl border border-white/15 bg-white/[0.04] px-4 text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none";
 const row = "flex min-h-14 items-center justify-between gap-3 px-4 font-semibold transition hover:bg-white/[0.04]";
@@ -21,6 +23,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [bday, setBday] = useState({ day: "", month: "", share: false });
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const me = d.me;
   if (!me) return <AppShell title="Profile">{null}</AppShell>;
@@ -41,6 +44,9 @@ export default function Profile() {
         </div>
         <p className="mt-4 font-display text-title font-extrabold" data-testid="profile-name">{me.name}</p>
         <p className="mt-1 max-w-xs text-small text-white/70" data-testid="profile-bio">{me.bio || me.blurb}</p>
+        {me.birthday && (
+          <p className="mt-2 text-small text-white/75" data-testid="profile-birthday">🎂 {birthdayLabel(me.birthday)}{me.shareBirthday ? " · shared with my communities" : " · only me"}</p>
+        )}
         <span className="mt-3 rounded-full bg-white/10 px-3 py-1 text-tiny font-semibold">Demo person · {me.label}</span>
       </div>
 
@@ -52,7 +58,9 @@ export default function Profile() {
           className="mt-6 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5"
           onSubmit={(e) => {
             e.preventDefault();
-            const r = d.updateProfile({ name, bio });
+            const birthday = toBirthday(bday.day, bday.month);
+            if (birthday === undefined) return setMsg({ kind: "error", text: "Please choose both the day and the month, or leave both empty." });
+            const r = d.updateProfile({ name, bio, birthday, shareBirthday: bday.share });
             if (!r.ok) return setMsg({ kind: "error", text: r.error });
             setEditing(false);
             setMsg({ kind: "ok", text: "Profile saved." });
@@ -66,6 +74,7 @@ export default function Profile() {
             Short intro <span className="font-normal text-white/60">(optional)</span>
             <textarea value={bio} maxLength={140} rows={3} onChange={(e) => setBio(e.target.value)} placeholder="e.g. Proud Nani of three, loves planning surprises." className={`${box} mt-1 resize-none py-3`} />
           </label>
+          <BirthdayFields day={bday.day} month={bday.month} share={bday.share} onChange={setBday} />
           <div className="flex gap-2">
             <button type="submit" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-orange font-display font-bold text-navy">Save</button>
             <button type="button" onClick={() => setEditing(false)} className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-5 font-semibold">Cancel</button>
@@ -74,7 +83,7 @@ export default function Profile() {
       ) : (
         <button
           type="button"
-          onClick={() => { setName(me.name); setBio(me.bio ?? ""); setEditing(true); setMsg(null); }}
+          onClick={() => { setName(me.name); setBio(me.bio ?? ""); setBday({ day: me.birthday ? String(me.birthday.d) : "", month: me.birthday ? String(me.birthday.m) : "", share: !!me.shareBirthday }); setEditing(true); setMsg(null); }}
           className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/25 font-display font-semibold"
         >
           Edit profile
