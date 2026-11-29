@@ -21,7 +21,7 @@ Why: free hosting, no server to run, the phone can still serve it, and the datab
 | Step | What gets built | Cost | Needs approval for |
 |---|---|---|---|
 | 1. Decisions & accounts | Founder decisions below; rename the existing Supabase project (Singapore) to DILO; hosting account | ₹0 | Each account the founder creates |
-| 2. Database design + security tests | 15 tables from the blueprint, RLS "deny by default", database functions, numbered migrations in Git; automated tests that an outsider sees **zero rows** | ₹0 | **Applying migrations to the real project** |
+| 2. Database design + security tests — **written + 68 local tests passing (not applied yet)**, see `docs/phase2/database.md` | 15 tables from the blueprint, RLS "deny by default", database functions, numbered migrations in Git; automated tests that an outsider sees **zero rows** | ₹0 | **Applying migrations to the real project** |
 | 3. Real sign-in | Email one-time code / magic link (Supabase Auth, free); consent screen (terms + privacy); 18+ check; sign-out | ₹0 (email) | Custom email sender (step 7) |
 | 4. Communities for real | Create, invite links (random tokens stored hashed, 7-day expiry), join requests, roles, last-owner rule — all enforced by the database | ₹0 | — |
 | 5. Celebrations for real | Events, wishlist, contribution records, Self-reported/Confirmed, anonymous rule, notifications, feed, dreams spotlight | ₹0 | — |
