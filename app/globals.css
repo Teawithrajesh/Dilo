@@ -149,3 +149,12 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .sparkle-halo, .sparkle-hero, .sparkle-today, .sparkle-cta, .sparkle-burst, .sparkle-plus { animation: none; }
 }
+
+/* Confetti for dream-came-true and birthday cards. Off for reduced motion. */
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0px), 260px, 0) rotate(540deg); opacity: 0; }
+}
+.confetti-piece { animation: confetti-fall 2.6s ease-out var(--delay, 0s) both; }
+@media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } }

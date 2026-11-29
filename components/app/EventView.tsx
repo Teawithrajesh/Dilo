@@ -13,6 +13,7 @@ import { Wishlist } from "@/components/app/event/Wishlist";
 import { Contributions } from "@/components/app/event/Contributions";
 import { ReportButton } from "@/components/app/ReportButton";
 import { Tour } from "@/components/app/Tour";
+import { DreamCard } from "@/components/app/DreamCard";
 import { eventTour } from "@/components/app/tours";
 
 /** Event page in its celebration theme. Wishlist and contributions arrive in Step 6. */
@@ -69,13 +70,7 @@ export function EventView({ id }: { id: string }) {
           )}
         </header>
 
-        {e.recorded >= e.goal && (
-          <div role="status" className="relative mt-10 overflow-hidden rounded-[1.75rem] border p-6 text-center" style={{ borderColor: `${c.gold}66`, background: `linear-gradient(135deg, ${c.glows[0]}33, ${c.glows[1]}33)` }} data-testid="celebration-banner">
-            <p className="text-[2.2rem]" aria-hidden>🎉</p>
-            <p className="mt-1 font-serif text-[2rem] font-semibold italic leading-tight">The dream came true!</p>
-            <p className="mt-2 text-small text-white/80">The goal is reached. Thank you to everyone who made it happen.</p>
-          </div>
-        )}
+        {e.recorded >= e.goal && <DreamCard e={e} c={c} />}
 
         <div className="mt-12" data-tour="progress">
         <Panel gold={c.gold}>

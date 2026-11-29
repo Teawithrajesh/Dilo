@@ -4,7 +4,7 @@ import type { CelebrationSlug } from "@/lib/celebrations";
 export type PersonId = "priya" | "amit" | "neha" | "ravi" | "admin";
 export type Role = "owner" | "admin" | "moderator" | "member";
 
-export type Person = { id: PersonId; name: string; short: string; label: string; blurb: string; gradient: string; photo?: string; bio?: string; platformAdmin?: boolean };
+export type Person = { id: PersonId; name: string; short: string; label: string; blurb: string; gradient: string; photo?: string; bio?: string; platformAdmin?: boolean; birthday?: { d: number; m: number }; shareBirthday?: boolean };
 export type CommunityType = "Family" | "Friends" | "Community";
 export type Community = {
   id: string;
