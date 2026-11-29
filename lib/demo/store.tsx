@@ -13,7 +13,7 @@ import { can } from "@/lib/permissions";
 const SESSION_KEY = "dilo-demo-person";
 const INVITE_DAYS = 7;
 
-type JoinRequest = { communityId: string; personId: PersonId };
+type JoinRequest = { communityId: string; personId: PersonId; note?: string };
 
 export type DreamCameTrue = { id: string; kind: "wish" | "goal"; title: string; eventId: string; eventTitle: string; eventKind: DemoEvent["kind"]; communityName: string; at: number };
 
@@ -40,6 +40,11 @@ type DemoState = {
   myUpcoming: DemoEvent[];
   myInvites: { community: Community; from: Person; requested: boolean }[];
   requestsFor: (communityId: string) => Person[];
+  /** What the person wrote when asking to join ("Priya's sister-in-law"). Shown to approvers only. */
+  joinNoteFor: (communityId: string, personId: PersonId) => string | undefined;
+  /** My private label for someone ("Chachi"). Only I see it. */
+  relationOf: (personId: PersonId) => string | undefined;
+  setRelation: (personId: PersonId, label: string) => Result;
   hasRequested: (communityId: string) => boolean;
   linksFor: (communityId: string) => InviteLink[];
   checkInvite: (code: string) => InviteCheck;
@@ -58,7 +63,7 @@ type DemoState = {
   setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => void;
   createInvite: (communityId: string) => InviteLink | null;
   revokeInvite: (code: string) => void;
-  requestToJoin: (communityId: string, viaCode?: string) => void;
+  requestToJoin: (communityId: string, viaCode?: string, note?: string) => Result;
   decide: (communityId: string, personId: PersonId, approve: boolean) => Result;
   setRole: (communityId: string, personId: PersonId, role: Role) => Result;
   removeMember: (communityId: string, personId: PersonId) => Result;
@@ -136,6 +141,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   });
   const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
   const [wishBox, setWishBox] = useState<WishBoxItem[]>(seed.wishBox);
+  const [labels, setLabels] = useState<Partial<Record<PersonId, Partial<Record<PersonId, string>>>>>({});
   const [anonDefault, setAnonDefault] = useState<Partial<Record<PersonId, boolean>>>({});
   const [blocks, setBlocks] = useState<{ by: PersonId; who: PersonId }[]>([]);
   const [reports, setReports] = useState<Report[]>(seed.reports);
@@ -207,7 +213,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       .filter((p) => memberships.some((m) => m.personId === p.id && memberships.some((x) => x.personId === meId && x.communityId === m.communityId)))
       .map((p) => {
         const id = `bday-${p.id}-${day}`;
-        return { id, personId: meId, text: `🎂 आज ${person(p.id).name} का जन्मदिन है! उन्हें बधाई दें।`, when: "Today", read: readBirthdays.includes(id) };
+        const rel = labels[meId]?.[p.id];
+        return { id, personId: meId, text: `🎂 आज ${person(p.id).name}${rel ? ` (${rel})` : ""} का जन्मदिन है! उन्हें बधाई दें।`, when: "Today", read: readBirthdays.includes(id) };
       });
     const myNotices = [...birthdayNotices, ...notices.filter((n) => n.personId === meId)];
     // "Recorded" always comes from the contribution records (self-reported + confirmed).
@@ -286,6 +293,21 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           requested: requests.some((r) => r.communityId === i.communityId && r.personId === meId),
         })),
       requestsFor: (cid) => requests.filter((r) => r.communityId === cid).map((r) => person(r.personId)),
+      joinNoteFor: (cid, pid) => (can.approveMembers(roleIn(cid)) ? requests.find((r) => r.communityId === cid && r.personId === pid)?.note : undefined),
+      relationOf: (pid) => (meId ? labels[meId]?.[pid] : undefined),
+      setRelation: (pid, label) => {
+        if (!meId) return { ok: false, error: "Not signed in." };
+        if (pid === meId) return { ok: false, error: "That's you. 🙂" };
+        const t = label.trim();
+        if (t.length > 24) return { ok: false, error: "Please keep it short (up to 24 characters)." };
+        if (findPaymentDetails(t)) return { ok: false, error: PAYMENT_BLOCKED };
+        setLabels((all) => {
+          const mine = { ...(all[meId] ?? {}) };
+          if (t) mine[pid] = t; else delete mine[pid];
+          return { ...all, [meId]: mine };
+        });
+        return { ok: true };
+      },
       hasRequested: (cid) => requests.some((r) => r.communityId === cid && r.personId === meId),
       linksFor: (cid) => links.filter((l) => l.communityId === cid),
       checkInvite,
@@ -367,18 +389,23 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setLinks((l) => l.map((x) => (x.code === code && can.invite(roleIn(x.communityId)) ? { ...x, revoked: true } : x)));
       },
 
-      requestToJoin: (cid, viaCode) => once(`requestToJoin:${meId}:${cid}`, () => {
-        if (!meId || roleIn(cid) !== null) return;
-        if (requests.some((r) => r.communityId === cid && r.personId === meId)) return;
+      requestToJoin: (cid, viaCode, note) => once(`requestToJoin:${meId}:${cid}`, () => {
+        if (!meId) return { ok: false, error: "Please sign in first." };
+        if (roleIn(cid) !== null) return { ok: false, error: "You're already a member." };
+        if (requests.some((r) => r.communityId === cid && r.personId === meId)) return { ok: false, error: "Your request is already waiting." };
+        const n = note?.trim() || undefined;
+        if (n && n.length > 120) return { ok: false, error: "Please keep it under 120 characters." };
+        if (findPaymentDetails(n)) return { ok: false, error: PAYMENT_BLOCKED };
         if (viaCode) {
           const check = checkInvite(viaCode);
-          if (!check.ok || check.community.id !== cid) return;
+          if (!check.ok || check.community.id !== cid) return { ok: false, error: "This invite link isn't valid any more." };
           setLinks((l) => l.map((x) => (x.code === check.link.code ? { ...x, uses: x.uses + 1 } : x)));
         }
-        setRequests((r) => [...r, { communityId: cid, personId: meId }]);
+        setRequests((r) => [...r, { communityId: cid, personId: meId, note: n }]);
         const name = community(cid)?.name ?? "the community";
         notify([meId], `Your request to join ${name} was sent. An admin will review it.`);
-        notify(approversOf(cid), `${person(meId).name} asked to join ${name}.`);
+        notify(approversOf(cid), n ? `${person(meId).name} asked to join ${name}: "${n}"` : `${person(meId).name} asked to join ${name}.`);
+        return { ok: true };
       }),
 
       decide: (cid, pid, approve) => once(`decide:${cid}:${pid}`, () => {
@@ -575,6 +602,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           notifications: notices.filter((n) => n.personId === meId).map((n) => n.text),
           blocked: blocks.filter((b) => b.by === meId).map((b) => person(b.who).name),
           wishBox: wishBox.filter((w) => w.personId === meId).map((w) => ({ dream: w.title, occasion: w.occasion })),
+          myLabels: Object.entries(labels[meId] ?? {}).map(([pid, l]) => ({ person: person(pid as PersonId).name, label: l })),
         };
       },
 
@@ -585,6 +613,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setMemberships((m) => m.filter((x) => x.personId !== meId));
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         setWishBox((list) => list.filter((w) => w.personId !== meId));
+        setLabels((all) => { const c = { ...all }; delete c[meId]; return c; });
         return { ok: true };
       },
 
@@ -645,7 +674,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, signIn, signOut, once]);
+  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, labels, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
