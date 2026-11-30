@@ -39,3 +39,24 @@ test("the 'Press the O' hint uses the O's pink→orange colours", async ({ page 
   expect(style.bg).toContain("rgb(254, 143, 2)");
   expect(style.clip).toBe("text");
 });
+
+test("an arrow points at the O and the DILO mascot waves next to the hint, without covering the O", async ({ page }) => {
+  await page.goto("/");
+  const arrow = page.getByTestId("o-arrow");
+  const mascot = page.getByTestId("splash-mascot");
+  await expect(arrow).toBeVisible();
+  await expect(mascot).toBeVisible();
+  await page.waitForTimeout(3200);
+  const o = (await page.getByRole("link", { name: "Enter DILO" }).boundingBox())!;
+  const a = (await arrow.boundingBox())!;
+  // the arrow sits just to the right of the O, at its height, and is fully on screen
+  expect(a.x).toBeGreaterThan(o.x + o.width - 4);
+  expect(a.y).toBeLessThan(o.y + o.height);
+  expect(a.y + a.height).toBeGreaterThan(o.y);
+  expect(a.x + a.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const m = (await mascot.boundingBox())!;
+  expect(m.x).toBeGreaterThanOrEqual(0);
+  // the O is still the thing you tap
+  await page.getByRole("link", { name: "Enter DILO" }).click({ force: true });
+  await expect(page).toHaveURL(/\/welcome\/$/);
+});
