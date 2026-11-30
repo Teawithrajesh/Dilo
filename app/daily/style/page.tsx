@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { LookCard } from "@/components/daily/LookCard";
@@ -26,6 +27,9 @@ export default function StylePage() {
   return (
     <AppShell title="What to wear">
       <p className="text-small text-white/75">आपके रंग, कद और मौक़े के हिसाब से कपड़ों, जूतों और accessories का combination।</p>
+      <Link href="/daily/mirror/" className="mt-4 flex min-h-14 items-center justify-between rounded-3xl bg-gradient-to-r from-pink to-orange px-5 font-display font-bold text-navy" data-testid="open-mirror">
+        <span>🪞 DILO Mirror खोलो · रंग खुद पर आज़माओ</span><span aria-hidden>→</span>
+      </Link>
 
       {!card || editing ? (
         <div className="mt-4">
