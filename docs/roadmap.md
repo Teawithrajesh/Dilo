@@ -120,8 +120,9 @@ Feedback from families: DILO feels useful only around occasions. DILO Daily adds
 
 | Tile | Status | Notes |
 |---|---|---|
-| 👗 What to wear | **Live (demo)** | Style card (no photo), occasion looks: colours, outfit, shoes, accessories, why, tips; another option; My Looks; today's look on the Daily page. Rule-based, ₹0. |
-| 📅 Family calendar | Next | Birthdays, anniversaries, functions, reminders in one view. |
+| 📅 Family calendar | **Live (demo)** | Celebrations in my communities, shared birthdays, my own birthday, my private reminders (one-off or yearly); month view + next 30 days; on the Daily page. |
+| 🔮 Today's horoscope | **Live (demo)** | Only the person's own, from their birthday (sun sign, day + month). Changes daily; family, work, self-care lines, lucky colour and number. "For fun, not advice." |
+| 👗 What to wear + 🪞 Mirror | **Removed (30 Nov 2026)** | Founder decided families didn't find them useful; realistic 3D try-on (LUXE) parked as a separate idea. |
 | 📍 My places | Later | Save food/travel reels by city + note; find them when in that city; optional location reminder (consent). Saves links only, never copies reels. |
 | ⭐ Place reviews | Later | Users add menu photo, special dish, ambience, cost, family-friendly. Earn Shining Stars (Sparkles). Anti-fake rules: one review per place per 30 days, minimum text, daily cap, Report; stars are not money; no faces of strangers; moderation. |
 | 🍽️ Diet & calories | Later | Health data: private to the user, "not medical advice", no advice for medical conditions. |

@@ -6,7 +6,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as seed from "./data";
 import { isBirthdayToday, todayKey, validBirthday, type Birthday } from "@/lib/birthday";
 import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
-import { clearCard } from "@/lib/style/rules";
 import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
@@ -39,6 +38,8 @@ type DemoState = {
   event: (id: string) => DemoEvent | undefined;
   eventsIn: (communityId: string) => DemoEvent[];
   myUpcoming: DemoEvent[];
+  /** Birthdays for my calendar: my own, plus people in my communities who chose to share theirs. */
+  calendarBirthdays: { personId: PersonId; name: string; d: number; m: number; mine: boolean }[];
   myInvites: { community: Community; from: Person; requested: boolean }[];
   requestsFor: (communityId: string) => Person[];
   /** What the person wrote when asking to join ("Priya's sister-in-law"). Shown to approvers only. */
@@ -283,6 +284,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       memberCount: (cid) => memberships.filter((m) => m.communityId === cid).length + (seed.extraMemberCounts[cid] ?? 0),
       event: (id) => findEvent(id),
       eventsIn: (cid) => liveEvents.filter((e) => e.communityId === cid),
+      calendarBirthdays: !meId ? [] : seed.people
+        .filter((p) => !p.platformAdmin)
+        .map((p) => ({ p, o: profiles[p.id] }))
+        .filter(({ p, o }) => !!o?.birthday && (p.id === meId || (!!o.shareBirthday && shares(p.id))))
+        .map(({ p, o }) => ({ personId: p.id, name: person(p.id).name, d: o!.birthday!.d, m: o!.birthday!.m, mine: p.id === meId })),
       myUpcoming: liveEvents
         .filter((e) => roleIn(e.communityId) !== null && e.date >= today)
         .sort((a, b) => a.date.localeCompare(b.date)),
@@ -615,7 +621,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         setWishBox((list) => list.filter((w) => w.personId !== meId));
         setLabels((all) => { const c = { ...all }; delete c[meId]; return c; });
-        clearCard(meId);
+        try { for (const k of [`dilo-style-${meId}`, `dilo-looks-${meId}`, `dilo-reminders-${meId}`]) localStorage.removeItem(k); } catch { /* ignore */ }
         return { ok: true };
       },
 

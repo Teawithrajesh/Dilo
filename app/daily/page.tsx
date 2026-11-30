@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
-import { LookCard } from "@/components/daily/LookCard";
 import { useDemo } from "@/lib/demo/store";
 import { DAILY_SLOGAN, dailyTiles } from "@/lib/daily/registry";
-import { readCard, todaysLook, type StyleCard } from "@/lib/style/rules";
+import { addDays, itemsBetween, todayIso, whenLabel } from "@/lib/calendar";
+import { readReminders, type Reminder } from "@/lib/reminders";
+import { dailyHoroscope } from "@/lib/horoscope";
 
 export default function Daily() {
-  const { me, myUpcoming } = useDemo();
-  const [card, setCard] = useState<StyleCard | null>(null);
-  useEffect(() => { if (me) setCard(readCard(me.id)); }, [me]);
-  const next = myUpcoming[0];
-  const today = new Date().toLocaleDateString("hi-IN", { weekday: "long", day: "numeric", month: "long" });
+  const { me, myUpcoming, calendarBirthdays } = useDemo();
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  useEffect(() => { if (me) setReminders(readReminders(me.id)); }, [me]);
+  const today = todayIso();
+  const events = useMemo(() => myUpcoming.map((e) => ({ id: e.id, title: e.title, date: e.date })), [myUpcoming]);
+  const soon = itemsBetween(today, addDays(today, 30), events, calendarBirthdays, reminders).slice(0, 3);
+  const dateLabel = new Date().toLocaleDateString("hi-IN", { weekday: "long", day: "numeric", month: "long" });
+  const h = me?.birthday ? dailyHoroscope(me.birthday.d, me.birthday.m) : null;
 
   return (
     <AppShell title="Daily">
@@ -24,24 +28,26 @@ export default function Daily() {
       </header>
 
       <section className="mt-6 space-y-3" aria-labelledby="today-title">
-        <h2 id="today-title" className="font-display text-heading font-bold">आज का दिन · {today}</h2>
-        {next && (
-          <Link href={`/event/?id=${next.id}`} className="flex min-h-11 items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-4" data-testid="daily-next">
-            <span className="text-small">📅 Next in your family: <b>{next.title}</b></span>
-            <span aria-hidden>→</span>
+        <h2 id="today-title" className="font-display text-heading font-bold">आज का दिन · {dateLabel}</h2>
+        {h ? (
+          <Link href="/daily/horoscope/" className="flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-r from-violet/30 to-pink/20 p-4" data-testid="daily-horoscope">
+            <span className="text-[1.8rem]" aria-hidden>{h.sign.symbol}</span>
+            <span className="min-w-0 text-small"><b>आज का राशिफल · {h.sign.hi}</b><span className="block text-white/80">{h.family}</span></span>
           </Link>
-        )}
-        {card ? (
-          <div>
-            <p className="mb-2 text-small font-semibold">👗 Today&apos;s look for you</p>
-            <LookCard s={todaysLook(card)} compact />
-            <Link href="/daily/style/" className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-orange">More looks and occasions →</Link>
-          </div>
         ) : (
-          <Link href="/daily/style/" className="block rounded-2xl border border-dashed border-orange/50 p-4 text-small" data-testid="daily-style-cta">
-            👗 <b>Set up your style card</b> (2 minutes) and get a new look every day.
-          </Link>
+          <Link href="/daily/horoscope/" className="block rounded-2xl border border-dashed border-orange/50 p-4 text-small" data-testid="daily-horoscope-cta">🔮 जन्मदिन जोड़ें और रोज़ अपना राशिफल पढ़ें।</Link>
         )}
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4" data-testid="daily-soon">
+          <p className="text-small font-semibold">📅 आने वाले दिन</p>
+          {soon.length === 0 ? (
+            <p className="mt-1 text-small text-white/65">अगले 30 दिन में कुछ नहीं।</p>
+          ) : (
+            <ul className="mt-2 space-y-1.5 text-small">
+              {soon.map((it) => <li key={it.id}><b>{it.kind === "event" ? `🎉 ${it.title}` : it.kind === "reminder" ? `🔔 ${it.title}` : it.title}</b> <span className="text-white/65">· {whenLabel(it.date, today)}</span></li>)}
+            </ul>
+          )}
+          <Link href="/daily/calendar/" className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-orange">पूरा calendar देखें →</Link>
+        </div>
       </section>
 
       <section className="mt-8" aria-labelledby="tiles-title">
