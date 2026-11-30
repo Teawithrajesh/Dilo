@@ -76,6 +76,25 @@
   .o-key { animation: none; }
 }
 
+/* Arrow beside the O: appears once the logo has assembled, then keeps nudging toward the O. */
+.o-arrow {
+  filter: drop-shadow(0 2px 6px rgba(255, 79, 143, 0.45));
+  animation:
+    o-arrow-in 450ms ease-out 2700ms both,
+    o-arrow-nudge 1.1s ease-in-out 3150ms infinite;
+}
+@keyframes o-arrow-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes o-arrow-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o-arrow { animation: none; }
+}
+
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 

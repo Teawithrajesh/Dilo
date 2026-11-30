@@ -18,6 +18,24 @@ export default function Splash() {
             href="/welcome/"
             style={{ left: `${O_BOX.left}%`, top: `${O_BOX.top}%`, width: `${O_BOX.width}%`, height: `${O_BOX.height}%` }}
           />
+          {/* Feedback: people didn't know what to press. A small arrow beside the O nudges toward it.
+              Decorative only: it never catches taps, so pressing near it still reaches the O. */}
+          <span
+            aria-hidden
+            data-testid="o-arrow"
+            className="pointer-events-none absolute -translate-y-1/2"
+            style={{ left: `${O_BOX.left + O_BOX.width + 4}%`, top: `${O_BOX.top + O_BOX.height / 2}%` }}
+          >
+            <svg className="o-arrow block h-8 w-8" viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="o-arrow-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#ff4f8f" />
+                  <stop offset="1" stopColor="#fe8f02" />
+                </linearGradient>
+              </defs>
+              <path d="M27 16H7M14 8l-8 8 8 8" stroke="url(#o-arrow-grad)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
         </div>
         <p className="mt-8 text-balance font-display text-[1.0625rem] font-semibold tracking-tight text-white/90 sm:text-heading">
           Together, We Make Dreams Come True.

@@ -39,3 +39,25 @@ test("the 'Press the O' hint uses the O's pink→orange colours", async ({ page 
   expect(style.bg).toContain("rgb(254, 143, 2)");
   expect(style.clip).toBe("text");
 });
+
+test("a moving arrow beside the O shows people what to press, without blocking taps", async ({ page }) => {
+  await page.goto("/");
+  const arrow = page.getByTestId("o-arrow");
+  await expect(arrow).toBeVisible({ timeout: 5000 });
+  const o = (await page.getByRole("link", { name: "Enter DILO" }).boundingBox())!;
+  const a = (await arrow.boundingBox())!;
+  expect(a.x).toBeGreaterThanOrEqual(o.x + o.width - 2); // sits just to the right of the O
+  expect(a.x + a.width).toBeLessThanOrEqual(page.viewportSize()!.width); // fully on screen
+  expect(Math.abs(a.y + a.height / 2 - (o.y + o.height / 2))).toBeLessThan(o.height / 2); // level with the O
+  expect(await arrow.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+  const nudging = await page.evaluate(() => document.getAnimations().some((x) => (x as CSSAnimation).animationName === "o-arrow-nudge"));
+  expect(nudging).toBe(true);
+});
+
+test("with reduced motion the arrow still shows but stays still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByTestId("o-arrow")).toBeVisible();
+  const moving = await page.evaluate(() => document.getAnimations().filter((x) => (x as CSSAnimation).animationName?.startsWith("o-arrow")).length);
+  expect(moving).toBe(0);
+});
