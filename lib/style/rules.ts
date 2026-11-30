@@ -203,3 +203,24 @@ export function readLooks(pid: string): SavedLook[] {
   } catch { return []; }
 }
 export function saveLooks(pid: string, looks: SavedLook[]) { try { localStorage.setItem(looksKey(pid), JSON.stringify(looks.slice(0, 30))); } catch { /* ignore */ } }
+
+// ── DILO Mirror: colours to drape, and how well each suits the style card ──
+export const MIRROR_COLOURS: (Colour & { hi: string })[] = [
+  { name: "maroon", hi: "मैरून", hex: "#7b1e2b" }, { name: "mustard", hi: "सरसों पीला", hex: "#d4a017" },
+  { name: "rust", hi: "रस्ट", hex: "#b7472a" }, { name: "olive green", hi: "ऑलिव हरा", hex: "#6b7a2a" },
+  { name: "peach", hi: "पीच", hex: "#f4a582" }, { name: "teal", hi: "टील", hex: "#1f7a7a" },
+  { name: "navy blue", hi: "नेवी नीला", hex: "#1f2f6b" }, { name: "emerald green", hi: "पन्ना हरा", hex: "#0f7a4d" },
+  { name: "royal blue", hi: "रॉयल नीला", hex: "#2747c2" }, { name: "wine", hi: "वाइन", hex: "#6d1a36" },
+  { name: "rani pink", hi: "रानी पिंक", hex: "#d4246f" }, { name: "lavender", hi: "लैवेंडर", hex: "#a58fd6" },
+  { name: "off-white", hi: "ऑफ़-व्हाइट", hex: "#f3eee2" }, { name: "black", hi: "काला", hex: "#1c1c1c" },
+];
+export type Fit = "great" | "ok" | "less";
+/** How well a colour suits the card (by undertone palette). Without a card, every colour is "ok". */
+export function colourFit(card: StyleCard | null, name: string): Fit {
+  if (!card) return "ok";
+  if (PALETTE[card.undertone].some((c) => c.name === name)) return "great";
+  if (["off-white", "black", "teal", "wine"].includes(name)) return "ok";
+  const other = (Object.keys(PALETTE) as Undertone[]).filter((u) => u !== card.undertone && u !== "neutral");
+  return other.some((u) => PALETTE[u].some((c) => c.name === name)) && card.undertone !== "neutral" ? "less" : "ok";
+}
+export const METAL_FOR = (card: StyleCard | null) => (card ? METAL[card.undertone] : "gold");
