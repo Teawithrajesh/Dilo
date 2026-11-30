@@ -114,3 +114,16 @@ Founder's idea: points for being active every day, counted weekly.
 - Sign-in by email (free) or phone OTP (families prefer it, but each SMS costs money)?
 - Milestone wishes: count communities or members? What budget cap per milestone?
 - Points: build a demo of the 7-day streak in Phase 1 (Step 7), or wait for Phase 3?
+
+## 7. DILO Daily — "Har din, aapke saath" (founder's ideas, 30 Nov 2026)
+Feedback from families: DILO feels useful only around occasions. DILO Daily adds everyday value on its own tab, as tiles. Each tile is one line in `lib/daily/registry.ts` and its own page, added one PR at a time.
+
+| Tile | Status | Notes |
+|---|---|---|
+| 👗 What to wear | **Live (demo)** | Style card (no photo), occasion looks: colours, outfit, shoes, accessories, why, tips; another option; My Looks; today's look on the Daily page. Rule-based, ₹0. |
+| 📅 Family calendar | Next | Birthdays, anniversaries, functions, reminders in one view. |
+| 📍 My places | Later | Save food/travel reels by city + note; find them when in that city; optional location reminder (consent). Saves links only, never copies reels. |
+| ⭐ Place reviews | Later | Users add menu photo, special dish, ambience, cost, family-friendly. Earn Shining Stars (Sparkles). Anti-fake rules: one review per place per 30 days, minimum text, daily cap, Report; stars are not money; no faces of strangers; moderation. |
+| 🍽️ Diet & calories | Later | Health data: private to the user, "not medical advice", no advice for medical conditions. |
+
+Rule: one feature at a time, show it to families, then the next.

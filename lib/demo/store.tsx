@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as seed from "./data";
 import { isBirthdayToday, todayKey, validBirthday, type Birthday } from "@/lib/birthday";
 import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
+import { clearCard } from "@/lib/style/rules";
 import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
@@ -614,6 +615,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         setWishBox((list) => list.filter((w) => w.personId !== meId));
         setLabels((all) => { const c = { ...all }; delete c[meId]; return c; });
+        clearCard(meId);
         return { ok: true };
       },
 
