@@ -1,96 +1,130 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { suggest, type StyleCard } from "../lib/style/rules";
+import { dailyHoroscope, signFor } from "../lib/horoscope";
+import { itemsBetween } from "../lib/calendar";
+import { PAYMENT_BLOCKED } from "../lib/paymentGuard";
 
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
+const go = (page: Page, url: string) => page.evaluate((u) => (window as unknown as { next: { router: { push: (x: string) => void } } }).next.router.push(u), url);
 async function signInAs(page: Page, full: string) {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
 }
-async function fillCard(page: Page) {
-  const f = page.getByTestId("style-card-form");
-  await f.getByRole("button", { name: "Women's styles" }).click();
-  await f.getByRole("button", { name: "Wheatish" }).click();
-  await f.getByRole("button", { name: /^Warm/ }).click();
-  await f.getByRole("button", { name: "Medium" }).click();
-  await f.getByRole("button", { name: "Balanced" }).click();
-  await f.getByRole("button", { name: "Indian wear" }).click();
-  await f.getByRole("button", { name: "Save my style card" }).click();
-}
 
-test("Daily tab: slogan, tiles (live + coming soon) and a nudge to set up the style card", async ({ page }) => {
+test("Daily: calendar + horoscope are live; What to wear and Mirror are gone", async ({ page }) => {
   await signInAs(page, "Neha Verma");
   await tab(page, "Daily").click();
-  await expect(page).toHaveURL(/\/daily\/$/);
   await expect(page.getByTestId("daily-hero")).toContainText("हर दिन, आपके साथ");
-  await expect(page.getByTestId("daily-hero")).toContainText("DILO Daily — Har din, aapke saath");
-  await expect(page.getByTestId("tile-style")).toHaveAttribute("data-status", "live");
-  for (const id of ["calendar", "places", "reviews", "diet"]) {
-    await expect(page.getByTestId(`tile-${id}`)).toHaveAttribute("data-status", "soon");
-    await expect(page.getByTestId(`tile-${id}`)).toContainText("Coming soon");
-  }
-  await expect(page.getByTestId("daily-next")).toBeVisible();
-  await page.getByTestId("daily-style-cta").click();
-  await expect(page).toHaveURL(/\/daily\/style\/$/);
-  await expect(page.getByTestId("style-card-form")).toBeVisible();
+  await expect(page.getByTestId("tile-calendar")).toHaveAttribute("data-status", "live");
+  await expect(page.getByTestId("tile-horoscope")).toHaveAttribute("data-status", "live");
+  for (const id of ["places", "reviews", "diet"]) await expect(page.getByTestId(`tile-${id}`)).toHaveAttribute("data-status", "soon");
+  await expect(page.getByTestId("tile-style")).toHaveCount(0);
+  await expect(page.getByTestId("tile-mirror")).toHaveCount(0);
+  // Neha has no birthday yet → nudge to add it
+  await expect(page.getByTestId("daily-horoscope-cta")).toBeVisible();
+  const r = await page.request.get("/daily/mirror/");
+  expect(r.status()).toBe(404);
 });
 
-test("style card → occasion looks with colours, shoes and accessories; another option; save to My Looks", async ({ page }) => {
-  await signInAs(page, "Neha Verma");
-  await page.goto("/daily/style/");
-  await page.getByTestId("style-card-form").getByRole("button", { name: "Save my style card" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "every section" })).toBeVisible();
-  await fillCard(page);
-  await expect(page.getByRole("status").filter({ hasText: "Style card saved" })).toBeVisible();
+test("horoscope: only my own, from my birthday; needs a birthday first", async ({ page }) => {
+  await signInAs(page, "Amit Sharma"); // demo: Amit's birthday is today
+  await go(page, "/daily/");
+  const now = await page.evaluate(() => ({ d: new Date().getDate(), m: new Date().getMonth() + 1 }));
+  const h = dailyHoroscope(now.d, now.m);
+  await expect(page.getByTestId("daily-horoscope")).toContainText(h.sign.hi);
+  await page.getByTestId("daily-horoscope").click();
+  await expect(page).toHaveURL(/\/daily\/horoscope\/$/);
+  await expect(page.getByTestId("horoscope-card")).toHaveAttribute("data-sign", h.sign.id);
+  await expect(page.getByTestId("horoscope-family")).toHaveText(h.family);
+  await expect(page.getByTestId("horoscope-number")).toHaveText(String(h.luckyNumber));
+  await expect(page.getByText("मनोरंजन")).toBeVisible();
+  const a = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(a.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 
-  const card: StyleCard = { wear: "women", tone: "wheatish", undertone: "warm", height: "medium", build: "balanced", pref: "indian" };
-  const look = page.getByTestId("look-card");
-  await expect(page.getByTestId("look-outfit")).toHaveText(suggest(card, "wedding", 0).outfit);
-  await expect(look).toContainText("Shoes:");
-  await expect(look).toContainText("Accessories:");
-  await expect(look).toContainText("gold jewellery suits it best");
-
-  await page.getByRole("button", { name: "🔁 Another option" }).click();
-  await expect(page.getByTestId("look-outfit")).toHaveText(suggest(card, "wedding", 1).outfit);
-
-  await page.getByRole("button", { name: "💛 Haldi" }).click();
-  await expect(page.getByTestId("look-outfit")).toContainText("yellow");
-
-  await page.getByRole("button", { name: "❤️ Save look" }).click();
-  await expect(page.getByTestId("saved-look")).toHaveCount(1);
-  await page.getByRole("button", { name: "❤️ Save look" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "already saved" })).toBeVisible();
-  await page.getByTestId("saved-look").getByRole("button", { name: /Remove/ }).click();
-  await expect(page.getByTestId("saved-look")).toHaveCount(0);
-
-  // the Daily page now shows today's look
-  await tab(page, "Daily").click();
-  await expect(page.getByTestId("look-card")).toBeVisible();
-
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  await go(page, "/profile/");
+  await page.getByRole("button", { name: "Switch demo person" }).click();
+  await page.getByRole("button", { name: /^Priya Sharma/ }).click();
+  await page.waitForURL(/\/(home|onboarding)\/$/);
+  await go(page, "/daily/horoscope/");
+  await expect(page.getByTestId("horoscope-need-birthday")).toBeVisible();
 });
 
-test("rules: cool undertone gets silver and cool colours; men get men's outfits; 'both' alternates Indian and Western", () => {
-  const cool: StyleCard = { wear: "men", tone: "fair", undertone: "cool", height: "tall", build: "lean", pref: "both" };
-  const a = suggest(cool, "wedding", 0), b = suggest(cool, "wedding", 1);
-  expect(a.why).toContain("silver");
-  expect(a.colours[0].name).toBe("navy blue");
-  expect(a.style).toBe("indian");
-  expect(b.style).toBe("western");
-  expect(a.outfit).toMatch(/sherwani|kurta/);
-  expect(a.tips[0]).toContain("Long kurtas");
+test("horoscope rules: correct sun signs, same reading all day, changes next day", () => {
+  expect(signFor(21, 3).id).toBe("aries");
+  expect(signFor(19, 4).id).toBe("aries");
+  expect(signFor(25, 12).id).toBe("capricorn");
+  expect(signFor(15, 1).id).toBe("capricorn");
+  expect(signFor(19, 2).id).toBe("pisces");
+  expect(signFor(23, 8).id).toBe("virgo");
+  const day = new Date(2026, 10, 30, 9), later = new Date(2026, 10, 30, 21), next = new Date(2026, 11, 1, 9);
+  expect(dailyHoroscope(5, 6, day)).toEqual(dailyHoroscope(5, 6, later));
+  const a = dailyHoroscope(5, 6, day), b = dailyHoroscope(5, 6, next);
+  expect([a.family, a.work, a.care, a.luckyNumber].join()).not.toBe([b.family, b.work, b.care, b.luckyNumber].join());
 });
 
-test("Daily page: no side-scroll, 44 px targets, five bottom tabs", async ({ page }) => {
+test("calendar: celebrations, shared birthdays, my reminders; month navigation; payment details blocked", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
-  await page.goto("/daily/");
+  await go(page, "/daily/calendar/");
+  const next30 = page.getByTestId("cal-next30");
+  // Amit shares his birthday (demo: today)
+  await expect(next30).toContainText("Amit Sharma का जन्मदिन");
+  await expect(next30.getByText("आज").first()).toBeVisible();
+  // today's cell shows the item when picked (default)
+  await expect(page.getByTestId("cal-picked")).toContainText("Amit Sharma का जन्मदिन");
+
+  // add a reminder for tomorrow
+  const tomorrow = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  await page.getByLabel("क्या याद दिलाना है?").fill("पापा की दवा लानी है");
+  await page.getByLabel("तारीख़").fill(tomorrow);
+  await page.getByRole("button", { name: "Reminder जोड़ें" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "जुड़ गया" })).toBeVisible();
+  await expect(next30).toContainText("पापा की दवा लानी है");
+  await expect(next30).toContainText("कल");
+  // payment details refused
+  await page.getByLabel("क्या याद दिलाना है?").fill("send to raj@okaxis");
+  await page.getByRole("button", { name: "Reminder जोड़ें" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: PAYMENT_BLOCKED.slice(0, 30) })).toBeVisible();
+  // month navigation
+  const m0 = await page.getByTestId("cal-month").textContent();
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(page.getByTestId("cal-month")).not.toHaveText(m0!);
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(page.getByTestId("cal-month")).toHaveText(m0!);
+  // remove
+  await page.getByTestId("reminder").getByRole("button", { name: /हटाएँ/ }).click();
+  await expect(page.getByTestId("reminder")).toHaveCount(0);
+  // the Daily page shows what's coming
+  await go(page, "/daily/");
+  await expect(page.getByTestId("daily-soon")).toContainText("Amit Sharma का जन्मदिन");
+  // no side-scroll, 44px targets, 5 tabs
+  await go(page, "/daily/calendar/");
   await expect(page.getByRole("navigation", { name: "App" }).getByRole("link")).toHaveCount(5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  const small = await page.locator("main a, main button, nav a").evaluateAll((els) =>
-    els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => e.textContent?.trim()),
-  );
+  const small = await page.locator("main a, main button, nav a").evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => e.textContent?.trim()));
   expect(small).toEqual([]);
+});
+
+test("calendar: a birthday someone didn't share is not shown; yearly reminders repeat; 29 Feb in a normal year", async ({ page }) => {
+  expect(itemsBetween("2027-02-01", "2027-03-01", [], [{ personId: "x", name: "X", d: 29, m: 2, mine: false }], []).map((i) => i.date)).toEqual(["2027-02-28"]);
+  expect(itemsBetween("2027-01-01", "2028-12-31", [], [], [{ id: "1", title: "Anniversary", date: "2026-05-10", yearly: true }]).map((i) => i.date)).toEqual(["2027-05-10", "2028-05-10"]);
+  expect(itemsBetween("2027-01-01", "2027-12-31", [], [], [{ id: "1", title: "Once", date: "2026-05-10", yearly: false }])).toEqual([]);
+
+  // Neha sets today's birthday but doesn't share it → Priya's calendar doesn't show it
+  await signInAs(page, "Neha Verma");
+  const t = await page.evaluate(() => ({ d: new Date().getDate(), m: new Date().getMonth() + 1 }));
+  await go(page, "/profile/");
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Birthday day").selectOption(String(t.d));
+  await page.getByLabel("Birthday month").selectOption(String(t.m));
+  await page.getByRole("button", { name: "Save" }).click();
+  await go(page, "/daily/calendar/");
+  await expect(page.getByTestId("cal-next30")).toContainText("मेरा जन्मदिन");
+  await go(page, "/profile/");
+  await page.getByRole("button", { name: "Switch demo person" }).click();
+  await page.getByRole("button", { name: /^Priya Sharma/ }).click();
+  await page.waitForURL(/\/(home|onboarding)\/$/);
+  await go(page, "/daily/calendar/");
+  await expect(page.getByTestId("cal-next30")).not.toContainText("Neha Verma का जन्मदिन");
 });
