@@ -6,6 +6,7 @@ import { DreamsSpotlight } from "@/components/app/DreamsSpotlight";
 import { Tour } from "@/components/app/Tour";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { CircleColumns } from "@/components/app/CircleColumns";
+import { InstallCard } from "@/components/app/InstallCard";
 import { homeTour } from "@/components/app/tours";
 import { SparklesCard } from "@/components/app/SparklesCard";
 import { Cover } from "@/components/app/CommunityArt";
@@ -21,6 +22,7 @@ export default function Home() {
       <p className="font-display text-title font-extrabold">{me?.short} 👋</p>
 
       <BirthdayCard />
+      <InstallCard />
 
       {!d_isAdmin && <SparklesCard />}
 
