@@ -5,16 +5,16 @@ import { AppShell } from "@/components/app/AppShell";
 import { DreamsSpotlight } from "@/components/app/DreamsSpotlight";
 import { Tour } from "@/components/app/Tour";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
+import { CircleColumns } from "@/components/app/CircleColumns";
 import { homeTour } from "@/components/app/tours";
 import { SparklesCard } from "@/components/app/SparklesCard";
-import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
+import { Cover } from "@/components/app/CommunityArt";
 import { EventCard, SectionTitle } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
-import { roleLabel } from "@/lib/permissions";
 
 export default function Home() {
-  const { me, myCommunities, myUpcoming, myInvites, roleIn, memberCount, requestToJoin, isPlatformAdmin: d_isAdmin } = useDemo();
+  const { me, myCommunities, myUpcoming, myInvites, requestToJoin, isPlatformAdmin: d_isAdmin } = useDemo();
   return (
     <AppShell title="Home">
       <p className="text-white/70">Namaste,</p>
@@ -65,26 +65,7 @@ export default function Home() {
         </>
       )}
 
-      <SectionTitle>My communities</SectionTitle>
-      {myCommunities.length === 0 ? (
-        <p data-tour="communities" className="rounded-3xl border border-dashed border-white/15 p-6 text-center text-small text-white/70">
-          You&apos;re not in any community yet.
-        </p>
-      ) : (
-        <ul data-tour="communities" className="grid gap-3 sm:grid-cols-2">
-          {myCommunities.map((c) => (
-            <li key={c.id}>
-              <Link href={`/community/?id=${c.id}`} data-testid="community-link" className="flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.07]">
-                <CommunityPhoto c={c} />
-                <span className="min-w-0">
-                  <span className="block font-display font-bold">{c.name}</span>
-                  <span className="text-small text-white/60">{memberCount(c.id)} members · {roleLabel[roleIn(c.id)!]}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <CircleColumns />
 
       {/* Everyone can start their own community — e.g. an uncle invited to one family can create one for his wife's side. */}
       <Link

@@ -137,7 +137,7 @@ test("create a community: name required, private, you are the owner", async ({ p
   await page.getByRole("button", { name: "Create community" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "name" })).toBeVisible();
   await page.getByLabel("Community name").fill("Verma Cousins");
-  await page.getByRole("button", { name: "Friends" }).click();
+  await page.getByRole("button", { name: "Friends", exact: true }).click();
   await page.getByRole("button", { name: "Cover 2" }).click();
   await page.getByRole("button", { name: "Create community" }).click();
   await expect(page).toHaveURL(/\/community\/\?id=verma-cousins-[a-z0-9]+$/);

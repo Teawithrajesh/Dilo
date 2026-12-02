@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as seed from "./data";
 import { isBirthdayToday, todayKey, validBirthday, type Birthday } from "@/lib/birthday";
 import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
-import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion } from "./data";
+import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion, Circle } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
 
@@ -53,7 +53,10 @@ type DemoState = {
   myNotices: Notice[];
   unread: number;
   // actions
-  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string }) => string | { error: string };
+  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string; circle?: Circle }) => string | { error: string };
+  /** My own column for a community on Home (mother's side / father's side / friends / other). Only I see it. */
+  circleOf: (communityId: string) => Circle;
+  setCircle: (communityId: string, circle: Circle) => void;
   setCommunityImages: (communityId: string, images: { coverImage?: string; photo?: string }) => Result;
   createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string; forPerson?: PersonId; surprise?: boolean }) => { ok: true; id: string } | { ok: false; error: string };
   revealSurprise: (eventId: string) => Result;
@@ -143,6 +146,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   });
   const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
   const [wishBox, setWishBox] = useState<WishBoxItem[]>(seed.wishBox);
+  const [circles, setCircles] = useState<Partial<Record<PersonId, Record<string, Circle>>>>({});
   const [labels, setLabels] = useState<Partial<Record<PersonId, Partial<Record<PersonId, string>>>>>({});
   const [anonDefault, setAnonDefault] = useState<Partial<Record<PersonId, boolean>>>({});
   const [blocks, setBlocks] = useState<{ by: PersonId; who: PersonId }[]>([]);
@@ -321,13 +325,22 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       myNotices,
       unread: myNotices.filter((n) => !n.read).length,
 
-      createCommunity: ({ name, type, description, gradient, coverImage, photo }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
+      createCommunity: ({ name, type, description, gradient, coverImage, photo, circle }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
         if (findPaymentDetails(name, description)) return { error: PAYMENT_BLOCKED };
         const id = slugify(name);
+        if (meId && circle) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [id]: circle } }));
         setCommunities((c) => [...c, { id, name: name.trim(), type, description: description.trim(), gradient, coverImage, photo }]);
         if (meId) setMemberships((m) => [...m, { communityId: id, personId: meId, role: "owner" }]);
         return id;
       }),
+
+      circleOf: (cid) => {
+        const mine = meId ? circles[meId]?.[cid] : undefined;
+        if (mine) return mine;
+        const t = community(cid)?.type;
+        return t === "Friends" ? "friends" : t === "Family" ? "paternal" : "other";
+      },
+      setCircle: (cid, circle) => { if (meId && roleIn(cid) !== null) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [cid]: circle } })); },
 
       setCommunityImages: (cid, images) => {
         if (!can.editCommunity(roleIn(cid))) return { ok: false, error: "Only owners and admins can change the photos." };
@@ -621,6 +634,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         setWishBox((list) => list.filter((w) => w.personId !== meId));
         setLabels((all) => { const c = { ...all }; delete c[meId]; return c; });
+        setCircles((all) => { const c = { ...all }; delete c[meId]; return c; });
         try { for (const k of [`dilo-style-${meId}`, `dilo-looks-${meId}`, `dilo-reminders-${meId}`]) localStorage.removeItem(k); } catch { /* ignore */ }
         return { ok: true };
       },
@@ -682,7 +696,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, labels, signIn, signOut, once]);
+  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, labels, circles, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
