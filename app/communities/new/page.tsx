@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
 import { ImagePick } from "@/components/app/ImagePick";
 import { Icon } from "@/components/Icon";
-import { coverChoices, type CommunityType } from "@/lib/demo/data";
+import { CIRCLES, coverChoices, type Circle, type CommunityType } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
 
 const types: CommunityType[] = ["Family", "Friends", "Community"];
@@ -18,6 +18,12 @@ export default function NewCommunity() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [type, setType] = useState<CommunityType>("Family");
+  const [circle, setCircle] = useState<Circle | null>(null);
+  // Coming from a Home column ("+ नया group")? Pre-select it.
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("circle");
+    if (c && CIRCLES.some((x) => x.id === c)) { setCircle(c as Circle); if (c === "friends") setType("Friends"); }
+  }, []);
   const [description, setDescription] = useState("");
   const [gradient, setGradient] = useState(coverChoices[0]);
   const [coverImage, setCoverImage] = useState<string | undefined>();
@@ -27,7 +33,7 @@ export default function NewCommunity() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Please give your community a name.");
-    const id = d.createCommunity({ name, type, description, gradient, coverImage, photo });
+    const id = d.createCommunity({ name, type, description, gradient, coverImage, photo, circle: circle ?? (type === "Friends" ? "friends" : type === "Family" ? "paternal" : "other") });
     if (typeof id !== "string") return setError(id.error);
     router.push(`/community/?id=${id}`);
   }
@@ -76,6 +82,18 @@ export default function NewCommunity() {
                 onClick={() => setGradient(g)}
                 className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${g} ring-offset-2 ring-offset-navy transition ${g === gradient ? "ring-2 ring-white" : "opacity-70"}`}
               />
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset data-testid="circle-choice">
+          <legend className="text-small font-semibold">ये group किसका है? · Whose group is this? <span className="block font-normal text-white/60">आपके Home पर किस column में दिखे · Which column on your Home</span></legend>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {CIRCLES.map((c) => (
+              <button key={c.id} type="button" aria-pressed={circle === c.id} onClick={() => { setCircle(c.id); if (c.id === "friends") setType("Friends"); else if (c.id !== "other") setType("Family"); }}
+                className={`min-h-11 rounded-2xl border px-3 text-left text-small font-semibold transition ${circle === c.id ? "border-white bg-white text-navy" : "border-white/20"}`}>
+                {c.emoji} {c.short} <span className="font-normal opacity-70">· {c.en}</span>
+              </button>
             ))}
           </div>
         </fieldset>

@@ -172,3 +172,12 @@ export const wishBox: WishBoxItem[] = [
   { id: "wb3", personId: "amit", title: "Kedarnath yatra with Mummy and Papa", occasion: "any" },
   { id: "wb4", personId: "priya", title: "A family photoshoot with everyone", occasion: "anniversary" },
 ];
+
+/** Which column a community sits in on a person's Home. Personal: Sharma Family can be "father's side" for one person and "mother's side" for another. */
+export type Circle = "maternal" | "paternal" | "friends" | "other";
+export const CIRCLES: { id: Circle; emoji: string; hi: string; short: string; en: string; tint: string }[] = [
+  { id: "maternal", emoji: "👩", hi: "माँ की तरफ़ (ननिहाल)", short: "ननिहाल", en: "Mother's side", tint: "from-pink to-[#ff8fb1]" },
+  { id: "paternal", emoji: "👨", hi: "पिता की तरफ़ (ददिहाल)", short: "ददिहाल", en: "Father's side", tint: "from-orange to-gold" },
+  { id: "friends", emoji: "🤝", hi: "दोस्त", short: "दोस्त", en: "Friends", tint: "from-violet to-[#5aa2ff]" },
+  { id: "other", emoji: "🏡", hi: "बाकी groups", short: "बाकी", en: "Other", tint: "from-[#2bb3a3] to-[#7fe0b5]" },
+];
