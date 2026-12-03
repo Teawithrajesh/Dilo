@@ -2,7 +2,7 @@ import { Glows } from "@/components/landing/Glows";
 import { OButton } from "@/components/OButton";
 import { AnimatedLogo } from "@/components/AnimatedLogo";
 
-// Splash. The "O" in DILO is a raised key: press it to open the app (the founder's choice).
+// Splash. The "O" in DILO is a power-ON button: press it to open the app (the founder's choice).
 // O position inside the logo image (percent of width/height), measured from the image.
 const O_BOX = { left: 62.91, top: 74.75, width: 27.63, height: 25.25 };
 
@@ -38,8 +38,8 @@ export default function Splash() {
           Together, We Make Dreams Come True.
         </p>
         <p className="mt-3 text-small text-white/60">Dream · Share · Support · Celebrate</p>
-        {/* Same pink→orange as the O key, so people see which letter to press. */}
-        {/* DILO mascot points the way, next to the hint. */}
+        {/* The brand line, in the same pink→orange as the power button. */}
+        {/* DILO mascot waves next to the brand line. */}
         <div className="mt-10 flex items-center justify-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -51,9 +51,9 @@ export default function Splash() {
             data-testid="splash-mascot"
             className="mascot-bob pointer-events-none h-28 w-auto drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] sm:h-32"
           />
-          <p className="text-left text-small font-bold uppercase tracking-[0.2em]" data-testid="press-hint">
+          <p className="text-left font-display text-[1.0625rem] font-extrabold leading-snug" data-testid="splash-tagline">
             <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">
-              Press the <span className="text-[1.3em] font-extrabold">O</span>{" "}<br />to begin
+              Connecting Hearts,<br />Creating Happiness
             </span>
           </p>
         </div>

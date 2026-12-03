@@ -15,6 +15,8 @@ export type Community = {
   /** Picked on this phone; a local preview link (blob:) — never uploaded in the demo. */
   coverImage?: string;
   photo?: string;
+  /** Optional city id from lib/cities. Only used for the DILO admin's city-wise totals. */
+  city?: string;
 };
 export type Membership = { communityId: string; personId: PersonId; role: Role };
 export type DemoEvent = {
@@ -56,8 +58,8 @@ export const people: Person[] = [
 ];
 
 export const communities: Community[] = [
-  { id: "sharma-family", name: "Sharma Family", type: "Family", description: "Our family's celebrations, all in one private place.", gradient: "from-pink via-orange to-gold" },
-  { id: "delhi-friends", name: "Delhi Friends", type: "Friends", description: "College friends who never miss a celebration.", gradient: "from-violet via-pink to-[#ff8fb1]" },
+  { id: "sharma-family", name: "Sharma Family", type: "Family", city: "jaipur", description: "Our family's celebrations, all in one private place.", gradient: "from-pink via-orange to-gold" },
+  { id: "delhi-friends", name: "Delhi Friends", type: "Friends", city: "delhi", description: "College friends who never miss a celebration.", gradient: "from-violet via-pink to-[#ff8fb1]" },
 ];
 
 export const memberships: Membership[] = [

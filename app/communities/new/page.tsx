@@ -8,6 +8,7 @@ import { ImagePick } from "@/components/app/ImagePick";
 import { Icon } from "@/components/Icon";
 import { CIRCLES, coverChoices, type Circle, type CommunityType } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { CITIES } from "@/lib/cities";
 
 const types: CommunityType[] = ["Family", "Friends", "Community"];
 const MAX_NAME = 40;
@@ -25,6 +26,7 @@ export default function NewCommunity() {
     if (c && CIRCLES.some((x) => x.id === c)) { setCircle(c as Circle); if (c === "friends") setType("Friends"); }
   }, []);
   const [description, setDescription] = useState("");
+  const [city, setCity] = useState("");
   const [gradient, setGradient] = useState(coverChoices[0]);
   const [coverImage, setCoverImage] = useState<string | undefined>();
   const [photo, setPhoto] = useState<string | undefined>();
@@ -33,7 +35,7 @@ export default function NewCommunity() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Please give your community a name.");
-    const id = d.createCommunity({ name, type, description, gradient, coverImage, photo, circle: circle ?? (type === "Friends" ? "friends" : type === "Family" ? "paternal" : "other") });
+    const id = d.createCommunity({ name, type, description, gradient, coverImage, photo, circle: circle ?? (type === "Friends" ? "friends" : type === "Family" ? "paternal" : "other"), city: city || undefined });
     if (typeof id !== "string") return setError(id.error);
     router.push(`/community/?id=${id}`);
   }
@@ -123,6 +125,15 @@ export default function NewCommunity() {
         <div>
           <label htmlFor="cdesc" className="text-small font-semibold">Description <span className="text-white/60">(optional)</span></label>
           <textarea id="cdesc" value={description} maxLength={200} rows={3} onChange={(e) => setDescription(e.target.value)} placeholder="What is this community for?" className={`${input} mt-2 resize-none py-3`} />
+        </div>
+
+        <div>
+          <label htmlFor="ccity" className="text-small font-semibold">शहर · City <span className="text-white/60">(optional)</span></label>
+          <select id="ccity" value={city} onChange={(e) => setCity(e.target.value)} className={`${input} mt-2 min-h-12 appearance-none bg-[#121a4a]`}>
+            <option value="">चुनें · Choose a city</option>
+            {CITIES.map((c) => <option key={c.id} value={c.id}>{c.en} · {c.hi}</option>)}
+          </select>
+          <p className="mt-1.5 text-tiny text-white/60">सिर्फ़ DILO की गिनती के लिए। ये group किसी search में नहीं दिखेगा · Only for DILO&apos;s city totals. Never used to find your group.</p>
         </div>
 
         <p className="flex items-center gap-2 text-small text-white/70">🔒 Private by default. Only people you approve can see it.</p>

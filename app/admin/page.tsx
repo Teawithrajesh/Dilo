@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { SectionTitle } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
+import { cityById, cityTotals, DEMAND_KINDS, type DemandKind } from "@/lib/cities";
 
 export default function Admin() {
   const d = useDemo();
@@ -61,6 +62,9 @@ export default function Admin() {
           </div>
         ))}
       </dl>
+
+      <SectionTitle>शहर के हिसाब से · By city</SectionTitle>
+      <CityTotals list={d.allCommunities} celebrations={d.adminCelebrations} />
 
       <SectionTitle>{`Reports · ${s.openReports} open`}</SectionTitle>
       <ul className="space-y-2">
@@ -127,7 +131,7 @@ export default function Admin() {
           <li key={c.id} className="flex items-center gap-3 p-4" data-testid="admin-community">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{c.name}</span>
-              <span className="text-small text-white/60">{c.type} · {c.members} members{c.suspended ? " · Suspended" : ""}</span>
+              <span className="text-small text-white/60">{c.type}{cityById(c.city) ? ` · ${cityById(c.city)!.en}` : ""} · {c.members} members{c.suspended ? " · Suspended" : ""}</span>
             </span>
             <button
               type="button"
@@ -145,5 +149,43 @@ export default function Admin() {
       </ul>
       <p className="mt-3 text-tiny text-white/60">Every admin action is logged. In the real app the database enforces these limits.</p>
     </AppShell>
+  );
+}
+
+function CityTotals({ list, celebrations }: { list: { id: string; city?: string; members: number }[]; celebrations: { communityId: string; kind: DemandKind; date: string }[] }) {
+  const rows = cityTotals(list, celebrations);
+  const top = Math.max(1, ...rows.map((r) => r.communities));
+  const cities = rows.filter((r) => r.id !== "unset").length;
+  if (rows.length === 0) return <p className="rounded-3xl border border-dashed border-white/15 p-4 text-small text-white/70">No communities yet.</p>;
+  return (
+    <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-4" data-testid="admin-cities">
+      <p className="text-small text-white/70">
+        {cities} {cities === 1 ? "city" : "cities"} · किस शहर में क्या चाहिए, ताकि सही vendors ला सकें · What each city needs, for planning vendors. Counts only, nothing private.
+      </p>
+      <ul className="mt-3 space-y-3">
+        {rows.map((r) => (
+          <li key={r.id} data-testid="admin-city">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className={`min-w-0 truncate font-semibold ${r.id === "unset" ? "text-white/60" : ""}`}>{r.label}</span>
+              <span className="shrink-0 text-small text-white/80">
+                <b className="font-display text-white">{r.communities}</b> {r.communities === 1 ? "group" : "groups"} · {r.members} people
+              </span>
+            </div>
+            <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className={`h-full rounded-full ${r.id === "unset" ? "bg-white/30" : "bg-gradient-to-r from-pink to-orange"}`} style={{ width: `${(r.communities / top) * 100}%` }} />
+            </div>
+            <p className="mt-2 flex flex-wrap gap-1.5 text-tiny" data-testid="city-demand">
+              {DEMAND_KINDS.filter((k) => r.kinds[k.id] > 0).map((k) => (
+                <span key={k.id} className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1">
+                  {k.emoji} {r.kinds[k.id]} {k.hi} · {k.en}
+                </span>
+              ))}
+              {r.soon > 0 && <span className="rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 font-semibold text-gold">⏳ {r.soon} अगले 90 दिन में · in next 90 days</span>}
+              {DEMAND_KINDS.every((k) => r.kinds[k.id] === 0) && <span className="text-white/60">अभी कोई celebration नहीं · No celebrations yet</span>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

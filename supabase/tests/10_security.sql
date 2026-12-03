@@ -48,13 +48,15 @@ select tests.throws('select * from public.' || t, 'anon cannot read ' || t)
                     'events','wishes','contributions','notifications','activity','blocks','reports','moderation_actions']) t;
 select tests.throws($$select public.create_community('x')$$, 'anon cannot call actions');
 select tests.throws($$select public.admin_stats()$$, 'anon cannot call admin_stats');
+select tests.throws($$select * from public.admin_city_demand()$$, 'anon cannot call admin_city_demand');
 select tests.throws($$insert into public.communities (name, created_by) values ('x', gen_random_uuid())$$, 'anon cannot insert a community');
 reset role;
 
 -- ── 2. Build a family as real users would ──
 set role authenticated;
 select set_config('request.jwt.claim.sub', :priya, false);
-select public.create_community('Sharma Family') as cid \gset
+select public.create_community('Sharma Family', 'Family', null, 'jaipur') as cid \gset
+select tests.throws($$select public.create_community('Bad City', 'Family', null, 'Jaipur; drop')$$, 'a city must be a plain id from the list');
 select tests.ok(public.my_rank(:'cid') = 4, 'the creator is the owner');
 select public.create_invite(:'cid') as tok \gset
 select tests.ok((select count(*) from public.invite_links where token_hash = :'tok') = 0, 'the invite token itself is not stored (only its hash)');
@@ -161,8 +163,10 @@ select tests.ok((select count(*) from public.reports) = 0, 'outsiders see no rep
 
 -- ── 8. DILO staff: totals only, never private content ──
 select tests.throws($$select * from public.admin_stats()$$, 'a normal user cannot see admin totals');
+select tests.throws($$select * from public.admin_city_demand()$$, 'a normal user cannot see city demand');
 select set_config('request.jwt.claim.sub', :admin, false);
 select tests.ok((select communities from public.admin_stats()) = 1, 'the admin sees totals');
+select tests.ok((select communities = 1 and birthdays = 1 and weddings = 0 from public.admin_city_demand() where city = 'jaipur'), 'the admin sees what each city needs (counts only)');
 select tests.ok((select count(*) from public.communities) = 0 and (select count(*) from public.events) = 0, 'the admin cannot open private communities');
 select public.set_suspended(:'cid', true);
 select set_config('request.jwt.claim.sub', :neha, false);

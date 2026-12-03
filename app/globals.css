@@ -40,7 +40,7 @@
   }
 }
 
-/* Splash: the O is a raised key. A darker "side" under it makes it stand up from the page. */
+/* Splash: the O is a round power-ON button that stands up from the page. A darker "side" under it makes it stand up from the page. */
 .o-key {
   transform: translateY(-3px);
   transition: transform 110ms ease, filter 110ms ease;
@@ -60,14 +60,9 @@
     drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))
     drop-shadow(0 0 16px rgba(255, 154, 31, 0.55));
 }
-.o-key__shine {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 38%, transparent 55%);
-  -webkit-mask: url(/brand/dilo-o.png) center / 100% 100% no-repeat;
-  mask: url(/brand/dilo-o.png) center / 100% 100% no-repeat;
-}
+/* Pressed: the power sign lights up brighter, like a gadget switching on. */
+.o-key__icon { transition: filter 110ms ease; }
+.o-key[data-pressed] .o-key__icon { filter: brightness(1.35) drop-shadow(0 0 6px #ffb36b); }
 @keyframes o-breathe {
   0%, 100% { transform: translateY(-3px); }
   50% { transform: translateY(-4.5px); }

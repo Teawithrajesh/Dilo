@@ -29,10 +29,12 @@ test("with reduced motion the full logo shows at once (no intro)", async ({ page
   expect(opacities.every((o) => o === "1")).toBe(true);
 });
 
-test("the 'Press the O' hint uses the O's pink→orange colours", async ({ page }) => {
+test("the O is a power-ON button; the brand line uses its pink→orange colours", async ({ page }) => {
   await page.goto("/");
-  const hint = page.getByTestId("press-hint");
-  await expect(hint).toHaveText(/Press the O to begin/i);
+  await expect(page.getByRole("link", { name: "Enter DILO" }).getByTestId("power-button")).toBeVisible();
+  await expect(page.getByText(/Press the O/i)).toHaveCount(0);
+  const hint = page.getByTestId("splash-tagline");
+  await expect(hint).toHaveText("Connecting Hearts,Creating Happiness");
   const style = await hint.locator("span").first().evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundImage, clip: s.backgroundClip || s.webkitBackgroundClip, color: s.color }; });
   expect(style.bg).toContain("linear-gradient");
   expect(style.bg).toContain("rgb(255, 79, 143)");
@@ -40,7 +42,7 @@ test("the 'Press the O' hint uses the O's pink→orange colours", async ({ page 
   expect(style.clip).toBe("text");
 });
 
-test("an arrow points at the O and the DILO mascot waves next to the hint, without covering the O", async ({ page }) => {
+test("an arrow points at the O and the DILO mascot waves next to the brand line, without covering the O", async ({ page }) => {
   await page.goto("/");
   const arrow = page.getByTestId("o-arrow");
   const mascot = page.getByTestId("splash-mascot");
