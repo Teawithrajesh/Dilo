@@ -39,6 +39,9 @@ type DemoState = {
   event: (id: string) => DemoEvent | undefined;
   eventsIn: (communityId: string) => DemoEvent[];
   myUpcoming: DemoEvent[];
+  /** Send a quick "Happy birthday" to someone whose birthday is today (once a day). */
+  wishBirthday: (personId: PersonId) => Result;
+  wishedBirthday: (personId: PersonId) => boolean;
   /** Birthdays for my calendar: my own, plus people in my communities who chose to share theirs. */
   calendarBirthdays: { personId: PersonId; name: string; d: number; m: number; mine: boolean }[];
   myInvites: { community: Community; from: Person; requested: boolean }[];
@@ -148,6 +151,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { amit: { birthday: { d: now.getDate(), m: now.getMonth() + 1 }, shareBirthday: true } };
   });
   const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
+  const [bdayWishes, setBdayWishes] = useState<string[]>([]);
   const [wishBox, setWishBox] = useState<WishBoxItem[]>(seed.wishBox);
   const [circles, setCircles] = useState<Partial<Record<PersonId, Record<string, Circle>>>>({});
   const [labels, setLabels] = useState<Partial<Record<PersonId, Partial<Record<PersonId, string>>>>>({});
@@ -296,6 +300,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         .map((p) => ({ p, o: profiles[p.id] }))
         .filter(({ p, o }) => !!o?.birthday && (p.id === meId || (!!o.shareBirthday && shares(p.id))))
         .map(({ p, o }) => ({ personId: p.id, name: person(p.id).name, d: o!.birthday!.d, m: o!.birthday!.m, mine: p.id === meId })),
+      wishedBirthday: (pid) => !!meId && bdayWishes.includes(`${meId}>${pid}@${today}`),
+      wishBirthday: (pid) => {
+        if (!meId || pid === meId || !shares(pid)) return { ok: false, error: "You can only wish people in your communities." };
+        const key = `${meId}>${pid}@${today}`;
+        if (bdayWishes.includes(key)) return { ok: true };
+        setBdayWishes((w) => [...w, key]);
+        notify([pid], `🎂 ${person(meId).name} wished you a happy birthday! · जन्मदिन मुबारक!`);
+        return { ok: true };
+      },
       myUpcoming: liveEvents
         .filter((e) => roleIn(e.communityId) !== null && e.date >= today)
         .sort((a, b) => a.date.localeCompare(b.date)),
@@ -701,7 +714,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, wishBox, labels, circles, signIn, signOut, once]);
+  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, bdayWishes, wishBox, labels, circles, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ComingUp } from "@/components/app/ComingUp";
+import { TodayCard } from "@/components/app/TodayCard";
 import { AppShell } from "@/components/app/AppShell";
 import { DreamsSpotlight } from "@/components/app/DreamsSpotlight";
 import { Tour } from "@/components/app/Tour";
@@ -10,23 +13,23 @@ import { InstallCard } from "@/components/app/InstallCard";
 import { homeTour } from "@/components/app/tours";
 import { SparklesCard } from "@/components/app/SparklesCard";
 import { Cover } from "@/components/app/CommunityArt";
-import { EventCard, SectionTitle } from "@/components/app/ui";
+import { SectionTitle } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
 
 export default function Home() {
-  const { me, myCommunities, myUpcoming, myInvites, requestToJoin, isPlatformAdmin: d_isAdmin } = useDemo();
+  const { me, myInvites, requestToJoin, isPlatformAdmin: d_isAdmin } = useDemo();
+  // The date is only known on the phone (the page itself is built ahead of time).
+  const [date, setDate] = useState("");
+  useEffect(() => setDate(new Date().toLocaleDateString("hi-IN", { weekday: "long", day: "numeric", month: "long" })), []);
   return (
     <AppShell title="Home">
-      <p className="text-white/70">Namaste,</p>
-      <p className="font-display text-title font-extrabold">{me?.short} 👋</p>
+      <p className="font-display text-title font-extrabold leading-tight">नमस्ते {me?.short} 👋</p>
+      <p className="min-h-5 text-small text-white/60" data-testid="today-date">{date}</p>
 
       <BirthdayCard />
-      <InstallCard />
-
-      {!d_isAdmin && <SparklesCard />}
-
-      <DreamsSpotlight />
+      {/* One big card: what to do for my people today. */}
+      <TodayCard />
 
       {d_isAdmin && (
         <Link href="/admin/" className="mt-6 flex items-center justify-between rounded-3xl border border-gold/40 bg-gold/10 p-5" data-testid="admin-card">
@@ -67,43 +70,33 @@ export default function Home() {
         </>
       )}
 
+      <ComingUp />
+
       <CircleColumns />
 
       {/* Everyone can start their own community — e.g. an uncle invited to one family can create one for his wife's side. */}
       <Link
         href="/communities/new/"
         data-testid="create-own"
-        className="mt-4 flex items-center gap-4 rounded-3xl border border-dashed border-white/20 p-4 transition hover:border-white/40 hover:bg-white/[0.04]"
+        className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 text-small transition hover:bg-white/[0.08]"
       >
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 font-display text-title font-bold">+</span>
-        <span>
-          <span className="block font-display font-bold">Start your own community</span>
-          <span className="text-small text-white/70">For your side of the family, your in-laws or your friends.</span>
-        </span>
+        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff4f8f] to-orange font-display font-bold text-navy">+</span>
+        <span className="font-semibold">Start your own community <span className="font-normal text-white/60">· नया group</span></span>
       </Link>
 
-      <SectionTitle>Upcoming celebrations</SectionTitle>
-      {myUpcoming.length === 0 ? (
-        <p data-tour="upcoming" className="rounded-3xl border border-dashed border-white/15 p-6 text-center text-small text-white/70">
-          Celebrations appear here once you join a community.
-        </p>
-      ) : (
-        <div data-tour="upcoming" className="space-y-3">
-          {myUpcoming.map((e) => (
-            <EventCard key={e.id} e={e} community={myCommunities.find((c) => c.id === e.communityId)?.name} />
-          ))}
-        </div>
-      )}
+      <DreamsSpotlight />
+
+      {!d_isAdmin && <SparklesCard />}
+
+      <InstallCard />
       <Link
         href="/feedback/"
         data-testid="feedback-card"
-        className="mt-8 flex items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.07]"
+        className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 transition hover:bg-white/[0.07]"
       >
-        <span>
-          <span className="block font-display font-bold">Help us improve DILO</span>
-          <span className="text-small text-white/70">Share an idea or tell us what didn&apos;t work.</span>
-        </span>
-        <span aria-hidden className="text-[1.6rem]">💬</span>
+        <span aria-hidden className="text-[1.3rem]">💬</span>
+        <span className="min-w-0 flex-1 text-small"><span className="block font-semibold">Help us improve DILO</span><span className="text-white/60">आपकी राय से DILO बेहतर बनेगा</span></span>
+        <span className="text-small font-bold text-[#ffb36b]">Feedback</span>
       </Link>
       <Tour tour="home" steps={homeTour} />
     </AppShell>
