@@ -15,6 +15,7 @@ create table public.survey_responses (
   wishlist_feel text check (wishlist_feel in ('great', 'ok', 'awkward')),
   money_way text check (money_way in ('upi', 'cash', 'bank', 'buy_gift')),
   would_use text check (would_use in ('yes', 'maybe', 'no')),
+  hard_times text check (hard_times in ('together', 'late', 'alone', 'never')),
   comment text check (char_length(comment) <= 1000),
   name text check (char_length(name) <= 60),
   city text check (city ~ '^[a-z]{2,30}$'),
@@ -32,7 +33,7 @@ create policy "anyone can answer the survey" on public.survey_responses for inse
 
 revoke all on public.survey_responses from anon, authenticated;
 grant insert (had_group_gift, occasions, other_occasion, organiser, coordination, problems, pain, wishlist_feel, money_way,
-              would_use, comment, name, city, wants_gift, contact, consent_text_version) on public.survey_responses to anon, authenticated;
+              would_use, hard_times, comment, name, city, wants_gift, contact, consent_text_version) on public.survey_responses to anon, authenticated;
 
 -- Gifts left out of 100 (just a number, never who or what). The founder picks the first 100 by created_at.
 create function public.survey_gifts_left() returns integer

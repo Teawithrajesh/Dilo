@@ -128,3 +128,17 @@ Feedback from families: DILO feels useful only around occasions. DILO Daily adds
 | 🍽️ Diet & calories | Later | Health data: private to the user, "not medical advice", no advice for medical conditions. |
 
 Rule: one feature at a time, show it to families, then the next.
+
+## 8. "DILO साथ" — help in hard times (founder's idea, 3 Dec 2026) · Stage: Research
+**Problem:** in celebrations everyone joins because there is an invitation. In hard times (illness, accident, job loss) there is no invitation: everyone waits for "someone else" to start, and the family in trouble is too ashamed to ask.
+
+**Idea:** inside an existing private community, another member (not the person in trouble) quietly starts "हम साथ हैं". Members tap what they can do: 🩸 blood, 🏥 hospital night duty, 🍱 food, 🚗 rides, 👶 childcare, 📞 a doctor contact. Money, if any, goes directly between family members (UPI); DILO only records the offer (record-only rule).
+
+**Rules if built:**
+- Only inside existing private communities; never public, never strangers (scam risk).
+- DILO never collects or holds money (that would be crowdfunding with legal duties).
+- The person in trouble controls who sees it and can close it.
+- "पहले 108/112 पर call करें" at the top; the app never replaces emergency services.
+- Calm colours, its own tab, so it doesn't mix with the celebration feel.
+
+**Validation first:** survey question 10 (`hard_times`). If 40–50 of 100 answer "late" or "alone", plan it for Phase 2. Not before celebrations are tested with real families.

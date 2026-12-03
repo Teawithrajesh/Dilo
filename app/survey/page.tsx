@@ -8,7 +8,7 @@ import { callNumber, insertRow, remoteEnabled } from "@/lib/remote";
 import { PRIVACY_VERSION } from "@/lib/site";
 import { cleanContact, COMMENT_MAX, GIFT_LIMIT, GIFT_SPARKLES, QUESTIONS, surveyRow, visibleQuestions, type Answers, type QuestionId } from "@/lib/survey";
 
-// Research survey: 10 short questions, one per screen. On dilowish.com answers go to Supabase (insert-only);
+// Research survey: 11 short questions, one per screen. On dilowish.com answers go to Supabase (insert-only);
 // in the phone preview they stay on this phone. Gift: 1000 Sparkles for the first 100 who ask, once DILO opens.
 
 const LOCAL = "dilo-survey";
@@ -139,8 +139,8 @@ export default function Survey() {
             <h1 className="mt-4 text-balance font-display text-[1.75rem] font-extrabold leading-snug" lang="hi">
               अपनों के लिए <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">मिलकर gift</span> देने का आपका अनुभव बताइए
             </h1>
-            <p className="mt-3 text-white/80" lang="hi">10 छोटे सवाल, ज़्यादातर बस tap करें।</p>
-            <p className="text-small text-white/60">10 quick questions · mostly tap to answer</p>
+            <p className="mt-3 text-white/80" lang="hi">11 छोटे सवाल, ज़्यादातर बस tap करें।</p>
+            <p className="text-small text-white/60">11 quick questions · mostly tap to answer</p>
 
             <div className="relative mt-6 overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-br from-gold/15 to-pink/10 p-5 text-left" data-testid="survey-gift">
               {giftsGone ? (

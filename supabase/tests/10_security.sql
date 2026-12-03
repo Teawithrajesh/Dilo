@@ -181,7 +181,7 @@ set role anon;
 select tests.ok(public.survey_gifts_left() = 100, 'survey: 100 gifts left at the start');
 insert into public.survey_responses (had_group_gift, occasions, problems, pain, would_use, city, wants_gift, contact)
   values ('1-2', array['birthday','wedding'], array['collecting'], 3, 'yes', 'jaipur', true, '9812345610');
-insert into public.survey_responses (had_group_gift, would_use) values ('no', 'maybe');
+insert into public.survey_responses (had_group_gift, would_use, hard_times) values ('no', 'maybe', 'late');
 select tests.ok(public.survey_gifts_left() = 99, 'survey: only gift requests count towards the 100');
 select tests.throws($$select * from public.survey_responses$$, 'survey: visitors cannot read answers');
 select tests.throws($$update public.survey_responses set name = 'x'$$, 'survey: visitors cannot change answers');
@@ -192,6 +192,7 @@ select tests.throws($$insert into public.survey_responses (contact) values ('981
 select tests.throws($$insert into public.survey_responses (wants_gift, contact) values (true, '12345')$$, 'survey: the contact must be a mobile number or email');
 select tests.throws($$insert into public.survey_responses (occasions) values (array['party'])$$, 'survey: answers must come from the list');
 select tests.throws($$insert into public.survey_responses (pain) values (9)$$, 'survey: pain is 1 to 4');
+select tests.throws($$insert into public.survey_responses (hard_times) values ('maybe')$$, 'survey: hard-times answer must come from the list');
 select tests.throws($$insert into public.survey_responses (city) values ('Jaipur; drop')$$, 'survey: a city must be a plain id');
 reset role;
 
