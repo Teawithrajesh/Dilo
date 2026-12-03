@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { playChime } from "@/lib/sound";
+import { playChime, playDiloTune } from "@/lib/sound";
 
 /**
  * The "O" of DILO as a round power-ON button, like on a gadget (founder's request).
  * Press: it sinks, a soft chime plays, the phone gives a tiny buzz, and DILO "switches on"
- * (ring lights up, a light sweeps through the logo, a soft flash), then the app opens.
+ * (ring lights up, a light sweeps slowly through the logo, a soft glow) with DILO's own tune, then the app opens.
  */
+/** How long the power-on moment lasts before the app opens (matches the tune and the CSS). */
+export const POWER_ON_MS = 2100;
+
 export function OButton({ href, style }: { href: string; style: React.CSSProperties }) {
   const router = useRouter();
   const [pressed, setPressed] = useState(false);
@@ -22,11 +25,12 @@ export function OButton({ href, style }: { href: string; style: React.CSSPropert
     if (leaving.current) return;
     leaving.current = true;
     setPressed(true);
-    playChime();
-    try { navigator.vibrate?.(12); } catch { /* not supported */ }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // DILO's own tune plays with the slow power-on effect; a short chime when motion is reduced.
+    if (still) playChime(); else playDiloTune();
+    try { navigator.vibrate?.(still ? 12 : [12, 260, 18]); } catch { /* not supported */ }
     if (!still) document.documentElement.dataset.power = "on";
-    window.setTimeout(() => router.push(href), still ? 260 : 820);
+    window.setTimeout(() => router.push(href), still ? 260 : POWER_ON_MS);
   }
 
   return (

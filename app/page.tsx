@@ -32,7 +32,7 @@ export default function Splash() {
           {/* Logo without its O, assembling itself once; the O is the power button on top. */}
           <AnimatedLogo />
           {/* A light that sweeps through the logo when DILO is switched on */}
-          <span aria-hidden className="power-sweep pointer-events-none absolute inset-x-[-10%] top-0 h-[62%]" />
+          <span aria-hidden className="power-sweep pointer-events-none absolute inset-0" />
           {/* Soft glow under the logo, as if it stood on glass */}
           <span aria-hidden className="pointer-events-none absolute inset-x-[8%] -bottom-3 h-4 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,120,120,0.35),transparent)] blur-md" />
           <OButton

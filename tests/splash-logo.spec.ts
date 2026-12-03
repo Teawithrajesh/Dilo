@@ -50,13 +50,25 @@ test("Minimal Luxe splash: power button with breathing rings, one golden line, a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("pressing ⏻ switches DILO on (ring, light sweep, flash), then the app opens", async ({ page }) => {
+test("pressing ⏻ switches DILO on slowly (ring, light sweep, glow) with DILO's tune, then the app opens", async ({ page }) => {
+  // count the notes the tune schedules
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: number };
+    w.__notes = 0;
+    const orig = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { w.__notes++; return orig.call(this); };
+  });
   await page.goto("/");
   await page.waitForTimeout(2900); // logo intro finished
   await page.getByRole("link", { name: "Enter DILO" }).click({ force: true }); // it gently breathes
   await expect(page.locator("html")).toHaveAttribute("data-power", "on");
   const sweeping = await page.evaluate(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === "power-sweep"));
   expect(sweeping).toBe(true);
+  // the tune: a 4-voice pad + 5 bells + 4 sparkles, 3 partials each per bell
+  expect(await page.evaluate(() => (window as unknown as { __notes: number }).__notes)).toBe(4 + (5 + 4) * 3);
+  // slower now: still on the splash after 1.5 s, then the app opens
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveURL(/\/welcome\/$/);
   await expect(page.locator("html")).not.toHaveAttribute("data-power", "on");
 });
