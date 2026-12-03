@@ -20,11 +20,12 @@ export function SampleTag() {
   return <span className="rounded-full bg-white/10 px-2 py-0.5 text-tiny font-semibold text-white/70">Sample</span>;
 }
 
-export function EventCard({ e, community }: { e: DemoEvent; community?: string }) {
+export function EventCard({ e, community, countdown, className = "" }: { e: DemoEvent; community?: string; countdown?: string; className?: string }) {
   const c = getCelebration(e.kind)!;
   const pct = Math.min(100, Math.round((e.recorded / e.goal) * 100));
   return (
-    <Link href={`/event/?id=${e.id}`} className="block rounded-3xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.99]" data-testid="event-card">
+    <Link href={`/event/?id=${e.id}`} className={`block rounded-3xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.99] ${className}`} data-testid="event-card">
+      {countdown && <p className="mb-3 text-tiny font-extrabold text-[#ffb36b]" data-testid="countdown">⏳ {countdown}</p>}
       <div className="flex items-start gap-4">
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${c.accent} text-navy`}>
           <CelebrationIcon slug={c.slug} className="h-7 w-7" />

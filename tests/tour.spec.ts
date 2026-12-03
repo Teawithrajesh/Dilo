@@ -20,18 +20,18 @@ test("a new person gets the home tour once; it walks through the whole app and i
   await expect(card(page)).toBeVisible();
   await expect(card(page)).toHaveAttribute("aria-modal", "true");
   await expect(title(page)).toHaveText("Welcome to DILO, Priya!");
-  await expect(count(page)).toHaveText("1 of 9");
+  await expect(count(page)).toHaveText("1 of 10");
   await expect(page.getByText("DEMO DATA · Prototype only, nothing is saved")).toBeVisible();
 
   const titles: string[] = [];
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 10; k++) {
     titles.push((await title(page).textContent()) ?? "");
     if (k > 0) await expect(page.getByTestId("tour-spotlight")).toBeVisible();
     await next(page).click();
   }
   expect(titles).toEqual([
-    "Welcome to DILO, Priya!", "Daily Sparkles", "Dreams that came true", "Your communities", "Start your own community",
-    "Upcoming celebrations", "Communities tab", "Notifications", "Your profile",
+    "Welcome to DILO, Priya!", "Today, for your people", "Upcoming celebrations", "Your communities", "Start your own community",
+    "Dreams that came true", "Daily Sparkles", "Communities tab", "Notifications", "Your profile",
   ]);
   await expect(page.getByTestId("tour")).toHaveCount(0);
 
@@ -45,11 +45,11 @@ test("a new person gets the home tour once; it walks through the whole app and i
 
 test("the highlight sits on the right thing, and Back goes back", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
-  await next(page).click(); // → Daily Sparkles
-  await expect(title(page)).toHaveText("Daily Sparkles");
+  await next(page).click(); // → Today
+  await expect(title(page)).toHaveText("Today, for your people");
   await page.waitForTimeout(800);
   const spot = await page.getByTestId("tour-spotlight").boundingBox();
-  const target = await page.getByTestId("sparkles-card").boundingBox();
+  const target = await page.getByTestId("today-card").boundingBox();
   expect(spot && target).toBeTruthy();
   expect(Math.abs(spot!.x + spot!.width / 2 - (target!.x + target!.width / 2))).toBeLessThan(3);
   expect(Math.abs(spot!.y + spot!.height / 2 - (target!.y + target!.height / 2))).toBeLessThan(3);
@@ -62,9 +62,9 @@ test("Skip, Esc and the keyboard: the tour ends and stays ended", async ({ page 
   await signInAs(page, "Priya Sharma");
   await expect(next(page)).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(count(page)).toHaveText("2 of 9");
+  await expect(count(page)).toHaveText("2 of 10");
   await page.keyboard.press("ArrowLeft");
-  await expect(count(page)).toHaveText("1 of 9");
+  await expect(count(page)).toHaveText("1 of 10");
   // Tab stays inside the card
   for (let k = 0; k < 4; k++) await page.keyboard.press("Tab");
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
@@ -84,7 +84,7 @@ test("Skip, Esc and the keyboard: the tour ends and stays ended", async ({ page 
   await expect(page.getByTestId("tour")).toHaveCount(0);
 });
 
-test("steps that aren't on the page are skipped (the admin has no Sparkles or communities)", async ({ page }) => {
+test("steps that aren't on the page are skipped (the admin has no Today card, Sparkles or communities)", async ({ page }) => {
   await signInAs(page, "DILO Admin");
   await expect(card(page)).toBeVisible();
   const seen: string[] = [];
@@ -94,6 +94,7 @@ test("steps that aren't on the page are skipped (the admin has no Sparkles or co
   }
   await expect(page.getByTestId("tour")).toHaveCount(0);
   expect(seen).not.toContain("Daily Sparkles");
+  expect(seen).not.toContain("Today, for your people");
   expect(seen[0]).toBe("Welcome to DILO, Admin!");
   expect(seen.at(-1)).toBe("Your profile");
 });
@@ -125,13 +126,13 @@ test("Profile → Take the app tour starts it again", async ({ page }) => {
   await page.getByRole("button", { name: /Take the app tour/ }).click();
   await expect(page).toHaveURL(/\/home\/$/);
   await expect(card(page)).toBeVisible();
-  await expect(count(page)).toHaveText("1 of 9");
+  await expect(count(page)).toHaveText("1 of 10");
 });
 
 test("tour card: fits the screen, 44 px buttons, no accessibility problems", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
   const vw = page.viewportSize()!.width, vh = page.viewportSize()!.height;
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 10; k++) {
     await page.waitForTimeout(450);
     const b = (await card(page).boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(0);

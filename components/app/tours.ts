@@ -9,14 +9,14 @@ export const homeTour: TourStep[] = [
     body: "DILO helps your family turn birthdays, weddings and anniversaries into one dream that everyone makes come true together. Let me show you around. It takes one minute.",
   },
   {
-    target: '[data-testid="sparkles-card"]',
-    title: "Daily Sparkles",
-    body: "Open DILO every day and collect Sparkles. Come back 7 days in a row for the biggest reward.",
+    target: '[data-testid="today-card"]',
+    title: "Today, for your people",
+    body: "One card that tells you what matters today: a birthday to wish, or the next celebration and how close its dream is.",
   },
   {
-    target: '[data-testid="dreams-spotlight"]',
-    title: "Dreams that came true",
-    body: "Here you'll see wishes your family made come true. Tap a card to open that celebration.",
+    target: '[data-tour="upcoming"]',
+    title: "Upcoming celebrations",
+    body: "Celebrations and birthdays coming up, with a countdown. Swipe to see more, and tap one to see how close the dream is.",
   },
   {
     target: '[data-tour="communities"]',
@@ -29,9 +29,14 @@ export const homeTour: TourStep[] = [
     body: "Make one for your side of the family, your in-laws or your friends, then invite them with a private link.",
   },
   {
-    target: '[data-tour="upcoming"]',
-    title: "Upcoming celebrations",
-    body: "Every celebration has a dream, a wishlist and the family's contributions. Tap one to see how close the dream is.",
+    target: '[data-testid="dreams-spotlight"]',
+    title: "Dreams that came true",
+    body: "Here you'll see wishes your family made come true. Tap one to open that celebration.",
+  },
+  {
+    target: '[data-testid="sparkles-card"]',
+    title: "Daily Sparkles",
+    body: "Open DILO every day and collect Sparkles. Come back 7 days in a row for the biggest reward.",
   },
   {
     target: tab("/communities/"),
