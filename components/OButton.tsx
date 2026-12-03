@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { playChime } from "@/lib/sound";
 
 /**
- * The "O" of DILO as a raised, pressable key (founder's request).
+ * The "O" of DILO as a round power-ON button, like on a gadget (founder's request).
  * Press: it sinks, a soft chime plays, the phone gives a tiny buzz, then the app opens.
  */
 export function OButton({ href, style }: { href: string; style: React.CSSProperties }) {
@@ -36,10 +36,29 @@ export function OButton({ href, style }: { href: string; style: React.CSSPropert
       className="o-key absolute block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       style={style}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/dilo-o.png" alt="" width={184} height={178} className="o-key__face logo-pop block h-full w-full" draggable={false} />
-      {/* Glossy top light, clipped to the O's own shape */}
-      <span aria-hidden className="o-key__shine logo-pop" />
+      {/* A round "power ON" button, like on a phone or TV (founder's choice, design B). */}
+      <svg viewBox="0 0 100 100" aria-hidden className="o-key__face logo-pop block h-full w-full overflow-visible" data-testid="power-button">
+        <defs>
+          <linearGradient id="oPowerRing" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="95" y2="95">
+            <stop offset="0" stopColor="#ff4f8f" />
+            <stop offset="1" stopColor="#fe8f02" />
+          </linearGradient>
+          <radialGradient id="oPowerDisc" cx=".4" cy=".3" r=".8">
+            <stop offset="0" stopColor="#2a3480" />
+            <stop offset=".7" stopColor="#121a4a" />
+            <stop offset="1" stopColor="#070b2a" />
+          </radialGradient>
+          <filter id="oPowerGlow"><feGaussianBlur stdDeviation="3" /></filter>
+        </defs>
+        <circle cx="50" cy="50" r="47" fill="none" stroke="url(#oPowerRing)" strokeWidth="6" filter="url(#oPowerGlow)" opacity=".9" />
+        <circle cx="50" cy="50" r="46" fill="url(#oPowerDisc)" stroke="url(#oPowerRing)" strokeWidth="5" />
+        <ellipse cx="50" cy="28" rx="30" ry="13" fill="#fff" opacity=".12" />
+        <g className="o-key__icon">
+          <path d="M36 33 A22 22 0 1 0 64 33" fill="none" stroke="url(#oPowerRing)" strokeWidth="8" strokeLinecap="round" filter="url(#oPowerGlow)" opacity=".7" />
+          <path d="M36 33 A22 22 0 1 0 64 33" fill="none" stroke="url(#oPowerRing)" strokeWidth="8" strokeLinecap="round" />
+          <line x1="50" y1="22" x2="50" y2="48" stroke="url(#oPowerRing)" strokeWidth="8" strokeLinecap="round" />
+        </g>
+      </svg>
     </Link>
   );
 }
