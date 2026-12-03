@@ -87,7 +87,7 @@ test("the survey on the live site goes to Supabase (insert only) and shows gifts
   await expect(page.getByTestId("gifts-left")).toHaveText("🎁 बचे gift: 37 / 100");
   await page.getByRole("button", { name: "शुरू करें · Start →" }).click();
   const next = page.getByRole("button", { name: "आगे · Next →" });
-  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर"]) { await page.getByText(a, { exact: true }).click(); await next.click(); }
+  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर", "हाँ, सबने मिलकर संभाला"]) { await page.getByText(a, { exact: true }).click(); await next.click(); }
   await page.getByRole("button", { name: "Skip · आगे →" }).click();
   await page.getByRole("checkbox").check();
   await page.getByLabel("Phone या Email").fill("Reena@Example.com");
@@ -96,7 +96,7 @@ test("the survey on the live site goes to Supabase (insert only) and shows gifts
   const insert = calls.find((c) => c.url() === `${SUPABASE}survey_responses`)!;
   expect(insert.method()).toBe("POST");
   expect(insert.headers()["apikey"]).toMatch(/^sb_publishable_/);
-  expect(insert.postDataJSON()).toMatchObject({ had_group_gift: "no", occasions: null, wishlist_feel: "ok", money_way: "upi", would_use: "yes", wants_gift: true, contact: "reena@example.com", consent_text_version: "v3" });
+  expect(insert.postDataJSON()).toMatchObject({ had_group_gift: "no", occasions: null, wishlist_feel: "ok", money_way: "upi", would_use: "yes", hard_times: "together", wants_gift: true, contact: "reena@example.com", consent_text_version: "v3" });
   expect(await page.evaluate(() => localStorage.getItem("dilo-survey"))).toBeNull();
 });
 
@@ -107,7 +107,7 @@ test("survey: a phone/email already used is recognised (409); if the count can't
   await expect(page.getByTestId("survey-gift")).toBeVisible();
   await expect(page.getByTestId("gifts-left")).toHaveCount(0);
   await page.getByRole("button", { name: "शुरू करें · Start →" }).click();
-  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर"]) { await page.getByText(a, { exact: true }).click(); await page.getByRole("button", { name: "आगे · Next →" }).click(); }
+  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर", "हाँ, सबने मिलकर संभाला"]) { await page.getByText(a, { exact: true }).click(); await page.getByRole("button", { name: "आगे · Next →" }).click(); }
   await page.getByRole("button", { name: "Skip · आगे →" }).click();
   await page.getByRole("checkbox").check();
   await page.getByLabel("Phone या Email").fill("9812345610");

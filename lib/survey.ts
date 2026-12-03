@@ -1,10 +1,10 @@
-// The DILO research survey (/survey/): 10 short questions about how families give group gifts today.
+// The DILO research survey (/survey/): 11 short questions about how families give group gifts today.
 // Answers are short ids from these lists, so the database can check them and the founder can count them.
 // Gift: the first 100 people who ask for it get 1000 Sparkles once DILO opens (Sparkles are not money).
 
 export type Choice = { id: string; hi: string; en: string };
 export type Question = { id: QuestionId; hi: string; en: string; multi: boolean; choices: Choice[]; skipIfNoGift?: boolean };
-export type QuestionId = "had_group_gift" | "occasions" | "organiser" | "coordination" | "problems" | "pain" | "wishlist_feel" | "money_way" | "would_use";
+export type QuestionId = "had_group_gift" | "occasions" | "organiser" | "coordination" | "problems" | "pain" | "wishlist_feel" | "money_way" | "would_use" | "hard_times";
 
 export const GIFT_SPARKLES = 1000;
 export const GIFT_LIMIT = 100;
@@ -69,6 +69,13 @@ export const QUESTIONS: Question[] = [
     { id: "maybe", hi: "शायद, देखकर बताऊँगा", en: "Maybe, I'd like to see it first" },
     { id: "no", hi: "नहीं, WhatsApp काफ़ी है", en: "No, WhatsApp is enough" },
   ] },
+  // Validates the "DILO Saath" idea (help in hard times). Not about gifts, so never skipped.
+  { id: "hard_times", multi: false, hi: "जब परिवार में कोई मुश्किल आई (बीमारी, accident, नौकरी जाना), तो क्या मदद अपने-आप organise हुई?", en: "When your family faced a hard time (illness, accident, job loss), did help get organised on its own?", choices: [
+    { id: "together", hi: "हाँ, सबने मिलकर संभाला", en: "Yes, everyone pitched in" },
+    { id: "late", hi: "कुछ लोगों ने, पर देर से", en: "Some did, but late" },
+    { id: "alone", hi: "नहीं, परिवार को खुद अकेले संभालना पड़ा", en: "No, the family managed alone" },
+    { id: "never", hi: "ऐसा मौका नहीं आया", en: "It hasn't happened" },
+  ] },
 ];
 
 export type Answers = Partial<Record<QuestionId, string[]>>;
@@ -104,6 +111,7 @@ export function surveyRow(a: Answers, extra: { comment: string; otherOccasion: s
     wishlist_feel: one("wishlist_feel"),
     money_way: one("money_way"),
     would_use: one("would_use"),
+    hard_times: one("hard_times"),
     comment: extra.comment.trim().slice(0, COMMENT_MAX) || null,
     name: extra.name.trim().slice(0, 60) || null,
     city: extra.city || null,

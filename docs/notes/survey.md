@@ -1,8 +1,8 @@
-# Survey (/survey/): 10 सवाल + 1000 Sparkles gift
+# Survey (/survey/): 11 सवाल + 1000 Sparkles gift
 
 ## क्या बनाया?
 - `dilowish.com/survey/` पर 2 मिनट का survey है। एक screen पर एक सवाल आता है, ज़्यादातर सवालों में बस tap करना है।
-- 10 सवाल हैं, जो `lib/survey.ts` में लिखे हैं।
+- 11 सवाल हैं, जो `lib/survey.ts` में लिखे हैं। सवाल 10 मुश्किल वक़्त की मदद के बारे में है ("DILO साथ" idea जाँचने के लिए, roadmap section 8 देखें)।
 - अगर किसी ने "पिछले साल group gift नहीं दिया" चुना, तो उस मौके वाले सवाल (2–6) अपने-आप छूट जाते हैं।
 - आख़िर में नाम और शहर (optional) पूछे जाते हैं, और gift का tick है। Phone/email का खाना tick करने पर ही दिखता है।
 - Gift: पहले 100 लोगों को **1000 Sparkles**, जो DILO खुलने पर account में जुड़ेंगे। साथ में सबको Founding Family badge और early access मिलेगा।
