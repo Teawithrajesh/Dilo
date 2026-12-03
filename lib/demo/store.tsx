@@ -9,6 +9,7 @@ import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
 import type { Activity, Community, CommunityType, Contribution, DemoEvent, InviteLink, Membership, ModerationAction, Notice, Person, PersonId, Priority, Report, ReportReason, ReportTarget, Role, Wish, WishBoxItem, WishBoxOccasion, Circle } from "./data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
+import { validCity } from "@/lib/cities";
 
 const SESSION_KEY = "dilo-demo-person";
 const INVITE_DAYS = 7;
@@ -53,7 +54,7 @@ type DemoState = {
   myNotices: Notice[];
   unread: number;
   // actions
-  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string; circle?: Circle }) => string | { error: string };
+  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string; circle?: Circle; city?: string }) => string | { error: string };
   /** My own column for a community on Home (mother's side / father's side / friends / other). Only I see it. */
   circleOf: (communityId: string) => Circle;
   setCircle: (communityId: string, circle: Circle) => void;
@@ -108,6 +109,8 @@ type DemoState = {
   adminStats: { people: number; communities: number; celebrations: number; records: number; openReports: number };
   allReports: (Report & { communityName: string })[];
   allCommunities: (Community & { members: number; suspended: boolean })[];
+  /** Admin only: kind + date of every celebration, for city-wise demand. No titles, names, dreams or amounts. */
+  adminCelebrations: { communityId: string; kind: CelebrationSlug; date: string }[];
   setSuspended: (communityId: string, on: boolean) => Result;
   actions: ModerationAction[];
 };
@@ -325,11 +328,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       myNotices,
       unread: myNotices.filter((n) => !n.read).length,
 
-      createCommunity: ({ name, type, description, gradient, coverImage, photo, circle }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
+      createCommunity: ({ name, type, description, gradient, coverImage, photo, circle, city }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
         if (findPaymentDetails(name, description)) return { error: PAYMENT_BLOCKED };
+        if (!validCity(city)) return { error: "Please pick a city from the list." };
         const id = slugify(name);
         if (meId && circle) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [id]: circle } }));
-        setCommunities((c) => [...c, { id, name: name.trim(), type, description: description.trim(), gradient, coverImage, photo }]);
+        setCommunities((c) => [...c, { id, name: name.trim(), type, description: description.trim(), gradient, coverImage, photo, ...(city ? { city } : {}) }]);
         if (meId) setMemberships((m) => [...m, { communityId: id, personId: meId, role: "owner" }]);
         return id;
       }),
@@ -687,6 +691,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       allCommunities: me?.platformAdmin
         ? communities.map((c) => ({ ...c, members: memberships.filter((m) => m.communityId === c.id).length + (seed.extraMemberCounts[c.id] ?? 0), suspended: suspended.includes(c.id) }))
         : [],
+      adminCelebrations: me?.platformAdmin ? events.filter((e) => !e.removed).map((e) => ({ communityId: e.communityId, kind: e.kind, date: e.date })) : [],
       setSuspended: (cid, on) => {
         if (!me?.platformAdmin) return { ok: false, error: "Only the platform admin can do this." };
         setSuspendedList((l) => (on ? [...new Set([...l, cid])] : l.filter((x) => x !== cid)));

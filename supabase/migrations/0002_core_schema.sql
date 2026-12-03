@@ -55,6 +55,8 @@ create table public.communities (
   description text check (char_length(description) <= 200),
   cover_path text check (char_length(cover_path) <= 300),
   photo_path text check (char_length(photo_path) <= 300),
+  -- Optional city id from the app's fixed list (lib/cities.ts). Only for the DILO admin's city totals.
+  city text check (city ~ '^[a-z]{2,30}$'),
   created_by uuid not null references auth.users (id),
   suspended boolean not null default false,
   created_at timestamptz not null default now()
@@ -334,12 +336,12 @@ returns void language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.notify_members(uuid, text, text, uuid) from public, anon, authenticated;
 
-create function public.create_community(p_name text, p_type public.community_type default 'Family', p_description text default null)
+create function public.create_community(p_name text, p_type public.community_type default 'Family', p_description text default null, p_city text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare cid uuid;
 begin
   if auth.uid() is null then raise exception 'Please sign in.'; end if;
-  insert into public.communities (name, type, description, created_by) values (trim(p_name), p_type, p_description, auth.uid()) returning id into cid;
+  insert into public.communities (name, type, description, city, created_by) values (trim(p_name), p_type, p_description, nullif(p_city, ''), auth.uid()) returning id into cid;
   insert into public.memberships (community_id, user_id, role) values (cid, auth.uid(), 'owner');
   insert into public.activity (community_id, text) values (cid, 'The community was created.');
   return cid;
@@ -515,6 +517,27 @@ begin
     (select count(*) from public.reports where status = 'open');
 end $$;
 
+-- DILO staff: what each city needs (for planning vendors). Counts only: no names, titles, dreams or amounts.
+create function public.admin_city_demand()
+returns table (city text, communities bigint, members bigint, weddings bigint, engagements bigint, birthdays bigint, anniversaries bigint, next_90_days bigint)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  if not public.is_platform_admin() then raise exception 'Not allowed.'; end if;
+  return query
+    with g as (select id, coalesce(city, 'unset') as city from public.communities),
+    m as (select g.city, count(*) as n from public.memberships x join g on g.id = x.community_id group by g.city),
+    e as (select g.city,
+            count(*) filter (where v.kind = 'wedding') as w, count(*) filter (where v.kind = 'engagement') as en,
+            count(*) filter (where v.kind = 'birthday') as b, count(*) filter (where v.kind = 'anniversary') as an,
+            count(*) filter (where v.event_date between current_date and current_date + 90) as soon
+          from public.events v join g on g.id = v.community_id where not v.removed group by g.city)
+    select g.city, count(*), coalesce(max(m.n), 0), coalesce(max(e.w), 0), coalesce(max(e.en), 0),
+           coalesce(max(e.b), 0), coalesce(max(e.an), 0), coalesce(max(e.soon), 0)
+    from g left join m on m.city = g.city left join e on e.city = g.city
+    group by g.city order by 2 desc;
+end $$;
+
 create function public.set_suspended(p_community uuid, p_on boolean)
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -528,7 +551,7 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function public.create_community, public.create_invite, public.request_to_join, public.decide_request,
   public.set_role, public.remove_member, public.leave_community, public.create_event, public.record_contribution,
   public.confirm_contribution, public.contributions_for, public.todays_birthdays, public.report_content,
-  public.admin_stats, public.set_suspended to authenticated;
+  public.admin_stats, public.admin_city_demand, public.set_suspended to authenticated;
 -- Helpers used inside policies must be callable by the signed-in role.
 grant execute on function public.role_rank, public.my_rank, public.is_member, public.is_platform_admin,
   public.event_community, public.is_organiser, public.shares_community to authenticated;
