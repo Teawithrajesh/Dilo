@@ -72,6 +72,7 @@
   box-shadow: 0 0 18px 2px rgba(255, 79, 143, 0.35), inset 0 0 18px rgba(254, 143, 2, 0.25);
   pointer-events: none;
   animation: o-halo 2.8s ease-in-out infinite;
+  transition: border-color 450ms ease, box-shadow 450ms ease, opacity 450ms ease;
 }
 .o-halo--outer { inset: -20%; border-width: 1px; animation-name: o-halo-outer; animation-delay: -1.4s; }
 @keyframes o-halo { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.07); opacity: 0.55; } }
@@ -85,16 +86,20 @@ html[data-power="on"] .o-halo {
 .power-sweep {
   opacity: 0;
   background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.85) 48%, rgba(255, 230, 160, 0.6) 52%, transparent 65%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  /* only the logo itself catches the light */
+  -webkit-mask: url(/brand/dilo-logo.png) center / 100% 100% no-repeat;
+  mask: url(/brand/dilo-logo.png) center / 100% 100% no-repeat;
   mix-blend-mode: screen;
-  filter: blur(2px);
 }
-html[data-power="on"] .power-sweep { animation: power-sweep 520ms ease-out 120ms both; }
-@keyframes power-sweep { 0% { opacity: 0; transform: translateX(-60%); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateX(60%); } }
+html[data-power="on"] .power-sweep { animation: power-sweep 950ms ease-in-out 350ms both; }
+@keyframes power-sweep { 0% { opacity: 0; background-position: 120% 0; } 25% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -20% 0; } }
 .power-flash {
   opacity: 0;
   background: radial-gradient(circle at 62% 47%, rgba(255, 236, 200, 0.95), rgba(255, 140, 120, 0.55) 35%, rgba(10, 20, 64, 0.2) 75%);
 }
-html[data-power="on"] .power-flash { animation: power-flash 400ms ease-in 420ms both; }
+html[data-power="on"] .power-flash { animation: power-flash 800ms ease-in 1150ms both; }
 @keyframes power-flash { from { opacity: 0; } to { opacity: 1; } }
 .splash-dust { animation: dust-float 9s ease-in-out infinite; }
 @keyframes dust-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
