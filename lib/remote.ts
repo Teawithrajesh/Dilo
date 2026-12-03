@@ -6,17 +6,19 @@
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
+// New publishable keys (sb_publishable_…) go in the apikey header only; old anon keys are JWTs and also go in Authorization.
+const headers = () => ({ apikey: KEY, ...(KEY.startsWith("sb_") ? {} : { Authorization: `Bearer ${KEY}` }), "Content-Type": "application/json" });
+
 // Defence in depth: never use a secret/service key from the browser, even if one is misconfigured.
 const SECRET_KEY = KEY.startsWith("sb_secret_");
 export const remoteEnabled = () => !!URL_ && !!KEY && !SECRET_KEY;
 
-export async function insertRow(table: "feedback" | "early_access", row: Record<string, unknown>): Promise<{ ok: true } | { ok: false; error: string; duplicate?: boolean }> {
+export async function insertRow(table: "feedback" | "early_access" | "survey_responses", row: Record<string, unknown>): Promise<{ ok: true } | { ok: false; error: string; duplicate?: boolean }> {
   if (!remoteEnabled()) return { ok: false, error: "not configured" };
   try {
     const res = await fetch(`${URL_}/rest/v1/${table}`, {
       method: "POST",
-      // New publishable keys (sb_publishable_…) go in the apikey header only; old anon keys are JWTs and also go in Authorization.
-      headers: { apikey: KEY, ...(KEY.startsWith("sb_") ? {} : { Authorization: `Bearer ${KEY}` }), "Content-Type": "application/json", Prefer: "return=minimal" },
+      headers: { ...headers(), Prefer: "return=minimal" },
       body: JSON.stringify(row),
     });
     if (res.ok) return { ok: true };
@@ -24,5 +26,18 @@ export async function insertRow(table: "feedback" | "early_access", row: Record<
     return { ok: false, error: `server said ${res.status}` };
   } catch {
     return { ok: false, error: "offline" };
+  }
+}
+
+/** Calls a read-only database function that returns one number (e.g. survey_gifts_left). Null if it can't. */
+export async function callNumber(fn: "survey_gifts_left"): Promise<number | null> {
+  if (!remoteEnabled()) return null;
+  try {
+    const res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: headers(), body: "{}" });
+    if (!res.ok) return null;
+    const n: unknown = await res.json();
+    return typeof n === "number" && Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
   }
 }

@@ -44,7 +44,7 @@ test("early access on the live site goes to Supabase with consent", async ({ pag
   await expect(page.getByTestId("early-access-done")).toContainText("You're on the list!");
   expect(calls).toHaveLength(1);
   expect(calls[0].url()).toBe(`${SUPABASE}early_access`);
-  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v2" });
+  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v3" });
 });
 
 test("an email already on the list is recognised (Supabase says 409)", async ({ page }) => {
@@ -74,4 +74,43 @@ test("the live admin page points to Supabase for feedback", async ({ page }) => 
   await page.getByRole("button", { name: "Skip" }).click();
   await page.getByTestId("admin-card").click();
   await expect(page.getByTestId("supabase-link")).toHaveAttribute("href", /supabase\.com\/dashboard\/project\/ieaczkseiggwyaetjcdd/);
+});
+
+test("the survey on the live site goes to Supabase (insert only) and shows gifts left", async ({ page }) => {
+  const calls: Request[] = [];
+  await page.route(`${SUPABASE}**`, async (route) => {
+    calls.push(route.request());
+    if (route.request().url().endsWith("rpc/survey_gifts_left")) return route.fulfill({ status: 200, contentType: "application/json", body: "37" });
+    await route.fulfill({ status: 201, body: "" });
+  });
+  await page.goto("/survey/");
+  await expect(page.getByTestId("gifts-left")).toHaveText("🎁 बचे gift: 37 / 100");
+  await page.getByRole("button", { name: "शुरू करें · Start →" }).click();
+  const next = page.getByRole("button", { name: "आगे · Next →" });
+  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर"]) { await page.getByText(a, { exact: true }).click(); await next.click(); }
+  await page.getByRole("button", { name: "Skip · आगे →" }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("Phone या Email").fill("Reena@Example.com");
+  await page.getByRole("button", { name: "🎁 भेजें · Submit" }).click();
+  await expect(page.getByTestId("survey-done")).toContainText("1,000 Sparkles");
+  const insert = calls.find((c) => c.url() === `${SUPABASE}survey_responses`)!;
+  expect(insert.method()).toBe("POST");
+  expect(insert.headers()["apikey"]).toMatch(/^sb_publishable_/);
+  expect(insert.postDataJSON()).toMatchObject({ had_group_gift: "no", occasions: null, wishlist_feel: "ok", money_way: "upi", would_use: "yes", wants_gift: true, contact: "reena@example.com", consent_text_version: "v3" });
+  expect(await page.evaluate(() => localStorage.getItem("dilo-survey"))).toBeNull();
+});
+
+test("survey: a phone/email already used is recognised (409); if the count can't load, no meter", async ({ page }) => {
+  await page.route(`${SUPABASE}**`, async (route) =>
+    route.request().url().includes("/rpc/") ? route.fulfill({ status: 404, body: "" }) : route.fulfill({ status: 409, body: "" }));
+  await page.goto("/survey/");
+  await expect(page.getByTestId("survey-gift")).toBeVisible();
+  await expect(page.getByTestId("gifts-left")).toHaveCount(0);
+  await page.getByRole("button", { name: "शुरू करें · Start →" }).click();
+  for (const a of ["नहीं", "ठीक है", "UPI", "हाँ, ज़रूर"]) { await page.getByText(a, { exact: true }).click(); await page.getByRole("button", { name: "आगे · Next →" }).click(); }
+  await page.getByRole("button", { name: "Skip · आगे →" }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("Phone या Email").fill("9812345610");
+  await page.getByRole("button", { name: "🎁 भेजें · Submit" }).click();
+  await expect(page.getByTestId("survey-done")).toContainText("पहले से दर्ज");
 });
