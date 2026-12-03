@@ -18,7 +18,7 @@ test.describe("splash", () => {
     await page.getByRole("link", { name: "Enter DILO" }).click();
     // the O sinks, a chime plays, then the app opens (~260 ms)
     await expect(page).toHaveURL(/\/welcome\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("ordinary gifts");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("मिलकर पूरे करें");
   });
 
   test("the O hotspot sits over the O, not the symbol", async ({ page }) => {
@@ -42,26 +42,30 @@ test.describe("landing page", () => {
     await noHorizontalScroll(page);
   });
 
-  test("has all 10 sections", async ({ page }) => {
+  test("has all its sections (hero, 3 steps, before vs DILO, celebrations, trust, FAQ, final call)", async ({ page }) => {
     await expect(page.locator("header")).toHaveCount(1);
-    await expect(page.locator("main > section")).toHaveCount(8);
+    await expect(page.locator("main > section")).toHaveCount(7);
     await expect(page.locator("footer")).toHaveCount(1);
   });
 
-  test("Create Your Community goes to demo sign-in", async ({ page }) => {
-    await page.getByRole("link", { name: "Create Your Community" }).first().click();
+  test("Hindi first: the heading, slogan and trust chips; Start free goes to demo sign-in", async ({ page }) => {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("अपनों के सपने, मिलकर पूरे करें");
+    await expect(page.getByText("Connecting Hearts, Creating Happiness")).toBeVisible();
+    await expect(page.getByText("💸 DILO पैसे नहीं छूता")).toBeVisible();
+    await page.getByRole("link", { name: /मुफ़्त में शुरू करें · Start free/ }).click();
     await expect(page).toHaveURL(/\/signin\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try DILO as…");
   });
 
-  test("Discover How DILO Works scrolls to How it works", async ({ page }) => {
-    await page.getByRole("link", { name: "Discover How DILO Works" }).click();
+  test("'How it works' scrolls to the 3 steps", async ({ page }) => {
+    await page.getByRole("link", { name: "कैसे काम करता है? · How it works" }).click();
     await expect(page).toHaveURL(/#how$/);
     await expect(page.locator("#how h2")).toBeInViewport();
+    await expect(page.locator("#how li")).toHaveCount(3);
   });
 
-  test("Join button goes to demo sign-in", async ({ page }) => {
-    await page.getByRole("link", { name: "Join", exact: true }).click();
+  test("Sign in button goes to demo sign-in", async ({ page }) => {
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/signin\/$/);
   });
 
