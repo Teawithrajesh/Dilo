@@ -15,15 +15,14 @@ const nav = [
   { href: "#faq", label: "FAQ" },
 ];
 
-const steps: { icon: IconName; title: string; text: string }[] = [
-  { icon: "dream", title: "Dream", text: "Choose a birthday, engagement, wedding or anniversary, and add the dream." },
-  { icon: "share", title: "Share", text: "Invite family and friends with a private link. You approve who joins." },
-  { icon: "support", title: "Support", text: "Add a wishlist. People record what they gave, openly or anonymously." },
-  { icon: "celebrate", title: "Celebrate", text: "Watch the goal fill up together, and celebrate when the dream comes true." },
+const steps: { emoji: string; hi: string; en: string; text: string }[] = [
+  { emoji: "💭", hi: "सपना लिखें", en: "Write the dream", text: "किसका दिन है, और उन्हें सच में क्या चाहिए। · Whose day, and what they truly need." },
+  { emoji: "👨‍👩‍👧", hi: "अपनों को बुलाएँ", en: "Invite your people", text: "Private link से। कौन जुड़ेगा, आप approve करें। · A private link; you approve who joins." },
+  { emoji: "🎉", hi: "मिलकर पूरा करें", en: "Make it come true", text: "कौन क्या दे रहा है, सबको दिखे। Duplicate gifts ख़त्म। · Everyone sees what's covered." },
 ];
 
 // Sample event for the hero card (invented).
-const sample = { tag: "Wedding", title: "Anjali's Wedding", date: "14 Feb 2027", goal: 150000, raised: 108000, people: 23, accent: "from-pink to-orange" };
+const sample = { tag: "💍 शादी · Wedding", title: "Anjali की शादी", date: "14 Feb", goal: 150000, raised: 108000, people: 23, accent: "from-pink to-orange" };
 
 const compare = [
   { old: "Messages get lost in a busy group chat", dilo: "One page per event with the wishlist and progress" },
@@ -39,12 +38,6 @@ const trust: { icon: IconName; title: string; text: string }[] = [
   { icon: "eye", title: "Honest labels", text: "Every entry shows “Self-reported” until the organiser confirms it." },
 ];
 
-const audiences: { icon: IconName; title: string; text: string }[] = [
-  { icon: "home", title: "Families", text: "Birthdays, engagements, weddings and anniversaries." },
-  { icon: "users", title: "Friends", text: "Surprise birthdays and group gifts for the people you love." },
-  { icon: "globe", title: "Communities", text: "Housing societies, alumni groups, clubs and teams celebrating their members." },
-];
-
 const faqs = [
   { q: "Is DILO free?", a: "Yes. This preview is free, and there are no ads." },
   { q: "Does DILO collect or hold money?", a: "No. You give money the way you already do (cash, UPI, bank). You then record it in DILO so everyone can see the progress." },
@@ -53,7 +46,6 @@ const faqs = [
   { q: "Do I need to install an app?", a: "No. DILO works in your phone's browser, and you can add it to your home screen like an app." },
 ];
 
-const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 function SectionHeading({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
   return (
@@ -77,24 +69,24 @@ function HeroCard() {
   const e = sample;
   const pct = Math.round((e.raised / e.goal) * 100);
   return (
-    <div className="relative mx-auto w-full max-w-xs rotate-[-2deg] rounded-[2rem] border border-white/10 bg-white/[0.06] p-5 text-left shadow-2xl backdrop-blur">
+    <div className="relative w-[15.5rem] rotate-[-3deg] rounded-[2rem] border border-white/10 bg-white/[0.06] p-5 text-left shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between">
         <span className="rounded-full bg-white/10 px-3 py-1 text-tiny font-semibold">{e.tag}</span>
         <span className="text-tiny text-white/60">Sample</span>
       </div>
       <p className="mt-4 font-display text-heading font-bold">{e.title}</p>
-      <p className="text-small text-white/60">{e.date} · {e.people} people</p>
+      <p className="text-small text-white/60">{e.date} · {e.people} लोग · {e.people} people</p>
       <div className="mt-5 flex items-end justify-between">
         <p className="font-display text-title font-extrabold">{pct}%</p>
-        <p className="text-small text-white/70">{inr(e.raised)} of {inr(e.goal)}</p>
+        <p className="text-small text-white/70">सपना पूरा</p>
       </div>
       <div className="mt-2"><Progress value={pct} accent={e.accent} /></div>
       <ul className="mt-5 space-y-2 text-small">
         <li className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2">
-          <span>Wedding photography</span><span className="text-gold">{inr(60000)}</span>
+          <span>📸 Photography</span><span className="text-gold">बाकी</span>
         </li>
         <li className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2">
-          <span>Mehendi decor</span><span className="flex items-center gap-1 text-white/70"><Icon name="check" className="h-4 w-4" />Covered</span>
+          <span>🌿 Mehendi decor</span><span className="flex items-center gap-1 text-white/70"><Icon name="check" className="h-4 w-4" />हो गया</span>
         </li>
       </ul>
     </div>
@@ -118,54 +110,94 @@ export default function Welcome() {
           </nav>
           <Link
             href="/signin/"
-            className="inline-flex min-h-11 items-center rounded-full bg-white px-5 font-display text-small font-bold text-navy transition hover:bg-white/90"
+            className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 font-display text-small font-bold text-white transition hover:bg-white/10"
           >
-            Join
+            Sign in
           </Link>
         </div>
       </header>
 
       <AccountDeleted />
       <main>
-        {/* 2. Hero */}
+        {/* 2. Hero: what DILO is, in 5 seconds, in Hindi first */}
         <section className="relative overflow-hidden">
           <Glows />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 md:grid-cols-2 md:pt-24">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 md:grid-cols-2 md:pt-20">
             <div className="text-center md:text-left">
-              <p className="text-tiny font-semibold uppercase tracking-[0.2em] text-white/60">Private · Family-first · Free</p>
-              <h1 className="mt-4 text-balance text-[2.25rem] font-extrabold leading-[1.1] sm:text-5xl">
-                Your dreams deserve more than{" "}
-                <span className="bg-gradient-to-r from-pink to-orange bg-clip-text text-transparent">ordinary gifts.</span>
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-tiny font-bold text-gold">💛 Connecting Hearts, Creating Happiness</p>
+              <h1 className="mt-5 text-balance text-[2.35rem] font-extrabold leading-[1.15] sm:text-5xl">
+                अपनों के सपने,{" "}
+                <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">मिलकर पूरे करें</span>
               </h1>
-              <p className="mx-auto mt-5 max-w-md text-balance text-white/70 md:mx-0">
-                Bring your loved ones together in a private space. Turn celebrations into meaningful memories, and small contributions into big dreams.
+              <p className="mt-3 font-display font-bold text-white/80">Together, We Make Dreams Come True.</p>
+              <p className="mx-auto mt-4 max-w-md text-balance text-white/70 md:mx-0">
+                जन्मदिन, सगाई, शादी, सालगिरह: सपना, wishlist और countdown, सब एक private जगह पर। अब 3 pressure cooker नहीं, एक सच्ची ख़ुशी।
               </p>
-              <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <PrimaryButton href="/signin/">Create Your Community</PrimaryButton>
-                <GhostButton href="#how">Discover How DILO Works</GhostButton>
+              <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:justify-start">
+                <Link
+                  href="/signin/"
+                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-7 font-display text-[1.05rem] font-bold text-navy shadow-[0_10px_30px_-8px_rgba(254,100,60,0.7)] transition hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden>⏻</span> मुफ़्त में शुरू करें · Start free
+                </Link>
+                <GhostButton href="#how">कैसे काम करता है? · How it works</GhostButton>
               </div>
+              <ul className="mt-5 flex flex-wrap justify-center gap-2 text-tiny font-semibold md:justify-start" aria-label="Why you can trust DILO">
+                <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">🔒 Private group</li>
+                <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">✅ आप approve करें</li>
+                <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">💸 DILO पैसे नहीं छूता</li>
+              </ul>
             </div>
-            <HeroCard />
+            {/* The sample card with DILO cheering next to it */}
+            <div className="relative mx-auto h-[20rem] w-full max-w-sm">
+              <span aria-hidden className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,79,143,0.35),transparent_65%)]" />
+              <div className="absolute left-0 top-10"><HeroCard /></div>
+              <p className="absolute right-0 top-0 rounded-2xl rounded-br-md bg-white px-3 py-2 text-small font-bold text-navy shadow-xl">चलो, सपना पूरा करते हैं! ✨</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/dilo-mascot.png" alt="" aria-hidden width={359} height={511} className="mascot-bob pointer-events-none absolute -right-1 bottom-0 h-52 w-auto drop-shadow-[0_16px_24px_rgba(0,0,0,0.5)]" />
+            </div>
           </div>
         </section>
 
-        {/* 3. How it works */}
-        <section id="how" className="scroll-mt-28 border-t border-white/10 px-4 py-20">
-          <SectionHeading eyebrow="How it works" title="Four simple steps" text="From a dream to a celebration, with the people who matter." />
-          <ol className="mx-auto mt-12 grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 3. How it works: only 3 steps */}
+        <section id="how" className="scroll-mt-28 border-t border-white/10 px-4 py-16">
+          <SectionHeading eyebrow="How it works" title="सिर्फ़ 3 कदम · Just 3 steps" />
+          <ol className="mx-auto mt-10 grid max-w-4xl gap-3 sm:grid-cols-3">
             {steps.map((s, i) => (
-              <li key={s.title} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-                <div className="flex items-center justify-between">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-pink to-orange text-white">
-                    <Icon name={s.icon} />
-                  </span>
-                  <span aria-hidden className="font-display text-title font-extrabold text-white/40">0{i + 1}</span>
+              <li key={s.hi} className="flex items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:flex-col sm:items-center sm:text-center">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-pink/30 to-orange/30 text-[1.6rem]" aria-hidden>{s.emoji}</span>
+                <div>
+                  <h3 className="font-display text-heading font-bold"><span className="text-orange">{i + 1}.</span> {s.hi} <span className="block text-small font-semibold text-white/60">{s.en}</span></h3>
+                  <p className="mt-1 text-small text-white/70">{s.text}</p>
                 </div>
-                <h3 className="mt-5 text-heading font-bold">{s.title}</h3>
-                <p className="mt-2 text-small text-white/70">{s.text}</p>
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* 4. Before vs with DILO */}
+        <section className="border-t border-white/10 px-4 py-16">
+          <SectionHeading eyebrow="Why DILO" title="पहले vs DILO के साथ" />
+          <div className="mx-auto mt-10 grid max-w-2xl grid-cols-2 gap-3">
+            <div className="rounded-3xl border border-dashed border-white/20 bg-white/[0.03] p-5 text-center">
+              <p aria-hidden className="text-[2rem] tracking-[-0.3em]">🍲🍲🍲</p>
+              <p className="mt-2 font-display font-bold">3 एक जैसे gifts</p>
+              <p className="text-small text-white/60">कोई नहीं जानता था क्या चाहिए · Three of the same gift</p>
+            </div>
+            <div className="rounded-3xl border border-orange/50 bg-gradient-to-br from-pink/20 to-orange/15 p-5 text-center">
+              <p aria-hidden className="text-[2rem]">✨</p>
+              <p className="mt-2 font-display font-bold">एक सच्चा सपना पूरा</p>
+              <p className="text-small text-white/70">Less duplicate gifts, more meaningful wishes</p>
+            </div>
+          </div>
+          <ul className="mx-auto mt-6 max-w-2xl space-y-2">
+            {compare.map((c) => (
+              <li key={c.old} className="flex gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-small">
+                <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-orange" />
+                <span><span className="text-white/55 line-through decoration-white/30">{c.old}</span><br />{c.dilo}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* 4. Celebrations */}
@@ -188,23 +220,6 @@ export default function Welcome() {
           </div>
         </section>
 
-        {/* 5. Why DILO */}
-        <section className="border-t border-white/10 px-4 py-20">
-          <SectionHeading eyebrow="Why DILO" title="Better than a group chat and a spreadsheet" />
-          <div className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-3xl border border-white/10">
-            <div className="grid grid-cols-2 bg-white/[0.06] text-tiny font-semibold uppercase tracking-wider text-white/60">
-              <p className="p-4">Today</p>
-              <p className="border-l border-white/10 p-4 text-orange">With DILO</p>
-            </div>
-            {compare.map((c) => (
-              <div key={c.old} className="grid grid-cols-2 border-t border-white/10 text-small">
-                <p className="flex gap-2 p-4 text-white/60"><Icon name="x" className="mt-0.5 h-4 w-4 shrink-0" />{c.old}</p>
-                <p className="flex gap-2 border-l border-white/10 p-4"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-orange" />{c.dilo}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* 6. Trust & privacy */}
         <section id="trust" className="scroll-mt-28 border-t border-white/10 px-4 py-20">
           <SectionHeading eyebrow="Trust & privacy" title="Built for families, so built to be safe" />
@@ -214,22 +229,6 @@ export default function Welcome() {
                 <Icon name={t.icon} className="h-7 w-7 text-orange" />
                 <h3 className="mt-4 font-display text-body font-bold">{t.title}</h3>
                 <p className="mt-2 text-small text-white/70">{t.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 7. Who it's for */}
-        <section className="border-t border-white/10 px-4 py-20">
-          <SectionHeading eyebrow="Who it's for" title="For everyone you celebrate with" />
-          <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-3">
-            {audiences.map((a) => (
-              <div key={a.title} className="flex items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10"><Icon name={a.icon} /></span>
-                <div>
-                  <h3 className="font-display text-body font-bold">{a.title}</h3>
-                  <p className="mt-1 text-small text-white/70">{a.text}</p>
-                </div>
               </div>
             ))}
           </div>
@@ -255,7 +254,9 @@ export default function Welcome() {
         <section className="relative overflow-hidden border-t border-white/10 px-4 py-24 text-center">
           <Glows variant="soft" />
           <div className="relative mx-auto max-w-xl">
-            <h2 className="text-balance text-title font-extrabold sm:text-display">Start your first dream today</h2>
+            <h2 className="text-balance text-title font-extrabold sm:text-display">
+              आपके परिवार का अगला <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">celebration कब है?</span>
+            </h2>
             <p className="mt-3 text-white/70">DILO is opening to its first families soon. Join the list, and try the demo today.</p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <PrimaryButton href="/early-access/">Get early access</PrimaryButton>
