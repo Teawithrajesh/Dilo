@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { playChime } from "@/lib/sound";
 
 /**
  * The "O" of DILO as a round power-ON button, like on a gadget (founder's request).
- * Press: it sinks, a soft chime plays, the phone gives a tiny buzz, then the app opens.
+ * Press: it sinks, a soft chime plays, the phone gives a tiny buzz, and DILO "switches on"
+ * (ring lights up, a light sweeps through the logo, a soft flash), then the app opens.
  */
 export function OButton({ href, style }: { href: string; style: React.CSSProperties }) {
   const router = useRouter();
   const [pressed, setPressed] = useState(false);
   const leaving = useRef(false);
+  // The splash's power-on effect listens to <html data-power="on">; clear it when we leave.
+  useEffect(() => () => { delete document.documentElement.dataset.power; }, []);
 
   function go(e: React.MouseEvent) {
     e.preventDefault();
@@ -21,7 +24,9 @@ export function OButton({ href, style }: { href: string; style: React.CSSPropert
     setPressed(true);
     playChime();
     try { navigator.vibrate?.(12); } catch { /* not supported */ }
-    window.setTimeout(() => router.push(href), 260);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still) document.documentElement.dataset.power = "on";
+    window.setTimeout(() => router.push(href), still ? 260 : 820);
   }
 
   return (
@@ -36,6 +41,9 @@ export function OButton({ href, style }: { href: string; style: React.CSSPropert
       className="o-key absolute block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       style={style}
     >
+      {/* Two soft rings that breathe around the button */}
+      <span aria-hidden className="o-halo" data-testid="o-halo" />
+      <span aria-hidden className="o-halo o-halo--outer" />
       {/* A round "power ON" button, like on a phone or TV (founder's choice, design B). */}
       <svg viewBox="0 0 100 100" aria-hidden className="o-key__face logo-pop block h-full w-full overflow-visible" data-testid="power-button">
         <defs>

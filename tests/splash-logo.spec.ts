@@ -29,36 +29,42 @@ test("with reduced motion the full logo shows at once (no intro)", async ({ page
   expect(opacities.every((o) => o === "1")).toBe(true);
 });
 
-test("the O is a power-ON button; the brand line uses its pink→orange colours", async ({ page }) => {
+test("Minimal Luxe splash: power button with breathing rings, one golden line, a small hint", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Enter DILO" }).getByTestId("power-button")).toBeVisible();
-  await expect(page.getByText(/Press the O/i)).toHaveCount(0);
-  const hint = page.getByTestId("splash-tagline");
-  await expect(hint).toHaveText("Connecting Hearts,Creating Happiness");
-  const style = await hint.locator("span").first().evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundImage, clip: s.backgroundClip || s.webkitBackgroundClip, color: s.color }; });
+  const o = page.getByRole("link", { name: "Enter DILO" });
+  await expect(o.getByTestId("power-button")).toBeVisible();
+  await expect(o.getByTestId("o-halo")).toBeAttached();
+  await expect(page.getByTestId("splash-tagline")).toHaveText("Connecting Hearts,Creating Happiness");
+  const style = await page.getByTestId("splash-tagline").evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundImage, clip: s.backgroundClip || s.webkitBackgroundClip, font: s.fontFamily, italic: s.fontStyle }; });
   expect(style.bg).toContain("linear-gradient");
-  expect(style.bg).toContain("rgb(255, 79, 143)");
-  expect(style.bg).toContain("rgb(254, 143, 2)");
   expect(style.clip).toBe("text");
+  expect(style.font).toContain("Cormorant");
+  expect(style.italic).toBe("italic");
+  await expect(page.getByTestId("press-hint")).toContainText("Tap to begin");
+  await expect(page.getByText("dilowish.com")).toBeVisible();
+  // calm: no arrow, no mascot, no extra lines on the splash
+  await expect(page.getByTestId("o-arrow")).toHaveCount(0);
+  await expect(page.getByTestId("splash-mascot")).toHaveCount(0);
+  await expect(page.getByText(/Dream · Share/)).toHaveCount(0);
+  await expect(page.getByTestId("splash-dust").locator("span")).toHaveCount(40);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("an arrow points at the O and the DILO mascot waves next to the brand line, without covering the O", async ({ page }) => {
+test("pressing ⏻ switches DILO on (ring, light sweep, flash), then the app opens", async ({ page }) => {
   await page.goto("/");
-  const arrow = page.getByTestId("o-arrow");
-  const mascot = page.getByTestId("splash-mascot");
-  await expect(arrow).toBeVisible();
-  await expect(mascot).toBeVisible();
-  await page.waitForTimeout(3200);
-  const o = (await page.getByRole("link", { name: "Enter DILO" }).boundingBox())!;
-  const a = (await arrow.boundingBox())!;
-  // the arrow sits just to the right of the O, at its height, and is fully on screen
-  expect(a.x).toBeGreaterThan(o.x + o.width - 4);
-  expect(a.y).toBeLessThan(o.y + o.height);
-  expect(a.y + a.height).toBeGreaterThan(o.y);
-  expect(a.x + a.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  const m = (await mascot.boundingBox())!;
-  expect(m.x).toBeGreaterThanOrEqual(0);
-  // the O is still the thing you tap
-  await page.getByRole("link", { name: "Enter DILO" }).click({ force: true });
+  await page.waitForTimeout(2900); // logo intro finished
+  await page.getByRole("link", { name: "Enter DILO" }).click({ force: true }); // it gently breathes
+  await expect(page.locator("html")).toHaveAttribute("data-power", "on");
+  const sweeping = await page.evaluate(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === "power-sweep"));
+  expect(sweeping).toBe(true);
   await expect(page).toHaveURL(/\/welcome\/$/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-power", "on");
+});
+
+test("with reduced motion: no power-on effect, the app opens straight away", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Enter DILO" }).click();
+  await expect(page).toHaveURL(/\/welcome\/$/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-power", "on");
 });
