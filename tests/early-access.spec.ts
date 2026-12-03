@@ -41,6 +41,10 @@ test("privacy notice explains what, why, where, how long and your rights", async
     await expect(page.getByRole("heading", { name: h })).toBeVisible();
   }
   await expect(page.getByText("Digital Personal Data Protection Act, 2023")).toBeVisible();
+  // honest about visit counting: Cloudflare Web Analytics, no cookies
+  await expect(page.getByTestId("analytics-note")).toContainText("Cloudflare Web Analytics");
+  await expect(page.getByTestId("analytics-note")).toContainText("no cookies");
+  await expect(page.getByText("हम Cloudflare Web Analytics से सिर्फ़ गिनती देखते हैं")).toBeVisible();
   const mail = page.getByRole("link", { name: "hello@dilowish.com" });
   await expect(mail).toHaveAttribute("href", "mailto:hello@dilowish.com");
 });
