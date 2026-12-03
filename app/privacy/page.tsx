@@ -20,7 +20,11 @@ export default function Privacy() {
         <ul className="mt-2 list-disc space-y-2 pl-6">
           <li><b>Early access:</b> your email (required), and your name and city if you choose to give them. We use them only to tell you when DILO opens and to invite you to try it.</li>
           <li><b>Feedback:</b> what you write, your rating, and a name or phone/email only if you add them. We use it only to improve DILO.</li>
+          <li data-testid="analytics-note"><b>Visit counts:</b> we use Cloudflare Web Analytics to count visits and see which pages are opened, from which country and type of device, and which site sent you (for example WhatsApp). It uses <b>no cookies</b>, doesn&apos;t follow you to other websites, and never tells us who you are. We use these totals only to understand how many people DILO reaches.</li>
         </ul>
+        <p className="mt-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-small" lang="hi">
+          <b>सरल शब्दों में:</b> हम Cloudflare Web Analytics से सिर्फ़ गिनती देखते हैं, जैसे कितने लोग आए और कौन सा page खुला। इसमें कोई cookie नहीं लगती और आपका नाम, email या phone हमें पता नहीं चलता।
+        </p>
         <p className="mt-2">We don&apos;t sell or share your details, we don&apos;t use them for ads, and we don&apos;t collect anything about your family or money.</p>
 
         <h2 className={h}>Where it&apos;s kept and who can see it</h2>

@@ -44,7 +44,7 @@ test("early access on the live site goes to Supabase with consent", async ({ pag
   await expect(page.getByTestId("early-access-done")).toContainText("You're on the list!");
   expect(calls).toHaveLength(1);
   expect(calls[0].url()).toBe(`${SUPABASE}early_access`);
-  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v1" });
+  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v2" });
 });
 
 test("an email already on the list is recognised (Supabase says 409)", async ({ page }) => {
