@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
 import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
 import { templateById, templatesFor } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent } from "@/lib/invite/types";
@@ -184,6 +185,13 @@ export function Builder({ id }: { id: string }) {
           <Card n={6} title="Closing · आख़िरी पंक्ति">
             <Field label="Closing line"><input className={`${box} min-h-12`} {...text("closing", LIMITS.closing)} /></Field>
             <Field label="Signed by"><input className={`${box} min-h-12`} {...text("signOff", LIMITS.signOff)} /></Field>
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
+              <span>
+                <span className="block font-semibold">🎵 Background music · संगीत</span>
+                <span className="block text-tiny text-white/65">{MUSIC[t.music].en} · <span lang="hi">{MUSIC[t.music].hi}</span> — plays when a guest opens the invitation</span>
+              </span>
+              <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={!cur.musicOff} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
+            </label>
           </Card>
 
           <div className="rounded-3xl border border-dashed border-white/20 p-4 text-small text-white/70">

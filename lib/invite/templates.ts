@@ -1,3 +1,4 @@
+import type { MusicId } from "./music";
 import type { Invitation, OccasionId, SectionId } from "./types";
 
 // The template library. A template is CONFIGURATION, not a page: colours, cover style, reveal style
@@ -32,6 +33,7 @@ export type Template = {
   eyebrow: string; // above the names
   sections: SectionId[];
   petals: string[]; // colours of falling petals / confetti
+  music: MusicId; // occasion music, starts when the guest opens the invitation
   sample: Partial<Invitation>;
 };
 
@@ -48,6 +50,7 @@ export const TEMPLATES: Template[] = [
       button: "linear-gradient(180deg, #8f1d30, #6e1424)", buttonInk: "#fbeed0",
     },
     cover: "envelope",
+    music: "shehnai",
     reveal: "thread",
     threadColors: ["#c4162f", "#e8a33a"],
     blessing: "॥ श्री गणेशाय नमः ॥",
@@ -82,6 +85,7 @@ export const TEMPLATES: Template[] = [
       button: "linear-gradient(180deg, #f0cd7a, #b98a3e)", buttonInk: "#14100b",
     },
     cover: "curtain",
+    music: "musicbox",
     reveal: "thread",
     threadColors: ["#d9b25f", "#f4ead6"],
     eyebrow: "You're invited to celebrate",

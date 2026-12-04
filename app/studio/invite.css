@@ -140,3 +140,12 @@
   .inv-petals { display: none; }
 }
 .inv-cards:focus-visible { outline: 2px solid var(--inv-accent, #e2c07a); outline-offset: 2px; }
+
+/* Music toggle: fixed corner on the full page, sticky inside the builder preview. */
+.inv-music-wrap { position: sticky; top: .6rem; z-index: 40; height: 0; display: flex; justify-content: flex-end; padding-right: .6rem; }
+.inv--full .inv-music-wrap { position: fixed; top: auto; bottom: 1rem; right: 1rem; padding: 0; height: auto; }
+.inv-music { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--inv-btn); color: var(--inv-btn-ink); font-weight: 700; font-size: .85rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.inv-music[aria-pressed="true"] span[aria-hidden] { display: inline-block; animation: inv-bob 1.2s ease-in-out infinite; }
+@keyframes inv-bob { 50% { transform: translateY(-3px); } }
+.inv-music:focus-visible { outline: 2px solid var(--inv-cover-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .inv-music span[aria-hidden] { animation: none !important; } }

@@ -174,3 +174,29 @@ test("studio screens: no side-scroll, 44 px targets, no console errors", async (
   }
   expect(errors).toEqual([]);
 });
+
+test("music: starts when the guest opens, can be paused, and the organiser can turn it off", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: number };
+    w.__notes = 0;
+    const orig = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { w.__notes++; return orig.call(this); };
+  });
+  await page.goto("/studio/view/?template=royal-heritage");
+  await expect(page.getByTestId("inv-music")).toHaveCount(0); // silent until the guest taps
+  await page.getByTestId("inv-open").click();
+  const btn = page.getByTestId("inv-music");
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect(btn).toHaveAccessibleName(/Music on.*Shehnai/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: number }).__notes)).toBeGreaterThan(3);
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  await expect(btn).toContainText("Play music");
+
+  await newWedding(page);
+  await page.getByTestId("builder-music").uncheck();
+  await page.getByRole("link", { name: "Preview ▶" }).click();
+  await page.getByTestId("inv-open").click();
+  await expect(page.getByTestId("inv-names")).toBeVisible();
+  await expect(page.getByTestId("inv-music")).toHaveCount(0);
+});

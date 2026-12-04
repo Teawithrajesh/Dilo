@@ -34,6 +34,8 @@ export type Invitation = {
   events: InviteEvent[];
   closing: string;
   signOff: string; // e.g. "— मेहता एवं शर्मा परिवार"
+  /** Background music is on unless the organiser turns it off. */
+  musicOff?: boolean;
   createdAt: string;
   updatedAt: string;
 };

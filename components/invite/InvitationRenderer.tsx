@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
+import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
 import { templateById } from "@/lib/invite/templates";
 import type { Invitation } from "@/lib/invite/types";
 
@@ -80,6 +81,13 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const [drag, setDrag] = useState(0);
   const y0 = useRef<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const player = useRef<Player | null>(null);
+  const [music, setMusic] = useState(false);
+
+  // Music: stops when the design changes, music is turned off, or the guest leaves.
+  useEffect(() => {
+    return () => { player.current?.stop(); player.current = null; setMusic(false); };
+  }, [inv.template, inv.musicOff]);
 
   // Sections fade in as they scroll into view (they are fully visible without JS / with reduced motion).
   useEffect(() => {
@@ -101,7 +109,13 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const dir = directionsLink(inv);
   const cal = calendarFile(inv, title);
 
-  const open = () => { setOpened(true); setPetalKey((k) => k + 1); };
+  const playMusic = (on: boolean) => {
+    if (on && !player.current) player.current = startMusic(t.music);
+    else player.current?.setMuted(!on);
+    setMusic(on && !!player.current);
+  };
+  // The guest's tap that opens the invitation also starts the music (browsers allow sound only after a tap).
+  const open = () => { setOpened(true); setPetalKey((k) => k + 1); if (mode === "full" && !inv.musicOff) playMusic(true); };
   const reveal = () => { if (!revealed) { setRevealed(true); setPetalKey((k) => k + 1); } };
 
   const style = {
@@ -150,6 +164,16 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
             )}
             <p className="inv-hint"><span lang="hi">{t.cover === "envelope" ? "मुहर दबाकर निमंत्रण खोलें" : "खोलने के लिए tap करें"}</span><small>{t.cover === "envelope" ? "Tap the seal to open" : "Tap to open"}</small></p>
           </div>
+        </div>
+      )}
+
+      {(opened || startOpen) && !inv.musicOff && (
+        <div className="inv-music-wrap">
+          <button type="button" className="inv-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">
+            <span aria-hidden>{music ? "♫" : "♪"}</span>
+            <span className="inv-music-l">{music ? "Music on" : "Play music"}</span>
+            <span className="sr-only">: {MUSIC[t.music].en}</span>
+          </button>
         </div>
       )}
 
