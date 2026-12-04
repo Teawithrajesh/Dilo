@@ -85,7 +85,7 @@ export const TEMPLATES: Template[] = [
       button: "linear-gradient(180deg, #f0cd7a, #b98a3e)", buttonInk: "#14100b",
     },
     cover: "curtain",
-    music: "musicbox",
+    music: "birthday",
     reveal: "thread",
     threadColors: ["#d9b25f", "#f4ead6"],
     eyebrow: "You're invited to celebrate",
