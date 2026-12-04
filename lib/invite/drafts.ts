@@ -1,0 +1,123 @@
+"use client";
+
+import type { Invitation, InviteEvent } from "./types";
+import { templateById } from "./templates";
+
+// Phase 1 (demo): invitations are kept on THIS phone (localStorage "dilo-invitations"). Nothing is published.
+// Phase 2: saved to the database, with a private draft and a published link.
+
+const KEY = "dilo-invitations";
+export const MAX_EVENTS = 12;
+export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3 };
+
+const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+export function blankEvent(name = ""): InviteEvent {
+  return { id: newId("ev"), name, date: "", time: "", place: "", dress: "" };
+}
+
+export function readDrafts(): Invitation[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(v) ? (v.filter((x) => x && typeof x === "object" && typeof x.id === "string" && templateById(x.template)) as Invitation[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function write(list: Invitation[]) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+
+export const getDraft = (id: string) => readDrafts().find((d) => d.id === id);
+
+/** A new invitation pre-filled with the template's sample text, so the preview looks finished from the start. */
+export function createDraft(templateId: string): Invitation | null {
+  const t = templateById(templateId);
+  if (!t) return null;
+  const now = new Date().toISOString();
+  const s = t.sample;
+  const inv: Invitation = {
+    id: newId("inv"), occasion: t.occasion, template: t.id,
+    nameA: s.nameA ?? "", nameB: s.nameB ?? "", age: s.age ?? "", hosts: s.hosts ?? "", message: s.message ?? "",
+    date: s.date ?? "", time: s.time ?? "", venueName: s.venueName ?? "", venueAddress: s.venueAddress ?? "", mapLink: "",
+    events: (s.events ?? []).map((e) => ({ ...e, id: newId("ev") })),
+    closing: s.closing ?? "", signOff: s.signOff ?? "", createdAt: now, updatedAt: now,
+  };
+  write([inv, ...readDrafts()]);
+  return inv;
+}
+
+/** The template's sample as an invitation (for "Explore designs"); never saved. */
+export function sampleInvitation(templateId: string): Invitation | null {
+  const t = templateById(templateId);
+  if (!t) return null;
+  const s = t.sample;
+  return {
+    id: "sample", occasion: t.occasion, template: t.id, nameA: s.nameA ?? "", nameB: s.nameB ?? "", age: s.age ?? "",
+    hosts: s.hosts ?? "", message: s.message ?? "", date: s.date ?? "", time: s.time ?? "", venueName: s.venueName ?? "",
+    venueAddress: s.venueAddress ?? "", mapLink: "", events: s.events ?? [], closing: s.closing ?? "", signOff: s.signOff ?? "",
+    createdAt: "", updatedAt: "",
+  };
+}
+
+export function saveDraft(inv: Invitation) {
+  const list = readDrafts();
+  const next = { ...inv, updatedAt: new Date().toISOString() };
+  const i = list.findIndex((d) => d.id === inv.id);
+  if (i >= 0) list[i] = next; else list.unshift(next);
+  return write(list);
+}
+
+export function duplicateDraft(id: string) {
+  const d = getDraft(id);
+  if (!d) return null;
+  const now = new Date().toISOString();
+  const copy: Invitation = { ...d, id: newId("inv"), events: d.events.map((e) => ({ ...e, id: newId("ev") })), createdAt: now, updatedAt: now };
+  write([copy, ...readDrafts()]);
+  return copy;
+}
+
+export function deleteDraft(id: string) {
+  write(readDrafts().filter((d) => d.id !== id));
+}
+
+/** Only http(s) links are kept for the map, so a pasted "javascript:" link can never run. */
+export function safeMapLink(raw: string) {
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Directions link built only from the address the organiser typed. */
+export function directionsLink(inv: Pick<Invitation, "mapLink" | "venueName" | "venueAddress">) {
+  const own = safeMapLink(inv.mapLink);
+  if (own) return own;
+  const q = [inv.venueName, inv.venueAddress].filter(Boolean).join(", ");
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : "";
+}
+
+/** A calendar file (.ics) for the main date, made on the phone. */
+export function calendarFile(inv: Invitation, title: string) {
+  if (!inv.date) return "";
+  const [y, m, d] = inv.date.split("-");
+  const [hh, mm] = (inv.time || "18:00").split(":");
+  const start = `${y}${m}${d}T${hh}${mm}00`;
+  const end = `${y}${m}${d}T${String(Math.min(23, Number(hh) + 3)).padStart(2, "0")}${mm}00`;
+  const esc = (s: string) => s.replace(/[\\,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DILO Wish//Invitation Studio//EN", "BEGIN:VEVENT",
+    `UID:${inv.id}@dilowish.com`, `DTSTART;TZID=Asia/Kolkata:${start}`, `DTEND;TZID=Asia/Kolkata:${end}`,
+    `SUMMARY:${esc(title)}`, `LOCATION:${esc([inv.venueName, inv.venueAddress].filter(Boolean).join(", "))}`,
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+}
+
+export function inviteTitle(inv: Pick<Invitation, "occasion" | "nameA" | "nameB">) {
+  if (inv.occasion === "wedding") return `${inv.nameA || "Bride"} & ${inv.nameB || "Groom"}'s Wedding`;
+  return `${inv.nameA || "Someone"}'s Birthday`;
+}
