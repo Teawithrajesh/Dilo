@@ -177,18 +177,17 @@ test("studio screens: no side-scroll, 44 px targets, no console errors", async (
 
 test("music: starts when the guest opens, can be paused, and the organiser can turn it off", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { __notes: number };
-    w.__notes = 0;
-    const orig = AudioContext.prototype.createOscillator;
-    AudioContext.prototype.createOscillator = function () { w.__notes++; return orig.call(this); };
+    const w = window as unknown as { __played: string[] };
+    w.__played = [];
+    HTMLMediaElement.prototype.play = function () { w.__played.push(this.src); return Promise.resolve(); };
   });
   await page.goto("/studio/view/?template=royal-heritage");
   await expect(page.getByTestId("inv-music")).toHaveCount(0); // silent until the guest taps
   await page.getByTestId("inv-open").click();
   const btn = page.getByTestId("inv-music");
   await expect(btn).toHaveAttribute("aria-pressed", "true");
-  await expect(btn).toHaveAccessibleName(/Music on.*Shehnai/);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: number }).__notes)).toBeGreaterThan(3);
+  await expect(btn).toHaveAccessibleName(/Music on.*Wedding Ceremony/);
+  expect(await page.evaluate(() => (window as unknown as { __played: string[] }).__played)).toEqual([expect.stringMatching(/\/music\/wedding-ceremony\.mp3$/)]);
   await btn.click();
   await expect(btn).toHaveAttribute("aria-pressed", "false");
   await expect(btn).toContainText("Play music");
@@ -199,4 +198,23 @@ test("music: starts when the guest opens, can be paused, and the organiser can t
   await page.getByTestId("inv-open").click();
   await expect(page.getByTestId("inv-names")).toBeVisible();
   await expect(page.getByTestId("inv-music")).toHaveCount(0);
+});
+
+test("the wedding music file is served", async ({ request }) => {
+  const r = await request.get("/music/wedding-ceremony.mp3");
+  expect(r.status()).toBe(200);
+  expect((await r.body()).length).toBeGreaterThan(500_000);
+});
+
+test("birthday music box plays live (no file)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: number };
+    w.__notes = 0;
+    const orig = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { w.__notes++; return orig.call(this); };
+  });
+  await page.goto("/studio/view/?template=black-gold");
+  await page.getByTestId("inv-open").click();
+  await expect(page.getByTestId("inv-music")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: number }).__notes)).toBeGreaterThan(3);
 });

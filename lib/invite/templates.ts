@@ -50,7 +50,7 @@ export const TEMPLATES: Template[] = [
       button: "linear-gradient(180deg, #8f1d30, #6e1424)", buttonInk: "#fbeed0",
     },
     cover: "envelope",
-    music: "shehnai",
+    music: "wedding",
     reveal: "thread",
     threadColors: ["#c4162f", "#e8a33a"],
     blessing: "॥ श्री गणेशाय नमः ॥",
