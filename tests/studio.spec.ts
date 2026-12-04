@@ -200,21 +200,22 @@ test("music: starts when the guest opens, can be paused, and the organiser can t
   await expect(page.getByTestId("inv-music")).toHaveCount(0);
 });
 
-test("the wedding music file is served", async ({ request }) => {
-  const r = await request.get("/music/wedding-ceremony.mp3");
-  expect(r.status()).toBe(200);
-  expect((await r.body()).length).toBeGreaterThan(500_000);
+test("both music files are served", async ({ request }) => {
+  for (const f of ["wedding-ceremony.mp3", "birthday.mp3"]) {
+    const r = await request.get(`/music/${f}`);
+    expect(r.status(), f).toBe(200);
+    expect((await r.body()).length, f).toBeGreaterThan(500_000);
+  }
 });
 
-test("birthday music box plays live (no file)", async ({ page }) => {
+test("birthday invitation plays the birthday track", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { __notes: number };
-    w.__notes = 0;
-    const orig = AudioContext.prototype.createOscillator;
-    AudioContext.prototype.createOscillator = function () { w.__notes++; return orig.call(this); };
+    const w = window as unknown as { __played: string[] };
+    w.__played = [];
+    HTMLMediaElement.prototype.play = function () { w.__played.push(this.src); return Promise.resolve(); };
   });
   await page.goto("/studio/view/?template=black-gold");
   await page.getByTestId("inv-open").click();
   await expect(page.getByTestId("inv-music")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: number }).__notes)).toBeGreaterThan(3);
+  expect(await page.evaluate(() => (window as unknown as { __played: string[] }).__played)).toEqual([expect.stringMatching(/\/music\/birthday\.mp3$/)]);
 });
