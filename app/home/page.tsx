@@ -83,6 +83,14 @@ export default function Home() {
         <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff4f8f] to-orange font-display font-bold text-navy">+</span>
         <span className="font-semibold">Start your own community <span className="font-normal text-white/60">· नया group</span></span>
       </Link>
+      <Link
+        href="/studio/"
+        data-testid="studio-card"
+        className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-gold/30 bg-gradient-to-r from-gold/10 to-pink/10 px-4 text-small transition hover:bg-white/[0.08]"
+      >
+        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffd56a] to-gold text-[0.95rem]">💌</span>
+        <span className="font-semibold">Invitation Studio <span className="font-normal text-white/60">· सुंदर निमंत्रण बनाएँ</span></span>
+      </Link>
 
       <DreamsSpotlight />
 
