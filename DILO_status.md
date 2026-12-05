@@ -30,7 +30,7 @@ another session. This file is the shared memory: **read it at the start, update 
 - **4 Dec 2026** — Invitation Studio with Pixabay wedding/birthday music (PRs #39, #40).
 - **3 Dec 2026** — Survey page (PRs #37, #38), splash + power-on tune, welcome and home redesign (PRs #32–#36).
 
-## Work from other sessions not yet recorded here
+## Other lab work
 
-- The founder mentioned something built in another session on the morning of 5 Dec. Its details are not in this
-  repo's history yet — the session that did it (or the founder) should add a line to the Log above.
+- Non-DILO work (e.g. the **Early Entry Index** crypto scanner built on 5 Dec, a claude.ai artifact) is tracked in the
+  lab repo `ai-developer-lab`, file `lab/STATUS.md`.
