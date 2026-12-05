@@ -4,6 +4,8 @@ Status: **plan only** (26 Nov 2026). Nothing here is built yet. Each item needs 
 
 > **सार (Hindi):** पहले Phase 1 पूरा करो और 5–10 परिवारों से feedback लो। Referral और admin Phase 2–3 में आएँगे। कमाई (ads, affiliate, vendors, premium) तभी शुरू होगी जब असली users हों। लोगों का data कभी नहीं बेचना, हर ad पर "Sponsored" लिखना, और पैसे DILO के बीच से नहीं गुज़रेंगे।
 
+> **Product decisions of 5 Dec 2026** (WhatsApp-first, "I gave", thank-you card, memory wall, costs, safety, backups): see `docs/decisions/2026-12-05-product-decisions.md`. They override anything below that disagrees.
+
 ## 1. Invites and referral
 
 ### 1a. Invite to a community (Phase 1 Step 5 as a demo, real in Phase 2)
