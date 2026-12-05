@@ -25,8 +25,11 @@ export type DemoEvent = {
   kind: CelebrationSlug;
   title: string;
   date: string; // ISO date
-  goal: number; // whole rupees
-  recorded: number; // whole rupees, self-reported records only
+  goal: number; // estimated budget in whole rupees (planning only; DILO records no amounts)
+  /** Filled in by the store: how many wishes, how many came true, how many people said "I gave". */
+  wishesTotal?: number;
+  wishesDone?: number;
+  givers?: number;
   wishes: number;
   dream: string; // the dream wish
   createdBy?: PersonId; // the organiser
@@ -36,7 +39,7 @@ export type DemoEvent = {
   /** Surprise: hidden from forPerson until the organiser reveals it. */
   surprise?: boolean;
   revealedAt?: number;
-  celebrated?: boolean; // goal reached and celebrated
+  celebrated?: boolean; // every wish came true and was celebrated
   celebratedAt?: number;
   removed?: boolean; // taken down by a moderator
   /** Local preview links picked on this phone (never uploaded in the demo). */
@@ -74,10 +77,10 @@ export const memberships: Membership[] = [
 export const extraMemberCounts: Record<string, number> = { "sharma-family": 9, "delhi-friends": 4 };
 
 export const events: DemoEvent[] = [
-  { id: "anjali-wedding", createdBy: "priya", sample: true, dream: "Wedding photography and mehendi decor for Anjali's big day.", communityId: "sharma-family", kind: "wedding", title: "Anjali's Wedding", date: "2027-02-14", goal: 150000, recorded: 108000, wishes: 6 },
-  { id: "dadi-birthday", createdBy: "amit", sample: true, dream: "A family lunch and a new pair of reading glasses for Dadi's 75th.", communityId: "sharma-family", kind: "birthday", title: "Dadi's 75th Birthday", date: "2027-01-09", goal: 40000, recorded: 31000, wishes: 4 },
-  { id: "parents-anniversary", createdBy: "priya", sample: true, dream: "A surprise 25th anniversary dinner with the whole family.", communityId: "sharma-family", kind: "anniversary", title: "Mummy & Papa's 25th Anniversary", date: "2027-03-22", goal: 60000, recorded: 12000, wishes: 3 },
-  { id: "aman-neha-engagement", createdBy: "neha", sample: true, dream: "Matching rings and a small ring-ceremony party.", communityId: "delhi-friends", kind: "engagement", title: "Aman & Pooja's Engagement", date: "2027-01-30", goal: 50000, recorded: 22500, wishes: 3 },
+  { id: "anjali-wedding", createdBy: "priya", sample: true, dream: "Wedding photography and mehendi decor for Anjali's big day.", communityId: "sharma-family", kind: "wedding", title: "Anjali's Wedding", date: "2027-02-14", goal: 150000, wishes: 6 },
+  { id: "dadi-birthday", createdBy: "amit", sample: true, dream: "A family lunch and a new pair of reading glasses for Dadi's 75th.", communityId: "sharma-family", kind: "birthday", title: "Dadi's 75th Birthday", date: "2027-01-09", goal: 40000, wishes: 4 },
+  { id: "parents-anniversary", createdBy: "priya", sample: true, dream: "A surprise 25th anniversary dinner with the whole family.", communityId: "sharma-family", kind: "anniversary", title: "Mummy & Papa's 25th Anniversary", date: "2027-03-22", goal: 60000, wishes: 3 },
+  { id: "aman-neha-engagement", createdBy: "neha", sample: true, dream: "Matching rings and a small ring-ceremony party.", communityId: "delhi-friends", kind: "engagement", title: "Aman & Pooja's Engagement", date: "2027-01-30", goal: 50000, wishes: 3 },
 ];
 
 export const invites: Invite[] = [{ communityId: "sharma-family", personId: "ravi", from: "priya" }];
@@ -86,7 +89,7 @@ export const notices: Notice[] = [
   { id: "n1", personId: "priya", text: "Ravi Kumar was invited to Sharma Family.", when: "2h ago", read: false },
   { id: "n2", personId: "priya", text: "Neha added a wish to Anjali's Wedding.", when: "Yesterday", read: false },
   { id: "n3", personId: "priya", text: "Dadi's 75th Birthday is 44 days away.", when: "2 days ago", read: true },
-  { id: "n4", personId: "amit", text: "Anjali's Wedding reached 72% of its goal.", when: "3h ago", read: false },
+  { id: "n4", personId: "amit", text: "1 of 3 wishes for Anjali's Wedding came true. 💛", when: "3h ago", read: false },
   { id: "n5", personId: "amit", text: "New event in Delhi Friends: Aman & Pooja's Engagement.", when: "Yesterday", read: true },
   { id: "n6", personId: "neha", text: "Priya created Mummy & Papa's 25th Anniversary.", when: "5h ago", read: false },
   { id: "n7", personId: "neha", text: "You are the owner of Delhi Friends.", when: "Last week", read: true },
@@ -111,7 +114,9 @@ export type Priority = "high" | "medium" | "low";
 export type Wish = { id: string; eventId: string; title: string; cost: number; priority: Priority; link?: string; fulfilled: boolean; position: number; fulfilledAt?: number };
 export type ContributionStatus = "self_reported" | "confirmed";
 /** A record of a gift given OUTSIDE DILO (cash, UPI, bank). DILO never handles money. */
-export type Contribution = { id: string; eventId: string; personId: PersonId | "sample"; sampleName?: string; amount: number; wishId?: string; message?: string; anonymous: boolean; status: ContributionStatus; when: string };
+/** "I gave · मैंने दिया": a record that someone gave, the way they always do. No amount (founder decision, 5 Dec 2026).
+ *  photo: an optional selfie for the thank-you card. showPhoto: the giver agreed to appear with a photo on the card. */
+export type Contribution = { id: string; eventId: string; personId: PersonId | "sample"; sampleName?: string; wishId?: string; message?: string; photo?: string; showPhoto?: boolean; anonymous: boolean; status: ContributionStatus; when: string };
 export type Activity = { id: string; communityId: string; text: string; when: string; eventId?: string };
 
 export const wishes: Wish[] = [
@@ -125,22 +130,22 @@ export const wishes: Wish[] = [
   { id: "w8", eventId: "aman-neha-engagement", title: "Ring ceremony decor", cost: 20000, priority: "high", fulfilled: false, position: 1 },
 ];
 
-// Sample records that add up to each event's starting "recorded" amount.
+// Sample "I gave" records.
 export const contributions: Contribution[] = [
-  { id: "c1", eventId: "anjali-wedding", personId: "amit", amount: 51000, wishId: "w1", message: "Blessings to Anjali!", anonymous: false, status: "confirmed", when: "3 days ago" },
-  { id: "c2", eventId: "anjali-wedding", personId: "neha", amount: 25000, wishId: "w2", anonymous: false, status: "confirmed", when: "2 days ago" },
-  { id: "c3", eventId: "anjali-wedding", personId: "sample", sampleName: "Sunita Mausi", amount: 21000, anonymous: true, status: "self_reported", when: "Yesterday" },
-  { id: "c4", eventId: "anjali-wedding", personId: "sample", sampleName: "Vikram Chacha", amount: 11000, anonymous: false, status: "self_reported", when: "5h ago" },
-  { id: "c5", eventId: "dadi-birthday", personId: "priya", amount: 21000, anonymous: false, status: "confirmed", when: "4 days ago" },
-  { id: "c6", eventId: "dadi-birthday", personId: "neha", amount: 10000, message: "Happy 75th, Dadi!", anonymous: false, status: "self_reported", when: "Yesterday" },
-  { id: "c7", eventId: "parents-anniversary", personId: "amit", amount: 12000, anonymous: false, status: "self_reported", when: "6h ago" },
-  { id: "c8", eventId: "aman-neha-engagement", personId: "amit", amount: 15000, anonymous: false, status: "confirmed", when: "2 days ago" },
-  { id: "c9", eventId: "aman-neha-engagement", personId: "sample", sampleName: "Kabir", amount: 7500, anonymous: true, status: "self_reported", when: "Yesterday" },
+  { id: "c1", eventId: "anjali-wedding", personId: "amit", wishId: "w1", message: "Blessings to Anjali!", anonymous: false, status: "confirmed", when: "3 days ago" },
+  { id: "c2", eventId: "anjali-wedding", personId: "neha", wishId: "w2", anonymous: false, status: "confirmed", when: "2 days ago" },
+  { id: "c3", eventId: "anjali-wedding", personId: "sample", sampleName: "Sunita Mausi", anonymous: true, status: "self_reported", when: "Yesterday" },
+  { id: "c4", eventId: "anjali-wedding", personId: "sample", sampleName: "Vikram Chacha", anonymous: false, status: "self_reported", when: "5h ago" },
+  { id: "c5", eventId: "dadi-birthday", personId: "priya", wishId: "w4", showPhoto: true, anonymous: false, status: "confirmed", when: "4 days ago" },
+  { id: "c6", eventId: "dadi-birthday", personId: "neha", wishId: "w4", message: "Happy 75th, Dadi!", anonymous: false, status: "self_reported", when: "Yesterday" },
+  { id: "c7", eventId: "parents-anniversary", personId: "amit", anonymous: false, status: "self_reported", when: "6h ago" },
+  { id: "c8", eventId: "aman-neha-engagement", personId: "amit", anonymous: false, status: "confirmed", when: "2 days ago" },
+  { id: "c9", eventId: "aman-neha-engagement", personId: "sample", sampleName: "Kabir", anonymous: true, status: "self_reported", when: "Yesterday" },
 ];
 
 export const activity: Activity[] = [
-  { id: "a1", communityId: "sharma-family", text: "Vikram Chacha recorded a contribution to Anjali's Wedding.", when: "5h ago", eventId: "anjali-wedding" },
-  { id: "a2", communityId: "sharma-family", text: "Amit recorded a contribution to Mummy & Papa's 25th Anniversary.", when: "6h ago", eventId: "parents-anniversary" },
+  { id: "a1", communityId: "sharma-family", text: "Vikram Chacha gave for Anjali's Wedding. 💛", when: "5h ago", eventId: "anjali-wedding" },
+  { id: "a2", communityId: "sharma-family", text: "Amit gave for Mummy & Papa's 25th Anniversary. 💛", when: "6h ago", eventId: "parents-anniversary" },
   { id: "a3", communityId: "sharma-family", text: "Priya created Mummy & Papa's 25th Anniversary.", when: "Yesterday", eventId: "parents-anniversary" },
   { id: "a4", communityId: "delhi-friends", text: "Neha created Aman & Pooja's Engagement.", when: "3 days ago", eventId: "aman-neha-engagement" },
 ];
@@ -162,7 +167,7 @@ export type Report = {
 export type ModerationAction = { id: string; reportId: string; byId: PersonId; action: "removed" | "dismissed" | "suspended" | "restored"; when: string };
 
 export const reports: Report[] = [
-  { id: "r1", communityId: "sharma-family", reporterId: "neha", target: { type: "contribution", contributionId: "c4" }, summary: "A contribution record on Anjali's Wedding (₹11,000)", reason: "fake", note: "I don't think this was given.", status: "open", when: "2h ago" },
+  { id: "r1", communityId: "sharma-family", reporterId: "neha", target: { type: "contribution", contributionId: "c4" }, summary: 'An "I gave" record by Vikram Chacha on Anjali\'s Wedding', reason: "fake", note: "I don't think this was given.", status: "open", when: "2h ago" },
 ];
 
 /** A person's own list of dreams, written any time (not tied to a celebration). Visible to their communities. */

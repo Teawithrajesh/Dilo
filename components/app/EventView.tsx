@@ -1,5 +1,6 @@
 "use client";
 
+import { giversText, wishProgress } from "@/lib/demo/progress";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -44,7 +45,8 @@ export function EventView({ id }: { id: string }) {
 
   const c = getCelebration(e.kind)!;
   const community = findCommunity(e.communityId)!;
-  const pct = Math.min(100, Math.round((e.recorded / e.goal) * 100));
+  const prog = wishProgress(e);
+  const pct = prog.pct;
   const days = Math.ceil((new Date(e.date + "T00:00:00").getTime() - Date.now()) / 86_400_000);
 
   return (
@@ -73,19 +75,19 @@ export function EventView({ id }: { id: string }) {
         </header>
 
         <SurprisePanel e={e} />
-        {e.recorded >= e.goal && <DreamCard e={e} c={c} />}
+        {prog.allDone && <DreamCard e={e} c={c} />}
 
         <div className="mt-12" data-tour="progress">
         <Panel gold={c.gold}>
           <div className="flex items-center gap-6">
             <ProgressRing pct={pct} gold={c.gold} accent={c.glows} />
             <div className="min-w-0">
-              <p className="text-tiny font-semibold uppercase tracking-[0.3em]" style={{ color: c.gold }}>Recorded so far</p>
-              <p className="mt-1 font-serif text-[2rem] font-semibold leading-none">{inr(e.recorded)}</p>
-              <p className="mt-1 text-small text-white/70">of {inr(e.goal)} goal</p>
+              <p className="text-tiny font-semibold uppercase tracking-[0.3em]" style={{ color: c.gold }}>Wishes came true</p>
+              <p className="mt-1 font-serif text-[2rem] font-semibold leading-none" data-testid="wishes-done">{prog.done} of {prog.total}</p>
+              <p className="mt-1 text-small text-white/70" data-testid="givers-count">💛 {giversText(prog.givers)}</p>
             </div>
           </div>
-          <p className="mt-5 border-t pt-4 text-tiny text-white/60" style={{ borderColor: `${c.gold}26` }}>Self-reported by members. DILO never handles money.</p>
+          <p className="mt-5 border-t pt-4 text-tiny text-white/60" style={{ borderColor: `${c.gold}26` }}>People give directly, the way they always do. DILO only keeps the record, never the money.</p>
         </Panel>
         </div>
 
@@ -126,7 +128,7 @@ export function EventView({ id }: { id: string }) {
 function ProgressRing({ pct, gold, accent }: { pct: number; gold: string; accent: [string, string, string] }) {
   const r = 44, C = 2 * Math.PI * r;
   return (
-    <div className="relative h-28 w-28 shrink-0" role="progressbar" aria-label="Recorded towards goal" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div className="relative h-28 w-28 shrink-0" role="progressbar" aria-label="Wishes that came true" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
         <defs>
           <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">

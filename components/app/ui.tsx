@@ -1,3 +1,4 @@
+import { giversText, wishProgress } from "@/lib/demo/progress";
 import Link from "next/link";
 import type { DemoEvent } from "@/lib/demo/data";
 import { getCelebration } from "@/lib/celebrations";
@@ -22,7 +23,8 @@ export function SampleTag() {
 
 export function EventCard({ e, community, countdown, className = "" }: { e: DemoEvent; community?: string; countdown?: string; className?: string }) {
   const c = getCelebration(e.kind)!;
-  const pct = Math.min(100, Math.round((e.recorded / e.goal) * 100));
+  const prog = wishProgress(e);
+  const pct = prog.pct;
   return (
     <Link href={`/event/?id=${e.id}`} className={`block rounded-3xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.99] ${className}`} data-testid="event-card">
       {countdown && <p className="mb-3 text-tiny font-extrabold text-[#ffb36b]" data-testid="countdown">⏳ {countdown}</p>}
@@ -43,11 +45,11 @@ export function EventCard({ e, community, countdown, className = "" }: { e: Demo
           </p>
         </div>
       </div>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Recorded towards goal" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Wishes that came true" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div className={`h-full rounded-full bg-gradient-to-r ${c.accent}`} style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-2 text-small text-white/70">
-        <span className="font-bold text-white">{pct}%</span> · {inr(e.recorded)} recorded of {inr(e.goal)}
+        <span className="font-bold text-white">{prog.done} of {prog.total}</span> wishes came true · {giversText(prog.givers)}
       </p>
     </Link>
   );

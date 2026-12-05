@@ -49,10 +49,9 @@ test("surprise: hidden from Neha everywhere until the organiser reveals it", asy
   await go(page, url);
   await expect(page.getByTestId("surprise-panel")).toBeVisible();
   await expect(page.getByRole("button", { name: /Reveal the surprise/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("5000");
-  await page.getByRole("button", { name: "Record contribution" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Recorded" })).toBeVisible();
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await page.getByRole("button", { name: "Save · सहेजें" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "thank-you card" })).toBeVisible();
 
   // Neha sees nothing: not on Home, not in the community, not in the feed, not in notifications, not by link
   await page.getByRole("link", { name: "Sharma Family" }).click();
@@ -131,17 +130,16 @@ test("payment details are blocked everywhere people type", async ({ page }) => {
   // contribution message
   await go(page, "/home/");
   await page.getByTestId("event-card").filter({ hasText: "Anjali's Wedding" }).first().click();
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("1000");
-  await page.getByLabel("Message (optional)").fill("GPay 9876543210 pe bhejo");
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await page.getByLabel("A short message (optional)").fill("GPay 9876543210 pe bhejo");
   await expect(page.getByTestId("payment-warning")).toBeVisible();
-  await page.getByRole("button", { name: "Record contribution" }).click();
+  await page.getByRole("button", { name: "Save · सहेजें" }).click();
   await expect(page.getByRole("alert").filter({ hasText: blockedMsg }).first()).toBeVisible();
   // an email address is fine
-  await page.getByLabel("Message (optional)").fill("Blessings! Mail me at priya@gmail.com");
+  await page.getByLabel("A short message (optional)").fill("Blessings! Mail me at priya@gmail.com");
   await expect(page.getByTestId("payment-warning")).toHaveCount(0);
-  await page.getByRole("button", { name: "Record contribution" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Recorded" })).toBeVisible();
+  await page.getByRole("button", { name: "Save · सहेजें" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "thank-you card" })).toBeVisible();
 
   // wish link
   await page.getByRole("button", { name: "+ Add a wish" }).click();

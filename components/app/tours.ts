@@ -60,7 +60,7 @@ export const eventTour: TourStep[] = [
   {
     target: '[data-tour="progress"]',
     title: "How close is the dream?",
-    body: "This ring shows how much the family has recorded towards the goal. People give the way they always do, cash or UPI. DILO never handles money.",
+    body: "This ring shows how many wishes have come true. People give directly, the way they always do. DILO never asks how much and never handles money.",
   },
   {
     target: '[data-tour="dream"]',
@@ -74,7 +74,7 @@ export const eventTour: TourStep[] = [
   },
   {
     target: '[data-tour="contributions"]',
-    title: "Record your contribution",
-    body: "After you give, record it here so everyone sees the dream getting closer. You can stay anonymous to others. It shows as Self-reported until the organiser confirms it.",
+    title: "I gave · मैंने दिया",
+    body: "After you give, tap here. When the wish comes true you'll be on the family's thank-you card. You can stay anonymous. It shows as Self-reported until the organiser confirms it.",
   },
 ];

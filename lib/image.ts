@@ -1,0 +1,48 @@
+// Every photo is made small on the phone before it is kept or uploaded (decision of 5 Dec 2026):
+// under 500 KB, aiming for about 200 KB. Big camera photos (10–15 MB) are fine as input.
+
+export const PHOTO_MAX_BYTES = 500 * 1024;
+export const PHOTO_TARGET_BYTES = 200 * 1024;
+export const PHOTO_INPUT_MAX_BYTES = 25 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Bytes of a data: URL. */
+export const dataUrlBytes = (url: string) => Math.floor(((url.length - url.indexOf(",") - 1) * 3) / 4);
+
+async function load(file: Blob): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    // the decoded image keeps its pixels; the blob link can go
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+}
+
+/** Shrinks a photo to a JPEG data: URL under 500 KB (≈ 200 KB). Throws if the file can't be read. */
+export async function compressPhoto(file: Blob, maxSide = 1280): Promise<string> {
+  const img = await load(file);
+  let side = maxSide;
+  let best = "";
+  for (let round = 0; round < 6; round++) {
+    const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff"; // transparent PNGs get a white background in JPEG
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    for (const q of [0.82, 0.72, 0.62, 0.52]) {
+      best = canvas.toDataURL("image/jpeg", q);
+      if (dataUrlBytes(best) <= PHOTO_TARGET_BYTES) return best;
+    }
+    if (dataUrlBytes(best) <= PHOTO_MAX_BYTES) return best;
+    side = Math.round(side * 0.75);
+  }
+  return best;
+}

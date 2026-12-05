@@ -16,6 +16,23 @@ const INVITE_DAYS = 7;
 
 type JoinRequest = { communityId: string; personId: PersonId; note?: string };
 
+/** A group thank-you card, made automatically when a wish comes true. Only people who tapped "I gave" are on it. */
+export type ThankCard = {
+  wishId: string;
+  eventId: string;
+  eventTitle: string;
+  eventKind: DemoEvent["kind"];
+  wishTitle: string;
+  /** Who receives the card first: the person the celebration is for, or the organiser on their behalf. */
+  recipient: PersonId;
+  /** Centre of the card: the wish person's name and photo (their profile photo, or the celebration photo). */
+  centerName: string;
+  centerPhoto?: string;
+  /** Photos only for givers who agreed; anonymous givers appear as "A well-wisher" with no photo. */
+  givers: { key: string; name: string; initial: string; photo?: string; personId?: PersonId }[];
+  at: number;
+};
+
 export type DreamCameTrue = { id: string; kind: "wish" | "goal"; title: string; eventId: string; eventTitle: string; eventKind: DemoEvent["kind"]; communityName: string; at: number };
 
 export type InviteCheck =
@@ -86,7 +103,12 @@ type DemoState = {
   moveWish: (wishId: string, dir: -1 | 1) => void;
   toggleFulfilled: (wishId: string) => void;
   contributionsFor: (eventId: string) => (Contribution & { shownName: string; isMine: boolean })[];
-  recordContribution: (eventId: string, c: { amount: number; wishId?: string; message?: string; anonymous: boolean }) => Result;
+  /** "I gave · मैंने दिया": record that I gave. No amount. Optional message, photo and consent to show it on the thank-you card. */
+  recordContribution: (eventId: string, c: { wishId?: string; message?: string; anonymous: boolean; photo?: string; showPhoto?: boolean }) => Result;
+  /** The thank-you card for a wish that came true. Only its recipient can open it. */
+  thankCard: (wishId: string) => ThankCard | null;
+  /** My memory wall (यादों की दीवार): every thank-you card I received, newest first. */
+  myThankCards: ThankCard[];
   confirmContribution: (contributionId: string) => Result;
   removeContribution: (contributionId: string) => Result;
   feed: (communityId: string) => Activity[];
@@ -230,12 +252,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { id, personId: meId, text: `🎂 आज ${person(p.id).name}${rel ? ` (${rel})` : ""} का जन्मदिन है! उन्हें बधाई दें।`, when: "Today", read: readBirthdays.includes(id) };
       });
     const myNotices = [...birthdayNotices, ...notices.filter((n) => n.personId === meId)];
-    // "Recorded" always comes from the contribution records (self-reported + confirmed).
-    const recordedFor = (eid: string) => contribs.filter((c) => c.eventId === eid).reduce((t, c) => t + c.amount, 0);
+    // Progress = wishes that came true. DILO records who gave, never how much.
+    const progressFor = (eid: string) => {
+      const ws = wishes.filter((w) => w.eventId === eid);
+      const givers = new Set(contribs.filter((c) => c.eventId === eid).map((c) => (c.personId === "sample" ? `s:${c.sampleName}` : c.personId))).size;
+      return { wishesTotal: ws.length, wishesDone: ws.filter((w) => w.fulfilled).length, givers };
+    };
     // A surprise stays hidden from the person it is for until the organiser reveals it.
     const hiddenFromMe = (e: DemoEvent) => !!e.surprise && !e.revealedAt && !!meId && e.forPerson === meId;
     const hiddenEventIds = new Set(events.filter(hiddenFromMe).map((e) => e.id));
-    const liveEvents = events.filter((e) => !e.removed && !hiddenFromMe(e)).map((e) => ({ ...e, recorded: recordedFor(e.id) }));
+    const liveEvents = events.filter((e) => !e.removed && !hiddenFromMe(e)).map((e) => ({ ...e, ...progressFor(e.id) }));
     const findEvent = (eid: string) => liveEvents.find((e) => e.id === eid);
     const isOrganiser = (eid: string) => {
       const e = findEvent(eid);
@@ -249,7 +275,28 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         .map((m) => m.personId);
     const log = (communityId: string, text: string, eventId?: string) =>
       setActivity((a) => [{ id: `a-${Date.now()}-${a.length}`, communityId, text, when: "Just now", eventId }, ...a]);
-    const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
+    const recipientOf = (e: DemoEvent): PersonId | undefined => e.forPerson ?? e.createdBy;
+    const allDone = (eid: string, ws: Wish[]) => { const list = ws.filter((w) => w.eventId === eid); return list.length > 0 && list.every((w) => w.fulfilled); };
+    const cardFor = (w: Wish): ThankCard | null => {
+      const e = findEvent(w.eventId);
+      const to = e && recipientOf(e);
+      if (!e || !w.fulfilled || !to) return null;
+      // Givers for this wish; if nobody chose this wish, the people who gave for the celebration in general.
+      let recs = contribs.filter((c) => c.eventId === e.id && c.wishId === w.id);
+      if (!recs.length) recs = contribs.filter((c) => c.eventId === e.id && !c.wishId);
+      const seen = new Set<string>();
+      const givers = recs.flatMap((c) => {
+        const key = c.personId === "sample" ? `s:${c.sampleName}` : c.personId;
+        if (seen.has(key)) return [];
+        seen.add(key);
+        if (c.anonymous) return [{ key: `${key}:${c.id}`, name: "A well-wisher", initial: "♥" }];
+        const name = c.personId === "sample" ? c.sampleName ?? "Guest" : person(c.personId).short;
+        const photo = c.showPhoto ? c.photo ?? (c.personId !== "sample" ? person(c.personId).photo : undefined) : undefined;
+        return [{ key, name, initial: name.trim()[0]?.toUpperCase() ?? "♥", photo, ...(c.personId !== "sample" ? { personId: c.personId } : {}) }];
+      });
+      const fp = e.forPerson ? person(e.forPerson) : undefined;
+      return { wishId: w.id, eventId: e.id, eventTitle: e.title, eventKind: e.kind, wishTitle: w.title, recipient: to, centerName: fp?.short ?? e.title, centerPhoto: fp?.photo ?? e.photo, givers, at: w.fulfilledAt ?? 0 };
+    };
 
     const ownersOf = (cid: string) => memberships.filter((m) => m.communityId === cid && m.role === "owner");
     const shares = (pid: PersonId) => !!meId && memberships.some((m) => m.personId === pid && memberships.some((x) => x.personId === meId && x.communityId === m.communityId));
@@ -393,6 +440,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!isOrganiser(eid)) return { ok: false, error: "Only the organiser can reveal the surprise." };
         setEvents((list) => list.map((x) => (x.id === eid ? { ...x, revealedAt: Date.now() } : x)));
         if (e.forPerson) notify([e.forPerson], `🎁 Surprise! Your family planned ${e.title} for you. Tap to see it. ❤️`, `/event/?id=${eid}`);
+        const ready = wishes.filter((w) => w.eventId === eid && w.fulfilled);
+        if (e.forPerson && ready.length) notify([e.forPerson], `💌 ${ready.length === 1 ? "A thank-you card is" : `${ready.length} thank-you cards are`} waiting for you on your memory wall.`, "/profile/#memories");
         log(e.communityId, `🎁 The surprise ${e.title} was revealed!`, eid);
         return { ok: true };
       }),
@@ -532,10 +581,22 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       toggleFulfilled: (wid) => once(`toggleFulfilled:${wid}`, () => {
         const w = wishes.find((x) => x.id === wid);
         if (!w || !isOrganiser(w.eventId)) return;
-        setWishes((list) => list.map((x) => (x.id === wid ? { ...x, fulfilled: !x.fulfilled, fulfilledAt: x.fulfilled ? undefined : Date.now() } : x)));
+        const next = wishes.map((x) => (x.id === wid ? { ...x, fulfilled: !x.fulfilled, fulfilledAt: x.fulfilled ? undefined : Date.now() } : x));
+        setWishes(next);
         if (!w.fulfilled) {
           const e = findEvent(w.eventId)!;
           log(e.communityId, `${w.title} is now covered for ${e.title}. 🎉`, e.id);
+          // The thank-you card goes to the wish person first (not to a surprise person before the reveal).
+          const to = recipientOf(e);
+          const hidden = !!e.surprise && !e.revealedAt && to === e.forPerson;
+          if (to && !hidden) notify([to], `💌 "${w.title}" came true! Your thank-you card for everyone who gave is ready.`, `/thanks/?wish=${wid}`);
+          if (to && to !== meId && !hidden) notify([meId!], `The thank-you card for "${w.title}" was sent to ${person(to).short}.`);
+          if (allDone(e.id, next) && !e.celebrated) {
+            setEvents((list) => list.map((x) => (x.id === e.id ? { ...x, celebrated: true, celebratedAt: Date.now() } : x)));
+            const all = memberships.filter((m) => m.communityId === e.communityId && !(e.surprise && !e.revealedAt && m.personId === e.forPerson)).map((m) => m.personId);
+            notify(all, `🎉 Every wish for ${e.title} came true! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।`, `/event/?id=${e.id}`);
+            log(e.communityId, `🎉 Every wish for ${e.title} came true!`, e.id);
+          }
         }
       }),
 
@@ -556,23 +617,18 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           .filter(() => !!e);
       },
 
-      recordContribution: (eid, c) => once(`record:${meId}:${eid}:${c.amount}:${c.message ?? ""}`, () => {
+      recordContribution: (eid, c) => once(`record:${meId}:${eid}:${c.wishId ?? ""}:${c.message ?? ""}`, () => {
         const e = findEvent(eid);
-        if (!e || !meId || roleIn(e.communityId) === null) return { ok: false, error: "Only members can record a contribution." };
-        if (!Number.isInteger(c.amount) || c.amount <= 0) return { ok: false, error: "Please enter the amount in whole rupees." };
-        if (c.amount > 1_00_00_000) return { ok: false, error: "Please enter an amount up to ₹1,00,00,000." };
+        if (!e || !meId || roleIn(e.communityId) === null) return { ok: false, error: "Only members can record that they gave." };
+        if (c.wishId && !wishes.some((w) => w.id === c.wishId && w.eventId === eid)) return { ok: false, error: "Please choose a wish from this celebration." };
         if (findPaymentDetails(c.message)) return { ok: false, error: PAYMENT_BLOCKED };
-        setContribs((list) => [...list, { id: `c-${Date.now()}`, eventId: eid, personId: meId, amount: c.amount, wishId: c.wishId || undefined, message: c.message?.trim() || undefined, anonymous: c.anonymous, status: "self_reported", when: "Just now" }]);
+        if ((c.message?.trim().length ?? 0) > 120) return { ok: false, error: "Please keep the message under 120 characters." };
+        // A photo appears on the card only with consent, and never for an anonymous record.
+        const showPhoto = !!c.showPhoto && !c.anonymous;
+        setContribs((list) => [...list, { id: `c-${Date.now()}`, eventId: eid, personId: meId, wishId: c.wishId || undefined, message: c.message?.trim() || undefined, photo: showPhoto ? c.photo : undefined, showPhoto, anonymous: c.anonymous, status: "self_reported", when: "Just now" }]);
         const who = c.anonymous ? "Someone" : person(meId).short;
-        log(e.communityId, `${who} recorded a contribution to ${e.title}.`, eid);
-        notify(organisersOf(e).filter((p) => p !== meId), `${c.anonymous ? "Someone (anonymous)" : person(meId).name} recorded ${inr(c.amount)} for ${e.title}. Please confirm when you can.`);
-        const total = e.recorded + c.amount;
-        if (total >= e.goal && !e.celebrated) {
-          setEvents((list) => list.map((x) => (x.id === eid ? { ...x, celebrated: true, celebratedAt: Date.now() } : x)));
-          const all = memberships.filter((m) => m.communityId === e.communityId && !(e.surprise && !e.revealedAt && m.personId === e.forPerson)).map((m) => m.personId);
-          notify(all, `🎉 ${e.title} reached its goal! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।`, `/event/?id=${eid}`);
-          log(e.communityId, `🎉 ${e.title} reached its goal!`, eid);
-        }
+        log(e.communityId, `${who} gave for ${e.title}. 💛`, eid);
+        notify(organisersOf(e).filter((p) => p !== meId), `${c.anonymous ? "Someone (anonymous)" : person(meId).name} said "I gave" for ${e.title}. Please confirm when you can.`);
         return { ok: true };
       }),
 
@@ -581,7 +637,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!c || !isOrganiser(c.eventId)) return { ok: false, error: "Only the organiser can confirm." };
         setContribs((list) => list.map((x) => (x.id === id ? { ...x, status: "confirmed" } : x)));
         const e = findEvent(c.eventId)!;
-        if (c.personId !== "sample") notify([c.personId], `${person(meId!).short} confirmed your contribution to ${e.title}. Thank you!`);
+        if (c.personId !== "sample") notify([c.personId], `${person(meId!).short} confirmed that you gave for ${e.title}. Thank you!`);
         return { ok: true };
       }),
 
@@ -592,6 +648,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
 
+      thankCard: (wid) => {
+        const w = wishes.find((x) => x.id === wid);
+        const card = w ? cardFor(w) : null;
+        return card && card.recipient === meId ? card : null;
+      },
+      myThankCards: wishes
+        .map(cardFor)
+        .filter((x): x is ThankCard => !!x && x.recipient === meId)
+        .sort((a, b) => b.at - a.at),
+
       feed: (cid) => activity.filter((a) => a.communityId === cid && !(a.eventId && hiddenEventIds.has(a.eventId))),
 
       dreamsCameTrue: [
@@ -601,7 +667,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           .filter(({ e }) => e && roleIn(e.communityId) !== null)
           .map(({ w, e }) => ({ id: `wish-${w.id}`, kind: "wish" as const, title: w.title, eventId: e!.id, eventTitle: e!.title, eventKind: e!.kind, communityName: community(e!.communityId)?.name ?? "", at: w.fulfilledAt ?? 0 })),
         ...liveEvents
-          .filter((e) => e.recorded >= e.goal && roleIn(e.communityId) !== null)
+          .filter((e) => allDone(e.id, wishes) && roleIn(e.communityId) !== null)
           .map((e) => ({ id: `goal-${e.id}`, kind: "goal" as const, title: e.dream, eventId: e.id, eventTitle: e.title, eventKind: e.kind, communityName: community(e.communityId)?.name ?? "", at: e.celebratedAt ?? 0 })),
       ].sort((a, b) => b.at - a.at),
 
@@ -635,7 +701,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           profile: { name: person(meId).name, bio: person(meId).bio ?? "", hasPhoto: !!person(meId).photo, birthday: person(meId).birthday ? `${person(meId).birthday!.d}/${person(meId).birthday!.m}` : "", shareBirthday: !!person(meId).shareBirthday },
           settings: { anonymousByDefault: !!anonDefault[meId] },
           communities: memberships.filter((m) => m.personId === meId).map((m) => ({ community: community(m.communityId)?.name, role: m.role })),
-          contributions: contribs.filter((c) => mine(c.personId)).map((c) => ({ event: findEvent(c.eventId)?.title, amount: c.amount, anonymous: c.anonymous, status: c.status, message: c.message ?? "" })),
+          contributions: contribs.filter((c) => mine(c.personId)).map((c) => ({ event: findEvent(c.eventId)?.title, wish: wishes.find((w) => w.id === c.wishId)?.title ?? "", anonymous: c.anonymous, status: c.status, message: c.message ?? "", photoOnThankYouCard: !!c.showPhoto })),
           notifications: notices.filter((n) => n.personId === meId).map((n) => n.text),
           blocked: blocks.filter((b) => b.by === meId).map((b) => person(b.who).name),
           wishBox: wishBox.filter((w) => w.personId === meId).map((w) => ({ dream: w.title, occasion: w.occasion })),
@@ -650,6 +716,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setMemberships((m) => m.filter((x) => x.personId !== meId));
         setProfiles((p) => { const c = { ...p }; delete c[meId]; return c; });
         setWishBox((list) => list.filter((w) => w.personId !== meId));
+        // My photos leave every thank-you card.
+        setContribs((list) => list.map((c) => (c.personId === meId ? { ...c, photo: undefined, showPhoto: false } : c)));
         setLabels((all) => { const c = { ...all }; delete c[meId]; return c; });
         setCircles((all) => { const c = { ...all }; delete c[meId]; return c; });
         try { for (const k of [`dilo-style-${meId}`, `dilo-looks-${meId}`, `dilo-reminders-${meId}`]) localStorage.removeItem(k); } catch { /* ignore */ }

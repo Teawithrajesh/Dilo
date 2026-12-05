@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
+import { MemoryWall } from "@/components/app/MemoryWall";
 import { Avatar } from "@/components/app/Avatar";
 import { ImagePick } from "@/components/app/ImagePick";
 import { SectionTitle } from "@/components/app/ui";
@@ -115,6 +116,8 @@ export default function Profile() {
           <MyWishBox />
         </>
       )}
+
+      {!d.isPlatformAdmin && <MemoryWall />}
 
       <SectionTitle>Settings</SectionTitle>
       <nav aria-label="Settings" className="divide-y divide-white/10 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">

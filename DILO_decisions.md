@@ -56,12 +56,12 @@ The family calendar and reminders are already in the plan and need nothing new.
 | 1 | Wish link that opens without the app | Communities are private; no public wish link | A public read-only wish page behind an unguessable link (random token), showing only what the family chose to share | Phase 2 (needs real data) |
 | 1 | No festival greeting cards | None in the app ✓ | Keep it that way | — |
 | 2 | Share on WhatsApp button | Exists for community invites, the survey and dream cards (wa.me / `navigator.share`) | Add it to every wish, with the card image | **Can build now (demo)** |
-| 3 | "I gave" record | "Record contribution" with an amount (Self-reported / Confirmed labels) | Rename to **"I gave · मैंने दिया"**, add an optional message or photo; decide whether the amount stays (see question 1) | **Can build now (demo)** |
+| 3 | "I gave" record | **Done in the demo (5 Dec 2026)**: "💛 I gave · मैंने दिया", no amount (founder chose Option A), optional wish, message and selfie with a consent tick | Real records in Phase 2 | ✅ demo |
 | 3 | UPI and payment-link block | Done (`lib/paymentGuard.ts`) ✓ | Also apply it to "I gave" messages | Now |
-| 4–5 | Thank-you card with privacy flow | Not built | Card made on the phone as an image (canvas): wish photo in the centre, givers around it, initials when there is no photo; "Thank everyone" share; personal thank-you per giver | **Can build now (demo)** |
+| 4–5 | Thank-you card with privacy flow | **Done in the demo**: `/thanks/?wish=…`, a canvas image made on the phone, only for the wish person (or the organiser on their behalf), "सबको धन्यवाद भेजो" share, save, and a personal WhatsApp thank-you per giver | Real sharing link in Phase 2 | ✅ demo |
 | 6 | Guests without a profile | No guest records | Guest "I gave" with a name, optional photo and **consent tick**, and a profile invite | Phase 2 |
-| 7 | Memory wall | Not built | A "यादों की दीवार" section on the profile listing the thank-you cards | **Can build now (demo)** |
-| 8 | Photos ≤ 500 KB | `ImagePick` **rejects** files over 5 MB and doesn't compress | Shrink every photo on the phone (max side about 1280 px, JPEG/WebP) until ≤ 500 KB, aiming for about 200 KB; accept big camera photos | **Can build now** |
+| 7 | Memory wall | **Done in the demo**: "यादों की दीवार" on the profile | Stored for years in Phase 2 | ✅ demo |
+| 8 | Photos ≤ 500 KB | **Done**: every photo picked in the app is shrunk on the phone to about 200 KB (max 500 KB), from camera photos of up to 25 MB (`lib/image.ts`) | Same code for uploads in Phase 2 | ✅ |
 | 9 | Prepaid / capped costs | `docs/COSTS.md` updated with these rules | Founder: spend cap ON before any Supabase upgrade | Founder task |
 | 10 | Phone OTP for everyone | The plan said email code | **Changes the Phase 2 sign-in.** SMS costs money (about ₹0.15–0.25 per OTP plus DLT registration) and needs an SMS provider, so it needs a cost estimate and approval. Alternative: WhatsApp OTP through the future BSP wallet | Phase 2, approval needed |
 | 10 | Daily limits, report on every wish | Report exists on contributions, events and members; no limits | Report button on each wish (demo now); daily limits enforced in the database | Report: now · limits: Phase 2 |
@@ -70,7 +70,7 @@ The family calendar and reminders are already in the plan and need nothing new.
 
 ## Open questions for the founder
 
-1. **Does "I gave" keep an amount?**
+1. ~~**Does "I gave" keep an amount?**~~ **Decided 5 Dec 2026: Option A, no amount.** Event progress is now "X of Y wishes came true · N people gave".
    - Option A: no amount at all. This is the most private and closest to "DILO only keeps the record".
    - Option B: amount optional and visible only to the wish person.
 2. **Backup place "laptop":** the founder mostly works from a phone. If there is no laptop, the second copy can go to a pen drive or a second cloud account.

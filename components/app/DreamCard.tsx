@@ -7,7 +7,7 @@ import { Confetti } from "./Confetti";
 
 type Ev = { id: string; kind: Celebration["slug"]; title: string; dream: string };
 
-/** DILO's congratulations when a celebration reaches its goal. The line fits the kind of dream. */
+/** DILO's congratulations when every wish of a celebration came true. The line fits the kind of dream. */
 export function DreamCard({ e, c }: { e: Ev; c: Celebration }) {
   const [turn, setTurn] = useState(0);
   const [shared, setShared] = useState<string | null>(null);

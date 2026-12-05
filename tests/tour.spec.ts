@@ -111,7 +111,7 @@ test("first visit to a celebration shows the celebration tour", async ({ page })
     titles.push((await title(page).textContent()) ?? "");
     await next(page).click();
   }
-  expect(titles).toEqual(["How close is the dream?", "The dream wish", "Wishlist", "Record your contribution"]);
+  expect(titles).toEqual(["How close is the dream?", "The dream wish", "Wishlist", "I gave · मैंने दिया"]);
   await expect(page.getByTestId("tour")).toHaveCount(0);
   // and it doesn't repeat on another celebration
   await page.goto("/event/?id=dadi-birthday");

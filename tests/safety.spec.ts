@@ -46,8 +46,8 @@ test("privacy: anonymous by default pre-ticks the contribution form", async ({ p
   await page.getByRole("switch").check();
   await tab(page, "Home").click();
   await page.getByTestId("event-card").filter({ hasText: "Anjali's Wedding" }).click();
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await expect(page.getByTestId("contribution-form").getByRole("checkbox")).toBeChecked();
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await expect(page.getByTestId("contribution-form").getByRole("checkbox", { name: /Anonymous/ })).toBeChecked();
 });
 
 test("download my data gives a JSON file with my profile", async ({ page }) => {
@@ -94,7 +94,7 @@ test("report a record → moderator removes it → reporter is told", async ({ p
   await switchTo(page, "Amit");
   await tab(page, "Profile").click();
   await page.getByRole("link", { name: "Moderation" }).click();
-  const r = page.getByTestId("report").filter({ hasText: "₹11,000" }).first();
+  const r = page.getByTestId("report").filter({ hasText: "Vikram Chacha" }).first();
   await expect(r).toBeVisible();
   await r.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Removed" })).toBeVisible();
@@ -127,7 +127,7 @@ test("platform admin: totals and reports only, can't open private communities, c
   await signInAs(page, "Admin");
   await page.getByTestId("admin-card").click();
   await expect(page.getByTestId("admin-stats")).toContainText("Communities");
-  await expect(page.getByTestId("admin-report").first()).toContainText("Anjali's Wedding (₹11,000)");
+  await expect(page.getByTestId("admin-report").first()).toContainText("Vikram Chacha on Anjali's Wedding");
   // no private content on the admin page
   await expect(page.getByText("I don't think this was given.")).toHaveCount(0);
   await expect(page.getByText("Wedding photography")).toHaveCount(0);

@@ -15,10 +15,11 @@ async function switchTo(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
 }
-async function record(page: Page, amount: string) {
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill(amount);
-  await page.getByRole("button", { name: "Record contribution" }).click();
+/** The organiser ticks off every wish that is still open. */
+async function coverAll(page: Page) {
+  await expect(page.getByTestId("wish").first()).toBeVisible();
+  const open = page.getByRole("button", { name: "Mark covered" });
+  for (let n = await open.count(); n > 0; n--) { await open.first().click(); await expect(open).toHaveCount(n - 1); }
 }
 const today = (page: Page) => page.evaluate(() => ({ d: new Date().getDate(), m: new Date().getMonth() + 1 }));
 async function setBirthday(page: Page, d: number, m: number, share: boolean) {
@@ -32,11 +33,11 @@ async function setBirthday(page: Page, d: number, m: number, share: boolean) {
   await expect(page.getByRole("status").filter({ hasText: "Profile saved" })).toBeVisible();
 }
 
-test("goal reached: DILO's congratulations card fits the dream, and everyone is told", async ({ page }) => {
-  await signInAs(page, "Neha Verma");
+test("every wish came true: DILO's congratulations card fits the dream, and everyone is told", async ({ page }) => {
+  await signInAs(page, "Amit Sharma"); // organiser of Dadi's 75th
   await page.getByTestId("event-card").filter({ hasText: "Dadi's 75th Birthday" }).first().click();
   await expect(page.getByTestId("celebration-banner")).toHaveCount(0);
-  await record(page, "9000");
+  await coverAll(page);
   const card = page.getByTestId("celebration-banner");
   await expect(card).toHaveAttribute("data-kind", "birthday");
   await expect(card).toContainText("Congratulations from DILO");
@@ -53,9 +54,9 @@ test("goal reached: DILO's congratulations card fits the dream, and everyone is 
 
   // every member gets a notice that opens the celebration
   await page.getByRole("link", { name: "Sharma Family" }).click();
-  await switchTo(page, "Amit Sharma");
+  await switchTo(page, "Neha Verma");
   await tab(page, "Notifications").click();
-  const notice = page.getByTestId("notice").filter({ hasText: "Dadi's 75th Birthday reached its goal! DILO की ओर से बधाई" });
+  const notice = page.getByTestId("notice").filter({ hasText: "Every wish for Dadi's 75th Birthday came true! DILO की ओर से बधाई" });
   await expect(notice).toBeVisible();
   await notice.getByRole("link").click();
   await expect(page).toHaveURL(/\/event\/\?id=dadi-birthday$/);
@@ -63,9 +64,9 @@ test("goal reached: DILO's congratulations card fits the dream, and everyone is 
 });
 
 test("a wedding gets wedding lines", async ({ page }) => {
-  await signInAs(page, "Neha Verma");
+  await signInAs(page, "Priya Sharma"); // organiser of Anjali's Wedding
   await page.getByTestId("event-card").filter({ hasText: "Anjali's Wedding" }).first().click();
-  await record(page, "42000");
+  await coverAll(page);
   const card = page.getByTestId("celebration-banner");
   await expect(card).toHaveAttribute("data-kind", "wedding");
   const line = await card.getByTestId("dream-line").locator("blockquote").textContent();
