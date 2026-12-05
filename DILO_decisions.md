@@ -2,6 +2,7 @@
 
 Decided by the founder in a planning discussion. **These are requirements for everything built from now on.**
 Where an older plan (`docs/phase2-plan.md`, `docs/roadmap.md`) says something different, this file wins.
+New founder decisions are added to this file with their date. `CLAUDE.md` points here.
 The family calendar and reminders are already in the plan and need nothing new.
 
 ## The decisions

@@ -1,6 +1,6 @@
 # DILO — Phase 2 plan: Pilot MVP (draft for approval, 26 Nov 2026)
 
-> **Updated by the founder's decisions of 5 Dec 2026** (`docs/decisions/2026-12-05-product-decisions.md`): sign-in becomes **phone OTP for every user**; photos are compressed to **≤ 500 KB (≈ 200 KB)**; "I gave" records + automatic thank-you card + memory wall; a public wish link that opens without the app; every service prepaid or capped; manual backups. Where this plan differs, the decisions file wins.
+> **Updated by the founder's decisions of 5 Dec 2026** (`DILO_decisions.md`): sign-in becomes **phone OTP for every user**; photos are compressed to **≤ 500 KB (≈ 200 KB)**; "I gave" records + automatic thank-you card + memory wall; a public wish link that opens without the app; every service prepaid or capped; manual backups. Where this plan differs, the decisions file wins.
 
 **Goal:** turn the Phase 1 prototype into a real app for a **private pilot with 5–10 families (≤ 50 people)**: real sign-in, real database, real photos, a public web address, and the welcome email. Still **no payments** — DILO only records gifts given outside it.
 

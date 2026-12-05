@@ -16,4 +16,4 @@ Every paid service needs an estimate and the founder's approval **before** it is
 ## Rule from 5 Dec 2026: every service prepaid or capped
 No postpaid service that can create a surprise bill. Supabase stays Free (spend cap ON if ever on Pro);
 Cloudflare stays Free (budget alerts if paid); WhatsApp later through a prepaid wallet only.
-See `docs/decisions/2026-12-05-product-decisions.md`.
+See `DILO_decisions.md`.
