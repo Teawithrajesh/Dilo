@@ -40,7 +40,7 @@ The family calendar and reminders are already in the plan and need nothing new.
    - Cloudflare stays on Free (budget alerts if paid).
    - WhatsApp (later) uses a prepaid wallet with a low-balance alert and a daily limit.
 10. **Abuse and scam protection.**
-    - **Phone OTP verification for every user.**
+    - ~~**Phone OTP verification for every user.**~~ **Changed 5 Dec 2026 (founder): sign-in with an email code for now** (free). Phone OTP comes later, when users grow and the cost is approved (SMS needs DLT and is paid).
     - Per-user daily limits on wishes created and messages sent.
     - A report button on every wish.
 11. **Backups.** Supabase Free has no automatic backup, so back up manually:
@@ -63,7 +63,7 @@ The family calendar and reminders are already in the plan and need nothing new.
 | 7 | Memory wall | **Done in the demo**: "यादों की दीवार" on the profile | Stored for years in Phase 2 | ✅ demo |
 | 8 | Photos ≤ 500 KB | **Done**: every photo picked in the app is shrunk on the phone to about 200 KB (max 500 KB), from camera photos of up to 25 MB (`lib/image.ts`) | Same code for uploads in Phase 2 | ✅ |
 | 9 | Prepaid / capped costs | `docs/COSTS.md` updated with these rules | Founder: spend cap ON before any Supabase upgrade | Founder task |
-| 10 | Phone OTP for everyone | The plan said email code | **Changes the Phase 2 sign-in.** SMS costs money (about ₹0.15–0.25 per OTP plus DLT registration) and needs an SMS provider, so it needs a cost estimate and approval. Alternative: WhatsApp OTP through the future BSP wallet | Phase 2, approval needed |
+| 10 | Sign-in | **Decided 5 Dec 2026: email code now**, phone OTP later | Real accounts with an email code (Supabase Auth, free). Each person sees only their own communities. Phone OTP (SMS with DLT, or WhatsApp OTP through the BSP wallet) only after a cost estimate and approval | Now (email) · later (phone) |
 | 10 | Daily limits, report on every wish | Report exists on contributions, events and members; no limits | Report button on each wish (demo now); daily limits enforced in the database | Report: now · limits: Phase 2 |
 | 11 | Backups | Nothing set up | A written backup and restore checklist the founder can follow (needs the database password, which never goes in chat or Git) | Founder task, before the pilot |
 | 12 | Two-step login everywhere | Domain: ON (per COSTS.md) | Founder turns it on for Supabase, Cloudflare, email and the backup Google account | Founder task |
@@ -74,4 +74,5 @@ The family calendar and reminders are already in the plan and need nothing new.
    - Option A: no amount at all. This is the most private and closest to "DILO only keeps the record".
    - Option B: amount optional and visible only to the wish person.
 2. **Backup place "laptop":** the founder mostly works from a phone. If there is no laptop, the second copy can go to a pen drive or a second cloud account.
-3. **Phone OTP provider:** SMS (MSG91 or similar, needs DLT) or WhatsApp OTP later. Get a cost estimate before choosing.
+3. **Phone OTP provider (later):** SMS (MSG91 or similar, needs DLT) or WhatsApp OTP. Get a cost estimate before choosing. For now sign-in is by email code (decided 5 Dec 2026).
+4. **WhatsApp number for the future bot (BSP):** the share button needs no number (it opens the person's own WhatsApp). A bot needs its own number on the WhatsApp Business Platform. Recommended: a new SIM just for DILO, not the founder's personal number. Decide when the bot is planned.
