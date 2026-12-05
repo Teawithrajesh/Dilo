@@ -22,11 +22,11 @@ const steps: { emoji: string; hi: string; en: string; text: string }[] = [
 ];
 
 // Sample event for the hero card (invented).
-const sample = { tag: "💍 शादी · Wedding", title: "Anjali की शादी", date: "14 Feb", goal: 150000, raised: 108000, people: 23, accent: "from-pink to-orange" };
+const sample = { tag: "💍 शादी · Wedding", title: "Anjali की शादी", date: "14 Feb", wishesTotal: 2, wishesDone: 1, people: 23, accent: "from-pink to-orange" };
 
 const compare = [
   { old: "Messages get lost in a busy group chat", dilo: "One page per event with the wishlist and progress" },
-  { old: "Someone keeps a spreadsheet by hand", dilo: "Every contribution is listed automatically" },
+  { old: "Someone keeps a spreadsheet by hand", dilo: "Everyone taps “I gave” and lands on the thank-you card" },
   { old: "No one knows what is still needed", dilo: "Each wish shows what's covered and what's left" },
   { old: "Hard to stay anonymous", dilo: "Give anonymously; only the organiser sees your name" },
 ];
@@ -40,7 +40,7 @@ const trust: { icon: IconName; title: string; text: string }[] = [
 
 const faqs = [
   { q: "Is DILO free?", a: "Yes. This preview is free, and there are no ads." },
-  { q: "Does DILO collect or hold money?", a: "No. You give money the way you already do (cash, UPI, bank). You then record it in DILO so everyone can see the progress." },
+  { q: "Does DILO collect or hold money?", a: "No. You give the way you already do (cash, UPI, bank). Then tap “I gave” in DILO, so you are on the family’s thank-you card when the wish comes true. DILO never asks how much." },
   { q: "Who can see my community?", a: "Only approved members. Communities are private by default, and new people must be approved by an admin or moderator." },
   { q: "Can I give anonymously?", a: "Yes. Other members see “Anonymous”. Only the event organiser sees your name, so they can say thank you." },
   { q: "Do I need to install an app?", a: "No. DILO works in your phone's browser, and you can add it to your home screen like an app." },
@@ -59,7 +59,7 @@ function SectionHeading({ eyebrow, title, text }: { eyebrow: string; title: stri
 
 function Progress({ value, accent }: { value: number; accent: string }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Recorded towards goal" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Wishes that came true" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div className={`h-full rounded-full bg-gradient-to-r ${accent}`} style={{ width: `${value}%` }} />
     </div>
   );
@@ -67,7 +67,7 @@ function Progress({ value, accent }: { value: number; accent: string }) {
 
 function HeroCard() {
   const e = sample;
-  const pct = Math.round((e.raised / e.goal) * 100);
+  const pct = Math.round((e.wishesDone / e.wishesTotal) * 100);
   return (
     <div className="relative w-[15.5rem] rotate-[-3deg] rounded-[2rem] border border-white/10 bg-white/[0.06] p-5 text-left shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between">

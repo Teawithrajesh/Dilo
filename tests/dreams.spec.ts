@@ -34,14 +34,12 @@ test("a wish marked covered flashes to the front", async ({ page }) => {
   await expect(title(page).first()).toHaveText("Wedding photography");
 });
 
-test("a reached goal shows as 'Goal reached'", async ({ page }) => {
-  await signInAs(page, "Neha Verma");
+test("a celebration whose every wish came true shows as 'Every wish came true'", async ({ page }) => {
+  await signInAs(page, "Amit Sharma");
   await page.getByTestId("event-card").filter({ hasText: "Dadi's 75th Birthday" }).click();
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("9000");
-  await page.getByRole("button", { name: "Record contribution" }).click();
+  await page.getByTestId("wish").filter({ hasText: "Family lunch" }).getByRole("button", { name: "Mark covered" }).click();
   await page.getByRole("link", { name: "Sharma Family", exact: true }).click();
   await tab(page, "Home").click();
-  await expect(page.getByTestId("dream-card").first()).toContainText("Goal reached");
-  await expect(page.getByTestId("dream-card").first()).toContainText("Dadi's 75th Birthday");
+  const all = page.getByTestId("dream-card").filter({ hasText: "Every wish came true" });
+  await expect(all.first()).toContainText("Dadi's 75th Birthday");
 });

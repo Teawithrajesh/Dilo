@@ -91,9 +91,8 @@ test("double-tap safety: wish, contribution, invite, community, approve, feedbac
   await expect(page.getByTestId("wish")).toHaveCount(4);
 
   await expect(page.getByTestId("contribution")).toHaveCount(4);
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("500");
-  await doubleTap(page.getByRole("button", { name: "Record contribution" }));
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await doubleTap(page.getByRole("button", { name: "Save · सहेजें" }));
   await expect(page.getByTestId("contribution")).toHaveCount(5);
 
   await page.getByRole("link", { name: "Sharma Family", exact: true }).click();

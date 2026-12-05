@@ -58,34 +58,33 @@ test("members see the wishlist but can't change it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 });
 
-test("record a contribution: amount required, shows Self-reported, progress goes up", async ({ page }) => {
-  await signInAs(page, "Neha");
-  await openEvent(page, "Anjali's Wedding");
-  await expect(page.getByText("₹1,08,000").first()).toBeVisible();
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByRole("button", { name: "Record contribution" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "whole rupees" })).toBeVisible();
-  await page.getByLabel("Amount you gave (₹)").fill("5000");
-  await page.getByLabel("Message (optional)").fill("Lots of love");
-  await page.getByRole("button", { name: "Record contribution" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Recorded" })).toBeVisible();
+test("I gave: no amount asked, shows Self-reported, the givers count goes up", async ({ page }) => {
+  await signInAs(page, "Amit");
+  await openEvent(page, "Dadi's 75th Birthday");
+  await expect(page.getByTestId("givers-count")).toHaveText("💛 2 people gave");
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await expect(page.getByTestId("contribution-form").getByRole("textbox", { name: /amount|₹/i })).toHaveCount(0);
+  await expect(page.getByTestId("contribution-form")).not.toContainText("₹");
+  await page.getByLabel("A short message (optional)").fill("Lots of love");
+  await page.getByRole("button", { name: "Save · सहेजें" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "thank-you card" })).toBeVisible();
   const mine = page.getByTestId("contribution").filter({ hasText: "Lots of love" });
   await expect(mine.getByTestId("trust-label")).toHaveText("Self-reported");
-  await expect(page.getByText("₹1,13,000").first()).toBeVisible();
-  // the contributor can remove their own record before it's confirmed
+  await expect(mine).toContainText("gave 💛");
+  await expect(page.getByTestId("givers-count")).toHaveText("💛 3 people gave");
+  // the giver can remove their own record before it's confirmed
   await mine.getByRole("button", { name: "Remove my record" }).click();
   await expect(page.getByTestId("contribution").filter({ hasText: "Lots of love" })).toHaveCount(0);
-  await expect(page.getByText("₹1,08,000").first()).toBeVisible();
+  await expect(page.getByTestId("givers-count")).toHaveText("💛 2 people gave");
 });
 
 test("anonymous: only the contributor and the organiser see the name; organiser confirms", async ({ page }) => {
   await signInAs(page, "Neha");
   await openEvent(page, "Anjali's Wedding");
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("2100");
-  await page.getByLabel("Message (optional)").fill("From me, quietly");
+  await page.getByRole("button", { name: /I gave/ }).click();
+  await page.getByLabel("A short message (optional)").fill("From me, quietly");
   await page.getByText("Show as Anonymous to others").click();
-  await page.getByRole("button", { name: "Record contribution" }).click();
+  await page.getByRole("button", { name: "Save · सहेजें" }).click();
   const quiet = () => page.getByTestId("contribution").filter({ hasText: "From me, quietly" });
   await expect(quiet().getByTestId("contributor")).toContainText("Neha Verma (anonymous to others)");
 
@@ -103,7 +102,7 @@ test("anonymous: only the contributor and the organiser see the name; organiser 
 
   await switchFromEvent(page, "Sharma Family", "Neha");
   await tab(page, "Notifications").click();
-  await expect(page.getByTestId("notice").filter({ hasText: "Priya confirmed your contribution to Anjali's Wedding" }).first()).toBeVisible();
+  await expect(page.getByTestId("notice").filter({ hasText: "Priya confirmed that you gave for Anjali's Wedding" }).first()).toBeVisible();
 });
 
 test("seeded anonymous record: hidden from members, visible to the organiser", async ({ page }) => {
@@ -116,20 +115,20 @@ test("seeded anonymous record: hidden from members, visible to the organiser", a
   await expect(page.getByTestId("contributor").filter({ hasText: "Sunita Mausi" })).toBeVisible();
 });
 
-test("reaching the goal shows the celebration and tells every member", async ({ page }) => {
-  await signInAs(page, "Neha");
-  await openEvent(page, "Dadi's 75th Birthday"); // ₹31,000 of ₹40,000
+test("when every wish comes true, the celebration shows and every member is told", async ({ page }) => {
+  await signInAs(page, "Amit"); // organiser of Dadi's 75th
+  await openEvent(page, "Dadi's 75th Birthday"); // 1 of 2 wishes
+  await expect(page.getByTestId("wishes-done")).toHaveText("1 of 2");
   await expect(page.getByTestId("celebration-banner")).toHaveCount(0);
-  await page.getByRole("button", { name: "Record a contribution" }).click();
-  await page.getByLabel("Amount you gave (₹)").fill("9000");
-  await page.getByRole("button", { name: "Record contribution" }).click();
+  await page.getByTestId("wish").filter({ hasText: "Family lunch" }).getByRole("button", { name: "Mark covered" }).click();
+  await expect(page.getByTestId("wishes-done")).toHaveText("2 of 2");
   await expect(page.getByTestId("celebration-banner")).toContainText("The dream came true!");
-  await switchFromEvent(page, "Sharma Family", "Amit");
+  await switchFromEvent(page, "Sharma Family", "Neha");
   await tab(page, "Notifications").click();
-  await expect(page.getByTestId("notice").filter({ hasText: "Dadi's 75th Birthday reached its goal" })).toBeVisible();
+  await expect(page.getByTestId("notice").filter({ hasText: "Every wish for Dadi's 75th Birthday came true" })).toBeVisible();
   await tab(page, "Communities").click();
   await page.getByTestId("community-link").filter({ hasText: "Sharma Family" }).first().click();
-  await expect(page.getByTestId("feed-item").first()).toContainText("Dadi's 75th Birthday reached its goal");
+  await expect(page.getByTestId("feed-item").first()).toContainText("Every wish for Dadi's 75th Birthday came true");
 });
 
 test("community feed lists activity and opens the event", async ({ page }) => {
@@ -152,7 +151,7 @@ test("event page: no side-scroll and 44 px tap targets with forms open", async (
   await signInAs(page, "Priya");
   await openEvent(page, "Anjali's Wedding");
   await page.getByRole("button", { name: "+ Add a wish" }).click();
-  await page.getByRole("button", { name: "Record a contribution" }).click();
+  await page.getByRole("button", { name: /I gave/ }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const small = await page.locator("main a, main button, main label:has(input[type=checkbox])").evaluateAll((els) =>
     els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => e.textContent?.trim()),

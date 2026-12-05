@@ -27,7 +27,7 @@ export function DreamsSpotlight() {
                   </span>
                 </span>
                 <span className="mt-1.5 block text-tiny font-semibold leading-tight text-white/85 line-clamp-2" data-testid="dream-title">{d.title}</span>
-                <span className="sr-only"> · {d.kind === "goal" ? "Goal reached 🎉" : "Wish came true 🎉"} · {d.eventTitle} · {d.communityName}</span>
+                <span className="sr-only"> · {d.kind === "goal" ? "Every wish came true 🎉" : "Wish came true 🎉"} · {d.eventTitle} · {d.communityName}</span>
               </Link>
             </li>
           );

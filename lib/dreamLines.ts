@@ -1,6 +1,6 @@
 import type { CelebrationSlug } from "./celebrations";
 
-// DILO's congratulations when a celebration reaches its goal: a line that fits the kind of dream.
+// DILO's congratulations when every wish of a celebration came true: a line that fits the kind of dream.
 // Honest wording: the family made it happen; DILO never gives or handles money.
 export type Line = { hi: string; en: string };
 

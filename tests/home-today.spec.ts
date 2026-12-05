@@ -32,7 +32,7 @@ test("Today card: no birthday today → the next celebration with its countdown 
   await signInAs(page, "Amit Sharma"); // his own birthday: the birthday card greets him; Today shows what's next
   await expect(page.getByTestId("birthday-card")).toBeVisible();
   await expect(today(page)).not.toContainText("का जन्मदिन है");
-  await expect(today(page)).toContainText("सपना पूरा");
+  await expect(today(page)).toContainText("wishes पूरे");
   await expect(today(page)).toContainText(/दिन बाकी|कल है|आज है/);
   await today(page).getByTestId("today-open").click();
   await expect(page).toHaveURL(/\/event\/\?id=/);

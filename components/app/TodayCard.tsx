@@ -1,5 +1,6 @@
 "use client";
 
+import { giversText, wishProgress } from "@/lib/demo/progress";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isBirthdayToday } from "@/lib/birthday";
@@ -62,7 +63,7 @@ export function TodayCard() {
 
   if (next) {
     const c = getCelebration(next.kind)!;
-    const pct = Math.min(100, Math.round((next.recorded / next.goal) * 100));
+    const pct = wishProgress(next).pct;
     const n = daysUntil(next.date, today);
     const when = n <= 0 ? "आज है!" : n === 1 ? "कल है!" : `${n} दिन बाकी`;
     const R = 26, L = 2 * Math.PI * R;
@@ -71,12 +72,12 @@ export function TodayCard() {
         <h2 id="today-title" className="mt-2 font-display text-[1.45rem] font-extrabold leading-tight">{next.title}</h2>
         <p className="mt-1 text-small text-white/70">{c.title} · <b className="text-white">{when}</b></p>
         <div className="mt-4 flex items-center gap-3">
-          <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0 -rotate-90" role="img" aria-label={`${pct}% of the dream recorded`}>
+          <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0 -rotate-90" role="img" aria-label={`${pct}% of the wishes came true`}>
             <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="7" />
             <circle cx="32" cy="32" r={R} fill="none" stroke="url(#todayRing)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(pct / 100) * L} ${L}`} />
             <defs><linearGradient id="todayRing" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="64"><stop offset="0" stopColor="#ff4f8f" /><stop offset="1" stopColor="#fe8f02" /></linearGradient></defs>
           </svg>
-          <p className="text-small leading-snug text-white/80"><b className="font-display text-heading text-white">{pct}%</b><br />सपना पूरा · of the dream</p>
+          <p className="text-small leading-snug text-white/80"><b className="font-display text-heading text-white">{pct}%</b><br />wishes पूरे · came true</p>
         </div>
         <Link href={`/event/?id=${next.id}`} data-testid="today-open" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 font-display text-small font-bold text-navy shadow-[0_8px_24px_rgba(254,100,60,0.35)]">
           Wishlist देखें · Open →
