@@ -10,3 +10,10 @@ Every paid service needs an estimate and the founder's approval **before** it is
 | — | Lawyer: privacy policy + terms | one-time | Quote needed | Proposed (Phase 2 step 8) |
 | — | Resend (email) | Free tier | ₹0 | Proposed (Phase 2 step 7) |
 | — | Cloudflare Pages (hosting) | Free | ₹0 | Proposed (Phase 2 step 9) |
+| — | Phone OTP for every user (decision 5 Dec 2026) | per SMS + DLT registration (or WhatsApp OTP via a prepaid BSP) | ≈ ₹0.15–0.25 per OTP — **estimate needed before choosing** | Proposed (Phase 2 sign-in) |
+| — | WhatsApp Business API bot (later, only when users grow) | **Prepaid** BSP wallet (AiSensy / Interakt), low-balance alert + daily limit | Per-conversation charges — estimate when needed | Later |
+
+## Rule from 5 Dec 2026: every service prepaid or capped
+No postpaid service that can create a surprise bill. Supabase stays Free (spend cap ON if ever on Pro);
+Cloudflare stays Free (budget alerts if paid); WhatsApp later through a prepaid wallet only.
+See `DILO_decisions.md`.
