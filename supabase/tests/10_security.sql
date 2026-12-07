@@ -188,6 +188,14 @@ select tests.throws(format($$select public.create_event(%L, 'birthday', 'Bday', 
 select tests.throws($$update public.profiles set bio = 'GPay 9876543210' where id = auth.uid()$$, 'payment details in a bio are refused');
 insert into public.wishes (event_id, title, cost, link) values (:'eid', 'Shoes', 100, 'https://www.amazon.in/dp/B0TEST');
 select tests.ok((select count(*) from public.wishes where title = 'Shoes') = 1, 'a shopping link is fine');
+-- Live bug of 7 Dec: the payment check inside table rules must be runnable by signed-in people
+update public.profiles set display_name = 'Priya Verma' where id = auth.uid();
+select tests.ok((select display_name from public.profiles where id = auth.uid()) = 'Priya Verma', 'a signed-in person can save their own name (payment check runs)');
+update public.profiles set bio = 'Loves chai' where id = auth.uid();
+select tests.ok((select bio from public.profiles where id = auth.uid()) = 'Loves chai', 'a signed-in person can save a normal bio');
+reset role;
+select tests.ok(not has_function_privilege('anon', 'public.has_payment_details(text)', 'execute'), 'visitors still cannot run the payment check directly');
+set role authenticated;
 -- A long name at sign-up is shortened, never a failed sign-up
 reset role;
 insert into auth.users (id, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000009', jsonb_build_object('display_name', repeat('x', 80)));

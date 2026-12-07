@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **7 Dec — first real login worked** (founder's own email; code email arrived via Resend). Saving the name then
+  failed ("Something went wrong"): live log showed `permission denied for function has_payment_details` — the payment
+  check inside table rules wasn't allowed for signed-in people, so ALL direct saves (profile, wishes, community/event
+  photos) were refused. Local tests missed it because the test stub gave functions to everyone. Fix: migration
+  `0006_payment_check_grant.sql` (one grant) + the stub now matches live + 3 new DB tests (160 ×2). PR `fix-name-save`.
+  **Needs the founder's "हाँ" to apply live.**
 - **Email login setup (7 Dec, founder + PR `turnstile-site-key`):** Resend account (Free) ✅, domain dilowish.com
   verified (Tokyo; only `send`, `rsend`, `resend._domainkey` records added, old MX untouched) ✅, Supabase custom SMTP
   (`login@dilowish.com` via smtp.resend.com) ✅, templates "Confirm sign up" + "Magic link" with `{{ .Token }}` ✅,
