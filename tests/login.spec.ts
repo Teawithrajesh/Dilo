@@ -4,8 +4,23 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 const SB = "https://ieaczkseiggwyaetjcdd.supabase.co";
 const UID = "11111111-1111-1111-1111-111111111111";
 
-async function fakeAuth(page: Page, opts: { name?: string; otpStatus?: number; verifyStatus?: number } = {}) {
+// Cloudflare Turnstile is FAKED too: the fake widget passes at once (or never, with { robot: true }).
+async function fakeTurnstile(page: Page, robot = false) {
+  await page.route("https://challenges.cloudflare.com/**", (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `window.turnstile = { render(el, o) { el.textContent = "fake check"; ${robot ? "" : 'setTimeout(() => { el.textContent = "passed"; o.callback("test-captcha"); }, 50);'} return "w1"; }, reset() {}, remove() {} };`,
+  }));
+}
+
+// Opens the login page and waits until the fake robot check has passed (like a real person would).
+async function openLogin(page: Page, path = "/login/") {
+  await page.goto(path);
+  await expect(page.getByTestId("turnstile")).toHaveText("passed");
+}
+
+async function fakeAuth(page: Page, opts: { name?: string; otpStatus?: number; verifyStatus?: number; robot?: boolean } = {}) {
   const calls: Request[] = [];
+  await fakeTurnstile(page, opts.robot);
   let name = opts.name ?? "New member";
   await page.route(`${SB}/**`, async (route) => {
     const r = route.request(); calls.push(r);
@@ -26,14 +41,24 @@ async function fakeAuth(page: Page, opts: { name?: string; otpStatus?: number; v
 test.describe("live site", () => {
   test.use({ baseURL: "http://localhost:4174" });
 
+  test("the \"I'm not a robot\" check (Turnstile) must pass before a code is sent", async ({ page }) => {
+    const calls = await fakeAuth(page, { robot: true });
+    await page.goto("/login/");
+    await expect(page.getByTestId("turnstile")).toBeVisible();
+    await page.getByLabel("Email").fill("sunita@example.com");
+    await page.getByRole("button", { name: /Send code/ }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "I'm not a robot" })).toBeVisible();
+    expect(calls.some((c) => c.url().endsWith("/auth/v1/otp"))).toBe(false);
+  });
+
   test("a new person signs in with an email code and chooses a name", async ({ page }) => {
     const calls = await fakeAuth(page);
-    await page.goto("/login/");
+    await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("  Sunita@Example.com ");
     await page.getByRole("button", { name: /Send code/ }).click();
     await expect(page.getByTestId("login-code")).toContainText("sunita@example.com");
     const otp = calls.find((c) => c.url().endsWith("/auth/v1/otp"))!;
-    expect(otp.postDataJSON()).toEqual({ email: "sunita@example.com", create_user: true });
+    expect(otp.postDataJSON()).toEqual({ email: "sunita@example.com", create_user: true, gotrue_meta_security: { captcha_token: "test-captcha" } });
     expect(otp.headers()["apikey"]).toMatch(/^sb_publishable_/);
     await expect(page.getByRole("button", { name: "New code in 60s" })).toBeDisabled();
 
@@ -60,7 +85,7 @@ test.describe("live site", () => {
 
   test("a returning person goes straight to their account", async ({ page }) => {
     await fakeAuth(page, { name: "Ravi" });
-    await page.goto("/login/");
+    await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("ravi@example.com");
     await page.getByRole("button", { name: /Send code/ }).click();
     await page.getByLabel("Code from the email").fill("654321");
@@ -70,7 +95,7 @@ test.describe("live site", () => {
 
   test("after login, an invite link brings the person back to the invite (only paths on this site)", async ({ page }) => {
     await fakeAuth(page, { name: "Ravi" });
-    await page.goto(`/login/?next=${encodeURIComponent("/join/?code=0a1b2c3d4e5f60718293a4b5")}`);
+    await openLogin(page, `/login/?next=${encodeURIComponent("/join/?code=0a1b2c3d4e5f60718293a4b5")}`);
     await page.getByLabel("Email").fill("ravi@example.com");
     await page.getByRole("button", { name: /Send code/ }).click();
     await page.getByLabel("Code from the email").fill("654321");
@@ -83,7 +108,7 @@ test.describe("live site", () => {
 
   test("friendly errors: bad email, wrong code, too many tries", async ({ page }) => {
     await fakeAuth(page, { verifyStatus: 403 });
-    await page.goto("/login/");
+    await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("not-an-email");
     await page.getByRole("button", { name: /Send code/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("valid email");
@@ -100,7 +125,7 @@ test.describe("live site", () => {
 
   test("rate limit is explained", async ({ page }) => {
     await fakeAuth(page, { otpStatus: 429 });
-    await page.goto("/login/");
+    await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("a@example.com");
     await page.getByRole("button", { name: /Send code/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("Too many tries");
