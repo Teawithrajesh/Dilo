@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **Step 3a (7 Dec, PR `step3a-invites`):** joining by invite link on the live app. New migration
+  `0004_invites.sql` (join note, `invite_info` preview = community name only, `revoke_invite`, `pending_requests`
+  with names for approvers, 20 requests/day). **Not applied yet — needs the founder's "हाँ".** The code is shown
+  only on the phone that created it (DB stores a hash). Login follows `?next=` (site paths only). DB tests 140 ×2,
+  Playwright 420 pass. Next: 3b photos in Supabase Storage (needs another migration + "हाँ").
+- **PR #48 (Step 2b) merged 7 Dec 07:48 UTC.**
 - **Step 2b (7 Dec, PR `step2b-real-store`):** when a real account is signed in on the live build, the same store
   (`lib/demo/store.tsx`, "live mode") reads from Supabase (`lib/real/load.ts`) and writes through the database
   functions; demo people are hidden, banner says "EARLY VERSION · Your real account". Works live: create community,
@@ -41,6 +47,7 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Log (newest first)
 
+- **7 Dec 2026 (evening)** — PR #48 merged. Step 3a invite links (PR `step3a-invites`, migration 0004 waiting for "हाँ").
 - **7 Dec 2026 (later)** — Step 2a merged (PR #47). Step 2b: the app's store on Supabase for real accounts (PR `step2b-real-store`).
 
 - **7 Dec 2026** — Security pass on 0002 (payment block on all text, surprise-organiser fix, signup-name fix,

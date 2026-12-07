@@ -128,3 +128,17 @@ export const hasSession = () => authEnabled() && !!load();
 
 /** Calls a database function (RPC) as the signed-in person. */
 export const rpc = <T = unknown,>(name: string, args: Record<string, unknown> = {}) => db<T>(`rpc/${name}`, { method: "POST", body: args });
+
+/** Calls a database function that visitors may use too (e.g. invite_info). Signed in: as that person. */
+export async function publicRpc<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<AuthResult<T>> {
+  const s = await getSession();
+  if (s) return rpc<T>(name, args);
+  try {
+    const res = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: base(), body: JSON.stringify(args) });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: true, value: (text ? JSON.parse(text) : null) as T };
+  } catch {
+    return { ok: false, error: "No internet? Please check your connection and try again." };
+  }
+}

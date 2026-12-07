@@ -7,7 +7,10 @@ import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
 import { TrustNote } from "@/components/app/TrustNote";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { authEnabled, publicRpc } from "@/lib/auth";
+import { isRealToken, pick } from "@/lib/real/load";
+import { coverChoices, type Community, type CommunityType } from "@/lib/demo/data";
 import { PAYMENT_BLOCKED, findPaymentDetails } from "@/lib/paymentGuard";
 
 const reasons = {
@@ -30,9 +33,33 @@ function OwnCommunityNudge() {
   );
 }
 
+type Info = { community_id: string; name: string; type: CommunityType; status: "ok" | "expired" | "revoked" | "used-up"; is_member: boolean; requested: boolean };
+type Check = { ok: true; community: Community; isMember?: boolean; requested?: boolean } | { ok: false; reason: keyof typeof reasons };
+
+/** Live site, real link: ask the database what this link is (only the community name), and whether I already asked. */
+function useRealInvite(code: string, on: boolean, signedIn: boolean) {
+  const [check, setCheck] = useState<Check | null>(null);
+  const refresh = useCallback(async () => {
+    const r = await publicRpc<Info[]>("invite_info", { p_token: code.trim() });
+    const i = r.ok ? r.value?.[0] : undefined;
+    if (!r.ok) return setCheck({ ok: false, reason: "not-found" });
+    if (!i) return setCheck({ ok: false, reason: "not-found" });
+    if (i.status !== "ok" && !i.is_member && !i.requested) return setCheck({ ok: false, reason: i.status });
+    setCheck({ ok: true, community: { id: i.community_id, name: i.name, type: i.type, description: "", gradient: pick(coverChoices, i.community_id) }, isMember: i.is_member, requested: i.requested });
+  }, [code]);
+  useEffect(() => { if (on) refresh(); }, [on, signedIn, refresh]);
+  return { check, refresh };
+}
+
 function Join({ code }: { code: string }) {
   const d = useDemo();
-  const check = d.checkInvite(code);
+  const real = authEnabled() && isRealToken(code);
+  const remote = useRealInvite(code, real, !!d.me);
+  const demoCheck = d.checkInvite(code);
+  const check: Check | null = real ? remote.check : demoCheck;
+  const isMember = (cid: string) => (real && check?.ok ? !!check.isMember : !!d.roleIn(cid));
+  const requested = (cid: string) => (real && check?.ok ? !!check.requested : d.hasRequested(cid));
+  const signInHref = `${real ? "/login/" : "/signin/"}?next=${encodeURIComponent(`/join/?code=${code}`)}`;
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const payWarn = findPaymentDetails(note);
@@ -44,7 +71,9 @@ function Join({ code }: { code: string }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/dilo-logo.png" alt="DILO" width={666} height={705} className="mx-auto h-auto w-24" />
         <p className="mt-4 text-center font-display text-body font-semibold text-white/90">Together, We Make Dreams Come True.</p>
-        {!check.ok ? (
+        {!check ? (
+          <p role="status" className="mt-6 text-center text-small text-white/70">Checking the link…</p>
+        ) : !check.ok ? (
           <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-center" data-testid="invite-invalid">
             <Icon name="lock" className="mx-auto h-8 w-8 text-orange" />
             <p className="mt-3 font-display text-heading font-bold">Link not working</p>
@@ -62,18 +91,18 @@ function Join({ code }: { code: string }) {
               <p className="mt-2 flex items-center justify-center gap-1 text-tiny text-white/60">
                 <Icon name="lock" className="h-4 w-4" /> Private. You&apos;ll see more after an admin approves you.
               </p>
-              {!d.ready ? null : !d.me ? (
+              {!d.ready ? null : !d.me || (real && !d.live) ? (
                 <Link
-                  href={`/signin/?next=${encodeURIComponent(`/join/?code=${code}`)}`}
+                  href={signInHref}
                   className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-orange font-display font-bold text-navy"
                 >
                   Sign in to ask to join
                 </Link>
-              ) : d.roleIn(check.community.id) ? (
+              ) : isMember(check.community.id) ? (
                 <Link href={`/community/?id=${check.community.id}`} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/25 font-display font-semibold">
                   You&apos;re already a member · Open
                 </Link>
-              ) : d.hasRequested(check.community.id) ? (
+              ) : requested(check.community.id) ? (
                 <>
                   <p role="status" className="mt-6 rounded-2xl bg-white/[0.06] px-4 py-3 text-small">Request sent. Waiting for approval.</p>
                   <OwnCommunityNudge />
@@ -95,7 +124,7 @@ function Join({ code }: { code: string }) {
                   {(err || payWarn) && <p role="alert" className="mt-2 text-left text-small text-[#ffd0da]">{err ?? PAYMENT_BLOCKED}</p>}
                   <button
                     type="button"
-                    onClick={async () => { const r = await d.requestToJoin(check.community.id, code, note); if (!r.ok) setErr(r.error); }}
+                    onClick={async () => { const r = await d.requestToJoin(check.community.id, code, note); if (!r.ok) setErr(r.error); else if (real) await remote.refresh(); }}
                     className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-orange font-display font-bold text-navy"
                   >
                     Request to join

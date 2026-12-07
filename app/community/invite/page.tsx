@@ -30,7 +30,7 @@ function Invite({ id }: { id: string }) {
 
   const url = (code: string) => `${window.location.origin}/join/?code=${code}`;
   const message = (code: string) =>
-    `💖 DILO — Together, We Make Dreams Come True.\n\nYou're invited to join "${c.name}", our private space for family celebrations.\n\nJoin here: ${url(code)}\nInvite code: ${code}`;
+    `💖 DILO — Together, We Make Dreams Come True.\n\nYou're invited to join "${c.name}", our private space for family celebrations.\n\nJoin here: ${url(code)}${d.live ? "" : `\nInvite code: ${code}`}`;
 
   async function copy(code: string) {
     try {
@@ -68,11 +68,17 @@ function Invite({ id }: { id: string }) {
           {live.map((l) => (
             <li key={l.code} className="rounded-3xl border border-white/10 bg-white/[0.04] p-5" data-testid="invite-link">
               <p className="text-tiny font-semibold uppercase tracking-[0.2em] text-white/60">Invite code</p>
-              <p className="mt-1 font-display text-title font-extrabold tracking-[0.15em]" data-testid="invite-code">{l.code}</p>
+              {l.hidden ? (
+                <p className="mt-1 text-small text-white/70" data-testid="invite-code-hidden">
+                  For safety, a link is shown only on the phone that created it. To share again, create a new link.
+                </p>
+              ) : (
+                <p className={`mt-1 font-display font-extrabold ${d.live ? "break-all text-heading tracking-[0.05em]" : "text-title tracking-[0.15em]"}`} data-testid="invite-code">{l.code}</p>
+              )}
               <p className="mt-1 text-small text-white/60">
                 Expires in {daysLeft(l)} days · used {l.uses} of {l.maxUses}
               </p>
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              {!l.hidden && <div className="mt-4 grid grid-cols-2 gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(message(l.code))}`}
                   target="_blank"
@@ -84,7 +90,7 @@ function Invite({ id }: { id: string }) {
                 <button type="button" onClick={() => copy(l.code)} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-3 text-small font-semibold">
                   {copied === l.code ? "Copied ✓" : "Copy link"}
                 </button>
-              </div>
+              </div>}
               <button
                 type="button"
                 onClick={() => d.revokeInvite(l.code)}
@@ -103,14 +109,14 @@ function Invite({ id }: { id: string }) {
           <ul className="space-y-2">
             {old.map((l) => (
               <li key={l.code} className="flex items-center justify-between rounded-2xl border border-white/5 bg-white/[0.02] px-4 py-3 text-small text-white/60" data-testid="old-link">
-                <span className="font-semibold tracking-[0.1em]">{l.code}</span>
+                <span className="font-semibold tracking-[0.1em]">{l.hidden ? "Link" : d.live ? `${l.code.slice(0, 6)}…` : l.code}</span>
                 <span>{l.revoked ? "Switched off" : l.expiresAt <= Date.now() ? "Expired" : "Used up"}</span>
               </li>
             ))}
           </ul>
         </>
       )}
-      <p className="mt-6 text-center text-tiny text-white/60">Demo: links work in this browser tab only.</p>
+      {!d.live && <p className="mt-6 text-center text-tiny text-white/60">Demo: links work in this browser tab only.</p>}
     </AppShell>
   );
 }

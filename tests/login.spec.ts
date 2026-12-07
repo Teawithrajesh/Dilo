@@ -68,6 +68,19 @@ test.describe("live site", () => {
     await expect(page.getByTestId("account")).toContainText("Namaste, Ravi");
   });
 
+  test("after login, an invite link brings the person back to the invite (only paths on this site)", async ({ page }) => {
+    await fakeAuth(page, { name: "Ravi" });
+    await page.goto(`/login/?next=${encodeURIComponent("/join/?code=0a1b2c3d4e5f60718293a4b5")}`);
+    await page.getByLabel("Email").fill("ravi@example.com");
+    await page.getByRole("button", { name: /Send code/ }).click();
+    await page.getByLabel("Code from the email").fill("654321");
+    await page.getByRole("button", { name: /Sign in/ }).click();
+    await expect(page).toHaveURL(/\/join\/\?code=0a1b2c3d4e5f60718293a4b5$/);
+    // another website is never followed
+    await page.goto(`/login/?next=${encodeURIComponent("//evil.example.com/")}`);
+    await expect(page).toHaveURL(/\/account\/$/);
+  });
+
   test("friendly errors: bad email, wrong code, too many tries", async ({ page }) => {
     await fakeAuth(page, { verifyStatus: 403 });
     await page.goto("/login/");

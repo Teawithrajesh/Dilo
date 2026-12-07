@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test, type Page, type Request } from "@playwright/test";
 
 // Step 2b: a real account on the live build (site/) uses the database instead of the demo people.
@@ -6,30 +7,58 @@ const SB = "https://ieaczkseiggwyaetjcdd.supabase.co";
 const ME = "11111111-1111-1111-1111-111111111111";
 const CID = "22222222-2222-2222-2222-222222222222";
 const EID = "33333333-3333-3333-3333-333333333333";
+const RAVI = "44444444-4444-4444-4444-444444444444";
+const TOKEN = "0a1b2c3d4e5f60718293a4b5";
+const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
 type Row = Record<string, unknown>;
 
-async function realAccount(page: Page, opts: { failCreate?: string } = {}) {
+async function realAccount(page: Page, opts: { failCreate?: string; signedIn?: boolean; seed?: (db: Record<string, Row[]>) => void } = {}) {
   const db: Record<string, Row[]> = {
     communities: [], memberships: [], events: [], wishes: [], contributions: [], activity: [], blocks: [],
     profiles: [{ id: ME, display_name: "Sunita Sharma", bio: null }],
     profile_private: [{ birthday_day: null, birthday_month: null, share_birthday: false, anonymous_default: false }],
     notifications: [{ id: 1, text: "Welcome to DILO!", href: null, read: false, created_at: new Date().toISOString() }],
   };
+  db.invite_links = []; db.join_requests = [];
+  opts.seed?.(db);
   const calls: Request[] = [];
   const now = () => new Date().toISOString();
-  await page.addInitScript((uid) => {
-    localStorage.setItem("dilo-tours", JSON.stringify({ [uid]: ["home", "event", "community", "profile"] }));
-    localStorage.setItem("dilo-auth", JSON.stringify({ access_token: "test-access", refresh_token: "test-refresh", expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: uid, email: "sunita@example.com" } }));
-  }, ME);
+  await page.addInitScript(([uid, signedIn]) => {
+    localStorage.setItem("dilo-tours", JSON.stringify({ [uid as string]: ["home", "event", "community", "profile"] }));
+    if (signedIn) localStorage.setItem("dilo-auth", JSON.stringify({ access_token: "test-access", refresh_token: "test-refresh", expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: uid, email: "sunita@example.com" } }));
+  }, [ME, opts.signedIn ?? true]);
   await page.route(`${SB}/**`, async (route) => {
     const r = route.request(); calls.push(r);
     const path = new URL(r.url()).pathname;
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     const args = () => (r.postData() ? r.postDataJSON() : {});
     if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
-    if (r.headers()["authorization"] !== "Bearer test-access") return json({ message: "JWT expired" }, 401);
     const rpc = path.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
+    const signedIn = r.headers()["authorization"] === "Bearer test-access";
+    if (rpc === "invite_info") {
+      // Visitors may call this one (no Authorization header, publishable key only).
+      const l = db.invite_links.find((x) => x.token_hash === sha(String(args().p_token)));
+      const c = l && db.communities.find((x) => x.id === l.community_id);
+      if (!l || !c) return json([]);
+      return json([{ community_id: c.id, name: c.name, type: c.type, status: l.revoked ? "revoked" : "ok",
+        is_member: signedIn && db.memberships.some((m) => m.community_id === c.id && m.user_id === ME),
+        requested: signedIn && db.join_requests.some((q) => q.community_id === c.id && q.user_id === ME) }]);
+    }
+    if (!signedIn) return json({ message: "JWT expired" }, 401);
+    if (rpc === "create_invite") {
+      db.invite_links.unshift({ id: "55555555-5555-5555-5555-555555555555", token_hash: sha(TOKEN), community_id: args().p_community, created_by: ME, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), max_uses: 25, uses: 0, revoked: false });
+      return json(TOKEN);
+    }
+    if (rpc === "revoke_invite") { for (const l of db.invite_links) if (l.id === args().p_link) l.revoked = true; return route.fulfill({ status: 204, body: "" }); }
+    if (rpc === "request_to_join") { db.join_requests.push({ id: "66666666-6666-6666-6666-666666666666", community_id: CID, user_id: ME, note: args().p_note }); return json("66666666-6666-6666-6666-666666666666"); }
+    if (rpc === "pending_requests") return json(db.join_requests.filter((q) => q.community_id === args().p_community).map((q) => ({ request_id: q.id, user_id: q.user_id, display_name: q.display_name, note: q.note, created_at: now() })));
+    if (rpc === "decide_request") {
+      const q = db.join_requests.find((x) => x.id === args().p_request)!;
+      db.join_requests = db.join_requests.filter((x) => x !== q);
+      if (args().p_approve) { db.memberships.push({ community_id: q.community_id, user_id: q.user_id, role: "member" }); db.profiles.push({ id: q.user_id, display_name: q.display_name, bio: null }); }
+      return route.fulfill({ status: 204, body: "" });
+    }
     if (rpc === "create_community") {
       if (opts.failCreate) return json({ message: opts.failCreate }, 400);
       const a = args();
@@ -143,5 +172,73 @@ test.describe("live site, real account", () => {
     await expect(page).toHaveURL(/\/signin\/$/);
     await expect(page.getByRole("button", { name: /^Priya Sharma/ })).toBeVisible();
     await expect(page.getByTestId("demo-banner")).toBeVisible();
+  });
+
+  test("invite link: create, share on WhatsApp, switch off", async ({ page }) => {
+    const { calls } = await realAccount(page, { seed: (db) => {
+      db.communities.push({ id: CID, name: "Verma Parivar", type: "Family", description: null, city: null, suspended: false });
+      db.memberships.push({ community_id: CID, user_id: ME, role: "owner" });
+    } });
+    await page.goto(`/community/invite/?id=${CID}`);
+    await page.getByRole("button", { name: "Create new invite link" }).click();
+    await expect(page.getByTestId("invite-code")).toHaveText(TOKEN);
+    expect(rpcCall(calls, "create_invite")!.postDataJSON()).toEqual({ p_community: CID, p_days: 7 });
+    const wa = await page.getByRole("link", { name: "Share on WhatsApp" }).getAttribute("href");
+    expect(decodeURIComponent(wa!)).toContain(`/join/?code=${TOKEN}`);
+    await expect(page.getByText("Demo: links work")).toHaveCount(0);
+
+    // after a refresh in another tab the code is gone from this phone: it is not shown again
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    await expect(page.getByTestId("invite-code-hidden")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Switch off this link" }).click();
+    await expect(page.getByTestId("old-link")).toContainText("Switched off");
+    expect(rpcCall(calls, "revoke_invite")!.postDataJSON()).toEqual({ p_link: "55555555-5555-5555-5555-555555555555" });
+  });
+
+  const invited = (db: Record<string, Row[]>) => {
+    db.communities.push({ id: CID, name: "Verma Parivar", type: "Family", description: null, city: null, suspended: false });
+    db.invite_links.push({ id: "55555555-5555-5555-5555-555555555555", token_hash: sha(TOKEN), community_id: CID, revoked: false });
+  };
+
+  test("a visitor with the link sees only the community name and is sent to the real login", async ({ page }) => {
+    const { calls } = await realAccount(page, { signedIn: false, seed: invited });
+    await page.goto(`/join/?code=${TOKEN}`);
+    await expect(page.getByRole("heading", { name: "Verma Parivar" })).toBeVisible();
+    expect(rpcCall(calls, "invite_info")!.headers()["authorization"]).toBeUndefined();
+    await expect(page.getByRole("link", { name: "Sign in to ask to join" })).toHaveAttribute("href", `/login/?next=${encodeURIComponent(`/join/?code=${TOKEN}`)}`);
+  });
+
+  test("a signed-in person asks to join with a note; the request waits", async ({ page }) => {
+    const { calls } = await realAccount(page, { seed: invited });
+    await page.goto(`/join/?code=${TOKEN}`);
+    await page.getByRole("textbox").fill("Sunita, Priya ki bhabhi");
+    await page.getByRole("button", { name: "Request to join" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Request sent" })).toBeVisible();
+    expect(rpcCall(calls, "request_to_join")!.postDataJSON()).toEqual({ p_token: TOKEN, p_note: "Sunita, Priya ki bhabhi" });
+  });
+
+  test("a wrong or switched-off link says so", async ({ page }) => {
+    await realAccount(page, { seed: (db) => { invited(db); db.invite_links[0].revoked = true; } });
+    await page.goto(`/join/?code=${TOKEN}`);
+    await expect(page.getByTestId("invite-invalid")).toContainText("switched off");
+    await page.goto("/join/?code=ffffffffffffffffffffffff");
+    await expect(page.getByTestId("invite-invalid")).toContainText("isn't valid");
+  });
+
+  test("the owner sees who asked (name + note) and approves", async ({ page }) => {
+    const { calls } = await realAccount(page, { seed: (db) => {
+      db.communities.push({ id: CID, name: "Verma Parivar", type: "Family", description: null, city: null, suspended: false });
+      db.memberships.push({ community_id: CID, user_id: ME, role: "owner" });
+      db.join_requests.push({ id: "77777777-7777-7777-7777-777777777777", community_id: CID, user_id: RAVI, display_name: "Ravi Kumar", note: "Sunita's cousin" });
+    } });
+    await page.goto(`/community/members/?id=${CID}`);
+    await expect(page.getByTestId("join-note")).toContainText("Sunita's cousin");
+    await expect(page.getByText("Ravi Kumar").first()).toBeVisible();
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Ravi is now a member" })).toBeVisible();
+    expect(rpcCall(calls, "decide_request")!.postDataJSON()).toEqual({ p_request: "77777777-7777-7777-7777-777777777777", p_approve: true });
   });
 });

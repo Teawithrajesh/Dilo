@@ -50,7 +50,12 @@ export type DemoEvent = {
 /** A personal invite already sent to someone (shown on their Home). */
 export type Invite = { communityId: string; personId: PersonId; from: PersonId };
 /** A shareable invite link. Real app: random 128-bit token, stored hashed. */
-export type InviteLink = { code: string; communityId: string; createdBy: PersonId; expiresAt: number; revoked: boolean; maxUses: number; uses: number };
+export type InviteLink = {
+  code: string; communityId: string; createdBy: PersonId; expiresAt: number; revoked: boolean; maxUses: number; uses: number;
+  /** Live site: the link's database id. The code itself is shown only on the phone that created it (only its hash is stored). */
+  id?: string;
+  hidden?: boolean;
+};
 export type Notice = { id: string; personId: PersonId; text: string; when: string; read: boolean; href?: string };
 
 export const people: Person[] = [
