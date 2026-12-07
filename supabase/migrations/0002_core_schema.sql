@@ -689,6 +689,12 @@ end $$;
 
 -- Only signed-in people may call actions; visitors may call none of them.
 revoke execute on all functions in schema public from public, anon;
+-- On the live project this file runs AFTER 0003 (survey). Keep the survey's public gift counter working for visitors.
+do $$ begin
+  if to_regprocedure('public.survey_gifts_left()') is not null then
+    grant execute on function public.survey_gifts_left() to anon, authenticated;
+  end if;
+end $$;
 grant execute on function public.create_community, public.create_invite, public.request_to_join, public.decide_request,
   public.set_role, public.remove_member, public.leave_community, public.create_event, public.reveal_surprise, public.record_contribution,
   public.set_wish_fulfilled, public.thank_card, public.my_thank_cards,
