@@ -275,6 +275,43 @@ select tests.throws($$insert into public.survey_responses (hard_times) values ('
 select tests.throws($$insert into public.survey_responses (city) values ('Jaipur; drop')$$, 'survey: a city must be a plain id');
 reset role;
 
+-- ── 11. Invite links on the live app (0004) ──
+set role authenticated;
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.create_invite(:'cid') as tok2 \gset
+select id as lid from public.invite_links where token_hash = encode(extensions.digest(:'tok2', 'sha256'), 'hex') \gset
+reset role;
+set role anon;
+select tests.ok((select name from public.invite_info(:'tok2')) = 'Sharma Family', 'invite: a visitor with the link sees only the community name');
+select tests.ok((select status from public.invite_info(:'tok2')) = 'ok', 'invite: the link works');
+select tests.ok((select count(*) from public.invite_info('0123456789abcdef01234567')) = 0, 'invite: an unknown link shows nothing');
+select tests.ok((select count(*) from public.invite_info('x'' or 1=1 --')) = 0, 'invite: a malformed link shows nothing');
+select tests.throws(format($$select public.request_to_join(%L)$$, :'tok2'), 'invite: visitors cannot ask to join without signing in');
+select tests.throws(format($$select * from public.pending_requests(%L)$$, :'cid'), 'invite: visitors cannot list requests');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :ravi, false);
+select tests.ok((select not is_member and not requested from public.invite_info(:'tok2')), 'invite: Ravi is not a member and has not asked yet');
+select tests.throws(format($$select public.request_to_join(%L, 'my UPI is ravi@okaxis')$$, :'tok2'), 'invite: payment details in the note are refused');
+select tests.throws(format($$select public.request_to_join(%L, %L)$$, :'tok2', repeat('a', 121)), 'invite: the note is at most 120 characters');
+select public.request_to_join(:'tok2', '  Priya''s cousin  ');
+select tests.ok((select requested from public.invite_info(:'tok2')), 'invite: Ravi sees that his request is waiting');
+select tests.ok((select count(*) from public.pending_requests(:'cid')) = 0, 'invite: the person asking cannot list requests');
+select tests.throws(format($$select public.revoke_invite(%L)$$, :'lid'), 'invite: an outsider cannot switch a link off');
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from public.pending_requests(:'cid')) = 0, 'invite: a plain member does not see requests');
+select set_config('request.jwt.claim.sub', :amit, false);
+select tests.ok((select display_name || ' / ' || note from public.pending_requests(:'cid') where user_id = :ravi) = 'Ravi / Priya''s cousin', 'invite: a moderator sees the name and the trimmed note');
+select tests.ok((select count(*) from public.notifications where user_id = :amit and text like 'Ravi asked to join Sharma Family%') = 1, 'invite: approvers are told who asked');
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.revoke_invite(:'lid');
+select tests.ok((select status from public.invite_info(:'tok2')) = 'revoked', 'invite: the owner switched the link off');
+select public.decide_request(request_id, false) from public.pending_requests(:'cid') where user_id = :ravi;
+select set_config('request.jwt.claim.sub', :ravi, false);
+select tests.throws(format($$select public.request_to_join(%L)$$, :'tok2'), 'invite: a switched-off link takes no new requests');
+select tests.ok((select count(*) from public.communities) = 0, 'invite: declined Ravi still sees no community');
+reset role;
+
 -- ── 9. RLS is on for every table ──
 reset role;
 select tests.ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -11,12 +11,12 @@ import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
 import { validCity } from "@/lib/cities";
 import { authEnabled, getSession, rpc, db, signOut as authSignOut, type AuthResult } from "@/lib/auth";
-import { loadAll, type Snapshot } from "@/lib/real/load";
+import { loadAll, rememberToken, type Snapshot } from "@/lib/real/load";
 
 const SESSION_KEY = "dilo-demo-person";
 const INVITE_DAYS = 7;
 
-type JoinRequest = { communityId: string; personId: PersonId; note?: string };
+type JoinRequest = { communityId: string; personId: PersonId; note?: string; requestId?: string };
 
 /** A group thank-you card, made automatically when a wish comes true. Only people who tapped "I gave" are on it. */
 export type ThankCard = {
@@ -94,7 +94,7 @@ type DemoState = {
   addToWishBox: (w: { title: string; occasion: WishBoxOccasion }) => Result;
   removeFromWishBox: (id: string) => void;
   setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => void;
-  createInvite: (communityId: string) => InviteLink | null;
+  createInvite: (communityId: string) => Res<InviteLink | null>;
   revokeInvite: (code: string) => void;
   requestToJoin: (communityId: string, viaCode?: string, note?: string) => Res<Result>;
   decide: (communityId: string, personId: PersonId, approve: boolean) => Res<Result>;
@@ -226,6 +226,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setNotices(v.notices);
     setActivity(v.activity);
     setBlocks(v.blocked.map((who) => ({ by: uid, who })));
+    setLinks(v.links);
+    setRequests(v.requests);
     setProfiles({ [uid]: { birthday: v.mine.birthday, shareBirthday: v.mine.shareBirthday } });
     setAnonDefault({ [uid]: v.mine.anonymousDefault });
   }, []);
@@ -249,6 +251,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setNotices(seed.notices);
     setActivity(seed.activity);
     setBlocks([]);
+    setLinks(seed.inviteLinks);
+    setRequests([]);
     setProfiles({});
     extras.current = {};
   }, []);
@@ -583,19 +587,34 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
 
       createInvite: (cid) => once(`createInvite:${meId}:${cid}`, () => {
-        if (!meId || !can.invite(roleIn(cid)) || live) return null; // live: invite links arrive in Step 3
+        if (!meId || !can.invite(roleIn(cid))) return null;
+        if (live) return (async () => {
+          const r = await rpc<string>("create_invite", { p_community: cid, p_days: INVITE_DAYS });
+          if (!r.ok) return null;
+          await rememberToken(r.value);
+          await reload(meId);
+          return null;
+        })();
         const link: InviteLink = { code: randomCode(), communityId: cid, createdBy: meId, expiresAt: Date.now() + INVITE_DAYS * 86_400_000, revoked: false, maxUses: 20, uses: 0 };
         setLinks((l) => [link, ...l]);
         return link;
       }),
 
       revokeInvite: (code) => {
+        if (live) {
+          const l = links.find((x) => x.code === code && can.invite(roleIn(x.communityId)));
+          if (l?.id) void run(rpc("revoke_invite", { p_link: l.id }));
+          return;
+        }
         setLinks((l) => l.map((x) => (x.code === code && can.invite(roleIn(x.communityId)) ? { ...x, revoked: true } : x)));
       },
 
       requestToJoin: (cid, viaCode, note) => once(`requestToJoin:${meId}:${cid}`, () => {
         if (!meId) return { ok: false, error: "Please sign in first." };
-        if (live) return SOON;
+        if (live) {
+          if (!viaCode) return { ok: false, error: "Please open the invite link you were sent." };
+          return run(rpc("request_to_join", { p_token: viaCode.trim(), p_note: note?.trim() || null }));
+        }
         if (roleIn(cid) !== null) return { ok: false, error: "You're already a member." };
         if (requests.some((r) => r.communityId === cid && r.personId === meId)) return { ok: false, error: "Your request is already waiting." };
         const n = note?.trim() || undefined;
@@ -615,7 +634,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       decide: (cid, pid, approve) => once(`decide:${cid}:${pid}`, () => {
         if (!can.approveMembers(roleIn(cid))) return { ok: false, error: "Only owners, admins and moderators can do this." };
-        if (live) return SOON;
+        if (live) {
+          const q = requests.find((x) => x.communityId === cid && x.personId === pid);
+          if (!q?.requestId) return { ok: false, error: "That request is no longer waiting." };
+          return run(rpc("decide_request", { p_request: q.requestId, p_approve: approve }));
+        }
         if (!requests.some((r) => r.communityId === cid && r.personId === pid)) return { ok: false, error: "That request is no longer waiting." };
         setRequests((r) => r.filter((x) => !(x.communityId === cid && x.personId === pid)));
         const name = community(cid)?.name ?? "the community";

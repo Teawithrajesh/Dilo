@@ -1,4 +1,4 @@
-:HL["/_next/static/chunks/1455_rpiw54l-.css","style"]
+:HL["/_next/static/chunks/1iucnxuxpn556.css","style"]
 :HC["/",""]
 :HL["/brand/dilo-logo.png","image"]
 :HL["/brand/anim/infinity.png","image"]
@@ -7,4 +7,4 @@
 :HL["/brand/anim/star.png","image"]
 :HL["/brand/anim/dil.png","image"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"rPzbSoU4kj-rpAfds2Xd6","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"1mBpqIKml4_sQCFML4ioi","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

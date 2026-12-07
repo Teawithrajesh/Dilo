@@ -2,7 +2,7 @@
 // so every screen works unchanged. Row-level security on the database decides what comes back:
 // only my communities, the people in them, and celebrations I am allowed to see.
 import { db, rpc } from "@/lib/auth";
-import { coverChoices, type Activity, type Community, type CommunityType, type Contribution, type DemoEvent, type Membership, type Notice, type Person, type Priority, type Role, type Wish } from "@/lib/demo/data";
+import { coverChoices, type Activity, type Community, type InviteLink, type CommunityType, type Contribution, type DemoEvent, type Membership, type Notice, type Person, type Priority, type Role, type Wish } from "@/lib/demo/data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import type { Birthday } from "@/lib/birthday";
 
@@ -16,6 +16,8 @@ export type Snapshot = {
   notices: Notice[];
   activity: Activity[];
   blocked: string[];
+  links: InviteLink[];
+  requests: { communityId: string; personId: string; note?: string; requestId: string }[];
   mine: { birthday?: Birthday; shareBirthday: boolean; anonymousDefault: boolean };
 };
 
@@ -77,6 +79,22 @@ export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot }
   for (const r of [c, m, p, priv, e, w, n, a, b]) if (!r.ok) return r;
   const v = <T,>(r: { ok: boolean; value?: T }) => (r as { value: T }).value;
 
+  // Invite links and waiting requests, only for communities where I may approve (moderator and above).
+  const approver = v<Row[]>(m).filter((r) => r.user_id === me && ["owner", "admin", "moderator"].includes(String(r.role))).map((r) => String(r.community_id));
+  const [li, ...reqs] = await Promise.all([
+    approver.length ? db<Row[]>("invite_links?select=id,token_hash,community_id,created_by,expires_at,max_uses,uses,revoked&order=created_at.desc") : Promise.resolve({ ok: true as const, value: [] as Row[] }),
+    ...approver.map((cid) => rpc<Row[]>("pending_requests", { p_community: cid })),
+  ]);
+  const tokens = inviteTokens();
+  const links: InviteLink[] = (li.ok ? li.value : []).map((r) => {
+    const code = tokens[String(r.token_hash)];
+    return {
+      id: String(r.id), code: code ?? String(r.id), hidden: !code, communityId: String(r.community_id), createdBy: String(r.created_by),
+      expiresAt: new Date(String(r.expires_at)).getTime(), revoked: !!r.revoked, maxUses: Number(r.max_uses), uses: Number(r.uses),
+    };
+  });
+  const requests = reqs.flatMap((l, i) => (l.ok ? l.value : []).map((r) => ({ communityId: approver[i], personId: String(r.user_id), note: s(r, "note"), requestId: String(r.request_id), name: s(r, "display_name") })));
+
   const wishes: Wish[] = v<Row[]>(w).map((r) => ({
     id: String(r.id), eventId: String(r.event_id), title: String(r.title), cost: Number(r.cost), priority: r.priority as Priority,
     link: s(r, "link"), position: Number(r.position), fulfilled: !!r.fulfilled_at, fulfilledAt: ms(r.fulfilled_at as string | null),
@@ -95,7 +113,11 @@ export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot }
   return {
     ok: true,
     value: {
-      people: v<Row[]>(p).map(toPerson),
+      // People asking to join aren't in my communities yet; approvers still need their names.
+      people: [...v<Row[]>(p).map(toPerson), ...requests.filter((q) => !v<Row[]>(p).some((x) => x.id === q.personId)).map((q) => toPerson({ id: q.personId, display_name: q.name }))]
+        .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
+      links,
+      requests: requests.map(({ name: _n, ...q }) => q),
       communities: v<Row[]>(c).map((r) => ({
         id: String(r.id), name: String(r.name), type: r.type as CommunityType, description: s(r, "description") ?? "",
         gradient: pick(coverChoices, String(r.id)), ...(r.city ? { city: String(r.city) } : {}),
@@ -115,3 +137,18 @@ export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot }
     },
   };
 }
+
+// The plain invite code exists only on the phone that created it (the database keeps a hash).
+// Kept for this browser tab so the owner can share it again after a refresh.
+const TOKENS = "dilo-invite-tokens";
+export function inviteTokens(): Record<string, string> {
+  try { return JSON.parse(sessionStorage.getItem(TOKENS) || "{}"); } catch { return {}; }
+}
+/** Saved under the same SHA-256 hash the database keeps, so the loader can match it to its link. */
+export async function rememberToken(token: string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  const hash = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  try { sessionStorage.setItem(TOKENS, JSON.stringify({ ...inviteTokens(), [hash]: token })); } catch { /* ignore */ }
+}
+/** Real invite codes are 24 lowercase hex characters; demo codes look like SHARMA7Q. */
+export const isRealToken = (code: string) => /^[0-9a-f]{24}$/.test(code.trim());

@@ -27,9 +27,15 @@ export default function Login() {
   const [error, setError] = useState("");
   const [wait, setWait] = useState(0);
 
+  /** After login, go back where the person came from (e.g. an invite link). Only paths on this site. */
+  const nextPath = () => {
+    const n = new URLSearchParams(window.location.search).get("next") ?? "";
+    return n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : "/account/";
+  };
+
   useEffect(() => {
     setEnabled(authEnabled());
-    getSession().then((s) => { if (s) router.replace("/account/"); });
+    getSession().then((s) => { if (s) router.replace(nextPath()); });
   }, [router]);
 
   useEffect(() => {
@@ -61,7 +67,7 @@ export default function Login() {
     setUserId(r.value.user.id);
     const p = await db<{ display_name: string }[]>(`profiles?id=eq.${r.value.user.id}&select=display_name`);
     setBusy(false);
-    if (p.ok && p.value[0] && p.value[0].display_name !== "New member") return router.replace("/account/");
+    if (p.ok && p.value[0] && p.value[0].display_name !== "New member") return router.replace(nextPath());
     setStep("name");
   }
 
@@ -74,7 +80,7 @@ export default function Login() {
     const r = await db(`profiles?id=eq.${userId}`, { method: "PATCH", body: { display_name: n }, prefer: "return=minimal" });
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    router.replace("/account/");
+    router.replace(nextPath());
   }
 
   return (
