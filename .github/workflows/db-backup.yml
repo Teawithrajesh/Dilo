@@ -1,0 +1,51 @@
+# DILO database backup — runs ONLY when the founder presses "Run workflow" (GitHub app → Actions → DB backup).
+# It makes a password-protected .7z of the database and keeps it as a download for 3 days.
+# Nothing runs until the founder adds two repository secrets (Settings → Secrets → Actions):
+#   SUPABASE_DB_URL   — the "Session pooler" connection string (with the database password inside)
+#   BACKUP_PASSWORD   — a long password for the .7z file (write it down somewhere safe, offline)
+# See docs/backup-checklist.md. Secrets are never printed and never committed.
+name: DB backup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the secrets are set
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PW: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PW" ]; then echo "::error::Add SUPABASE_DB_URL and BACKUP_PASSWORD first (docs/backup-checklist.md)."; exit 1; fi
+          if [ ${#PW} -lt 12 ]; then echo "::error::BACKUP_PASSWORD must be at least 12 characters."; exit 1; fi
+      - name: Dump the database (Postgres 17, same as Supabase)
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p out
+          docker run --rm -e DB -v "$PWD/out:/out" postgres:17 \
+            sh -c 'pg_dump "$DB" --format=custom --no-owner --no-privileges --schema=public --schema=auth --schema=storage --file=/out/dilo.dump'
+          ls -l out
+      - name: Check the backup can be read
+        run: |
+          docker run --rm -v "$PWD/out:/out" postgres:17 pg_restore --list /out/dilo.dump > toc.txt
+          echo "Tables with data in this backup: $(grep -c 'TABLE DATA' toc.txt)"
+          grep -q 'TABLE DATA public' toc.txt || { echo "::error::The backup has no DILO tables."; exit 1; }
+          rm toc.txt
+      - name: Lock it with the backup password
+        env:
+          PW: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          STAMP=$(date -u +%Y-%m-%d)
+          7z a -t7z -mhe=on -p"$PW" "dilo-backup-$STAMP.7z" out/dilo.dump > /dev/null
+          rm -rf out
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dilo-backup-${{ env.STAMP }}
+          path: dilo-backup-*.7z
+          retention-days: 3
+          if-no-files-found: error
