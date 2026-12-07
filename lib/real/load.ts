@@ -2,6 +2,7 @@
 // so every screen works unchanged. Row-level security on the database decides what comes back:
 // only my communities, the people in them, and celebrations I am allowed to see.
 import { db, rpc } from "@/lib/auth";
+import { signPhotos } from "@/lib/real/photos";
 import { coverChoices, type Activity, type Community, type InviteLink, type CommunityType, type Contribution, type DemoEvent, type Membership, type Notice, type Person, type Priority, type Role, type Wish } from "@/lib/demo/data";
 import type { CelebrationSlug } from "@/lib/celebrations";
 import type { Birthday } from "@/lib/birthday";
@@ -17,6 +18,8 @@ export type Snapshot = {
   activity: Activity[];
   blocked: string[];
   links: InviteLink[];
+  /** Thank-you cards for wishes that came true for me: the givers, from the database (with photos only if they agreed). */
+  cards: Record<string, { key: string; name: string; initial: string; photo?: string; personId?: string }[]>;
   requests: { communityId: string; personId: string; note?: string; requestId: string }[];
   mine: { birthday?: Birthday; shareBirthday: boolean; anonymousDefault: boolean };
 };
@@ -66,11 +69,11 @@ export function toEvent(r: Row, wishCount: number): DemoEvent {
 
 export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot } | { ok: false; error: string }> {
   const [c, m, p, priv, e, w, n, a, b] = await Promise.all([
-    db<Row[]>("communities?select=id,name,type,description,city,suspended&order=created_at"),
+    db<Row[]>("communities?select=id,name,type,description,city,suspended,cover_path,photo_path&order=created_at"),
     db<Row[]>("memberships?select=community_id,user_id,role&order=joined_at"),
-    db<Row[]>("profiles?select=id,display_name,bio"),
+    db<Row[]>("profiles?select=id,display_name,bio,avatar_path"),
     db<Row[]>(`profile_private?id=eq.${me}&select=birthday_day,birthday_month,share_birthday,anonymous_default`),
-    db<Row[]>("events?select=id,community_id,kind,title,event_date,dream,goal,created_by,for_person,surprise,revealed_at,celebrated_at,removed&order=event_date"),
+    db<Row[]>("events?select=id,community_id,kind,title,event_date,dream,goal,created_by,for_person,surprise,revealed_at,celebrated_at,removed,photo_path,invitation_path&order=event_date"),
     db<Row[]>("wishes?select=id,event_id,title,cost,priority,link,position,fulfilled_at&order=position"),
     db<Row[]>("notifications?select=id,text,href,read,created_at&order=created_at.desc&limit=60"),
     db<Row[]>("activity?select=id,community_id,event_id,text,created_at&order=created_at.desc&limit=200"),
@@ -110,20 +113,39 @@ export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot }
   })).reverse());
   const pr = v<Row[]>(priv)[0] ?? {};
 
+  // Thank-you cards: only for wishes that came true for me (the database checks this again).
+  const mineToReceive = eventRows.filter((r) => (r.for_person ?? r.created_by) === me && !(r.surprise && !r.revealed_at && r.for_person === me)).map((r) => String(r.id));
+  const doneForMe = wishes.filter((x) => x.fulfilled && mineToReceive.includes(x.eventId));
+  const cardRows = await Promise.all(doneForMe.map((x) => rpc<Row[]>("thank_card", { p_wish: x.id })));
+
+  // Every photo path I may see, signed in one request.
+  const urls = await signPhotos([
+    ...v<Row[]>(p).map((r) => r.avatar_path as string), ...v<Row[]>(c).flatMap((r) => [r.cover_path as string, r.photo_path as string]),
+    ...eventRows.flatMap((r) => [r.photo_path as string, r.invitation_path as string]),
+    ...cardRows.flatMap((l) => (l.ok ? l.value : []).map((r) => r.photo_path as string)),
+  ]);
+  const url = (path: unknown) => (typeof path === "string" && urls[path] ? urls[path] : undefined);
+  const cards = Object.fromEntries(doneForMe.map((x, i) => [x.id, (cardRows[i].ok ? cardRows[i].value : []).map((r) => {
+    const name = String(r.name ?? "A well-wisher");
+    return { key: String(r.giver_key), name, initial: r.giver ? name.trim()[0]?.toUpperCase() ?? "♥" : "♥", photo: url(r.photo_path), ...(r.giver ? { personId: String(r.giver) } : {}) };
+  })]));
+
   return {
     ok: true,
     value: {
       // People asking to join aren't in my communities yet; approvers still need their names.
-      people: [...v<Row[]>(p).map(toPerson), ...requests.filter((q) => !v<Row[]>(p).some((x) => x.id === q.personId)).map((q) => toPerson({ id: q.personId, display_name: q.name }))]
+      people: [...v<Row[]>(p).map((r) => ({ ...toPerson(r), photo: url(r.avatar_path), avatarPath: s(r, "avatar_path") })), ...requests.filter((q) => !v<Row[]>(p).some((x) => x.id === q.personId)).map((q) => toPerson({ id: q.personId, display_name: q.name }))]
         .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
       links,
       requests: requests.map(({ name: _n, ...q }) => q),
       communities: v<Row[]>(c).map((r) => ({
         id: String(r.id), name: String(r.name), type: r.type as CommunityType, description: s(r, "description") ?? "",
         gradient: pick(coverChoices, String(r.id)), ...(r.city ? { city: String(r.city) } : {}),
+        coverImage: url(r.cover_path), photo: url(r.photo_path), coverPath: s(r, "cover_path"), photoPath: s(r, "photo_path"),
       })),
       memberships: v<Row[]>(m).map((r) => ({ communityId: String(r.community_id), personId: String(r.user_id), role: r.role as Role })),
-      events: eventRows.map((r) => toEvent(r, wishes.filter((x) => x.eventId === r.id).length)),
+      events: eventRows.map((r) => ({ ...toEvent(r, wishes.filter((x) => x.eventId === r.id).length), photo: url(r.photo_path), invitation: url(r.invitation_path), photoPath: s(r, "photo_path"), invitationPath: s(r, "invitation_path") })),
+      cards,
       wishes,
       contribs,
       notices: v<Row[]>(n).map((r) => ({ id: `n${r.id}`, personId: me, text: String(r.text), when: ago(String(r.created_at)), read: !!r.read, ...(r.href ? { href: String(r.href) } : {}) })),

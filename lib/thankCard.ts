@@ -34,6 +34,8 @@ async function loadImage(src?: string): Promise<HTMLImageElement | null> {
   if (!src) return null;
   try {
     const img = new Image();
+    // Photos from our private storage are on another site: ask for them with CORS so the card can still be saved as an image.
+    if (/^https?:/.test(src)) img.crossOrigin = "anonymous";
     img.src = src;
     await img.decode();
     return img;

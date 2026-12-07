@@ -38,7 +38,10 @@ export default function Profile() {
           <ImagePick
             label="Change profile photo"
             testId="profile-photo-input"
-            onPick={(url) => { d.updateProfile({ photo: url }); setMsg({ kind: "ok", text: "Photo updated." }); }}
+            onPick={async (url) => {
+              const r = await d.updateProfile({ photo: url });
+              setMsg(r.ok ? { kind: "ok", text: "Photo updated." } : { kind: "error", text: r.error });
+            }}
             className="absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full border-4 border-navy bg-white text-navy"
           >
             <Icon name="camera" className="h-4 w-4" />

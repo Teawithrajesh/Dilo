@@ -312,6 +312,42 @@ select tests.throws(format($$select public.request_to_join(%L)$$, :'tok2'), 'inv
 select tests.ok((select count(*) from public.communities) = 0, 'invite: declined Ravi still sees no community');
 reset role;
 
+-- ── 12. Photos in Storage (0005) ──
+set role authenticated;
+select set_config('request.jwt.claim.sub', :priya, false);
+insert into storage.objects (bucket_id, name) values ('photos', :priya || '/avatar-1.jpg');
+insert into storage.objects (bucket_id, name) values ('photos', 'c/' || :'cid' || '/cover-1.jpg');
+insert into storage.objects (bucket_id, name) values ('photos', 'e/' || :'eid' || '/photo-1.jpg');
+insert into storage.objects (bucket_id, name) values ('photos', 'e/' || :'sid2' || '/photo-1.jpg');
+update public.profiles set avatar_path = :priya || '/avatar-1.jpg' where id = :priya;
+update public.communities set cover_path = 'c/' || :'cid' || '/cover-1.jpg' where id = :'cid';
+select tests.ok((select cover_path from public.communities where id = :'cid') like 'c/%', 'photos: the owner set the community cover');
+select tests.throws(format($$update public.profiles set avatar_path = %L where id = %L$$, :neha || '/x.jpg', :priya), 'photos: a profile can only point to its own folder');
+select tests.throws(format($$update public.communities set cover_path = 'c/00000000-0000-0000-0000-0000000000ff/x.jpg' where id = %L$$, :'cid'), 'photos: a community can only point to its own folder');
+select tests.throws(format($$insert into storage.objects (bucket_id, name) values ('photos', %L)$$, :neha || '/fake.jpg'), 'photos: nobody can add files to someone else''s folder');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('photos', 'public/anything.jpg')$$, 'photos: files outside the known folders are refused');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('photos', 'c/not-a-uuid/x.jpg')$$, 'photos: a bad id is refused, not an error for others');
+select tests.throws(format($$insert into storage.objects (bucket_id, name) values ('photos', %L)$$, :priya || '/../x.jpg'), 'photos: no ".." tricks');
+
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from storage.objects where name = :priya || '/avatar-1.jpg') = 1, 'photos: a member sees a fellow member''s profile photo');
+select tests.ok((select count(*) from storage.objects where name like 'c/%') = 1, 'photos: a member sees the community cover');
+select tests.ok((select count(*) from storage.objects where name = 'e/' || :'eid' || '/photo-1.jpg') = 1, 'photos: a member sees the celebration photo');
+select tests.ok((select count(*) from storage.objects where name like 'e/' || :'sid2' || '/%') = 0, 'photos: a hidden surprise''s photo stays hidden from its person');
+select tests.throws(format($$insert into storage.objects (bucket_id, name) values ('photos', %L)$$, 'c/' || :'cid' || '/mine.jpg'), 'photos: a plain member cannot change the community cover');
+select tests.throws(format($$insert into storage.objects (bucket_id, name) values ('photos', %L)$$, 'e/' || :'eid' || '/mine.jpg'), 'photos: only the organiser adds celebration photos');
+delete from storage.objects where name = :priya || '/avatar-1.jpg';
+select set_config('request.jwt.claim.sub', :priya, false);
+select tests.ok((select count(*) from storage.objects where name = :priya || '/avatar-1.jpg') = 1, 'photos: a member cannot delete someone else''s photo');
+
+select set_config('request.jwt.claim.sub', :ravi, false);
+select tests.ok((select count(*) from storage.objects) = 0, 'photos: an outsider sees no photo at all');
+reset role;
+set role anon;
+select tests.ok((select count(*) from storage.objects) = 0, 'photos: visitors see nothing');
+reset role;
+select tests.ok((select not public and file_size_limit = 512000 from storage.buckets where id = 'photos'), 'photos: the bucket is private and capped at 500 KB');
+
 -- ── 9. RLS is on for every table ──
 reset role;
 select tests.ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace

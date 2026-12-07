@@ -5,7 +5,7 @@ import type { CelebrationSlug } from "@/lib/celebrations";
 export type PersonId = string;
 export type Role = "owner" | "admin" | "moderator" | "member";
 
-export type Person = { id: PersonId; name: string; short: string; label: string; blurb: string; gradient: string; photo?: string; bio?: string; platformAdmin?: boolean; birthday?: { d: number; m: number }; shareBirthday?: boolean };
+export type Person = { id: PersonId; name: string; short: string; label: string; blurb: string; gradient: string; photo?: string; bio?: string; platformAdmin?: boolean; birthday?: { d: number; m: number }; shareBirthday?: boolean; /** Live site: where the photo is stored. */ avatarPath?: string };
 export type CommunityType = "Family" | "Friends" | "Community";
 export type Community = {
   id: string;
@@ -18,6 +18,9 @@ export type Community = {
   photo?: string;
   /** Optional city id from lib/cities. Only used for the DILO admin's city-wise totals. */
   city?: string;
+  /** Live site: where the photos are stored (the app shows them through signed links). */
+  coverPath?: string;
+  photoPath?: string;
 };
 export type Membership = { communityId: string; personId: PersonId; role: Role };
 export type DemoEvent = {
@@ -46,6 +49,9 @@ export type DemoEvent = {
   /** Local preview links picked on this phone (never uploaded in the demo). */
   photo?: string;
   invitation?: string;
+  /** Live site: where the photos are stored. */
+  photoPath?: string;
+  invitationPath?: string;
 };
 /** A personal invite already sent to someone (shown on their Home). */
 export type Invite = { communityId: string; personId: PersonId; from: PersonId };

@@ -12,6 +12,7 @@ import { can } from "@/lib/permissions";
 import { validCity } from "@/lib/cities";
 import { authEnabled, getSession, rpc, db, signOut as authSignOut, type AuthResult } from "@/lib/auth";
 import { loadAll, rememberToken, type Snapshot } from "@/lib/real/load";
+import { removePhoto, uploadPhoto } from "@/lib/real/photos";
 
 const SESSION_KEY = "dilo-demo-person";
 const INVITE_DAYS = 7;
@@ -41,7 +42,7 @@ export type InviteCheck =
   | { ok: true; link: InviteLink; community: Community }
   | { ok: false; reason: "not-found" | "expired" | "revoked" | "used-up"; community?: Community };
 
-type Result = { ok: true } | { ok: false; error: string };
+export type Result = { ok: true } | { ok: false; error: string };
 /** On the live site an action waits for the database, so callers always `await` the answer. */
 type Res<T> = T | Promise<T>;
 const SOON: Result = { ok: false, error: "This part is coming soon in the real app. 🙏" };
@@ -85,7 +86,7 @@ type DemoState = {
   /** My own column for a community on Home (mother's side / father's side / friends / other). Only I see it. */
   circleOf: (communityId: string) => Circle;
   setCircle: (communityId: string, circle: Circle) => void;
-  setCommunityImages: (communityId: string, images: { coverImage?: string; photo?: string }) => Result;
+  setCommunityImages: (communityId: string, images: { coverImage?: string; photo?: string }) => Res<Result>;
   createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string; forPerson?: PersonId; surprise?: boolean }) => Res<{ ok: true; id: string } | { ok: false; error: string }>;
   revealSurprise: (eventId: string) => Res<Result>;
   /** Is this celebration a surprise that is still hidden from its person? */
@@ -93,7 +94,7 @@ type DemoState = {
   wishBoxOf: (personId: PersonId) => WishBoxItem[];
   addToWishBox: (w: { title: string; occasion: WishBoxOccasion }) => Result;
   removeFromWishBox: (id: string) => void;
-  setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => void;
+  setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => Res<Result>;
   createInvite: (communityId: string) => Res<InviteLink | null>;
   revokeInvite: (code: string) => void;
   requestToJoin: (communityId: string, viaCode?: string, note?: string) => Res<Result>;
@@ -166,6 +167,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [live, setLive] = useState(false);
   const [meId, setMeId] = useState<PersonId | null>(null);
   const [people, setPeople] = useState<Person[]>(seed.people);
+  const [cards, setCards] = useState<Snapshot["cards"]>({});
   const [communities, setCommunities] = useState<Community[]>(seed.communities);
   const [memberships, setMemberships] = useState<Membership[]>(seed.memberships);
   const [links, setLinks] = useState<InviteLink[]>(seed.inviteLinks);
@@ -227,6 +229,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setActivity(v.activity);
     setBlocks(v.blocked.map((who) => ({ by: uid, who })));
     setLinks(v.links);
+    setCards(v.cards);
     setRequests(v.requests);
     setProfiles({ [uid]: { birthday: v.mine.birthday, shareBirthday: v.mine.shareBirthday } });
     setAnonDefault({ [uid]: v.mine.anonymousDefault });
@@ -252,6 +255,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setActivity(seed.activity);
     setBlocks([]);
     setLinks(seed.inviteLinks);
+    setCards({});
     setRequests([]);
     setProfiles({});
     extras.current = {};
@@ -377,6 +381,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const to = e && recipientOf(e);
       if (!e || !w.fulfilled || !to) return null;
       // Givers for this wish; if nobody chose this wish, the people who gave for the celebration in general.
+      const fromDb = live ? cards[w.id] : undefined;
+      if (fromDb) {
+        const fp0 = e.forPerson ? person(e.forPerson) : undefined;
+        return { wishId: w.id, eventId: e.id, eventTitle: e.title, eventKind: e.kind, wishTitle: w.title, recipient: to, centerName: fp0?.short ?? e.title, centerPhoto: fp0?.photo ?? e.photo, givers: fromDb, at: w.fulfilledAt ?? 0 };
+      }
       let recs = contribs.filter((c) => c.eventId === e.id && c.wishId === w.id);
       if (!recs.length) recs = contribs.filter((c) => c.eventId === e.id && !c.wishId);
       const seen = new Set<string>();
@@ -428,6 +437,27 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const r = await call;
       if (meId) await reload(meId);
       return r.ok ? { ok: true } : { ok: false, error: r.error };
+    };
+
+    // Live site: a newly picked photo (data:/blob: link) goes to Storage; its path is saved on the row; the old file is removed.
+    const isNew = (src?: string) => !!src && /^(data|blob):/.test(src);
+    const savePhotos = async (folder: string, table: string, id: string, items: { kind: string; src?: string; column: string; old?: string }[]): Promise<Result> => {
+      const body: Record<string, string> = {};
+      let error: string | null = null;
+      for (const it of items) {
+        if (!isNew(it.src)) continue;
+        const u = await uploadPhoto(folder, it.kind, it.src!);
+        if (u.ok) body[it.column] = u.path; else error = u.error;
+      }
+      if (Object.keys(body).length) {
+        const r = await db<unknown[]>(`${table}?id=eq.${id}`, { method: "PATCH", body, prefer: "return=representation" });
+        if (!r.ok || !r.value?.length) {
+          Object.values(body).forEach(removePhoto);
+          return { ok: false, error: r.ok ? "You can't change this photo." : r.error };
+        }
+        for (const it of items) if (body[it.column]) removePhoto(it.old);
+      }
+      return error ? { ok: false, error } : { ok: true };
     };
 
     return {
@@ -498,7 +528,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (live) return (async () => {
           const r = await rpc<string>("create_community", { p_name: name.trim(), p_type: type, p_description: description.trim() || null, p_city: city || null });
           if (!r.ok) return { error: r.error };
-          keep(r.value, { gradient, coverImage, photo });
+          keep(r.value, { gradient });
+          const saved = await savePhotos(`c/${r.value}`, "communities", r.value, [{ kind: "cover", src: coverImage, column: "cover_path" }, { kind: "photo", src: photo, column: "photo_path" }]);
+          if (!saved.ok) keep(r.value, { coverImage, photo }); // still shown on this phone; can be added again later
           if (meId && circle) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [r.value]: circle } }));
           if (meId) await reload(meId);
           return r.value;
@@ -520,7 +552,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       setCommunityImages: (cid, images) => {
         if (!can.editCommunity(roleIn(cid))) return { ok: false, error: "Only owners and admins can change the photos." };
-        if (live) keep(cid, images);
+        // Live: the photo shows only once it is really saved (no local copy that other members can't see).
+        if (live) return (async () => {
+          const c = community(cid);
+          const r = await savePhotos(`c/${cid}`, "communities", cid, [
+            { kind: "cover", src: images.coverImage, column: "cover_path", old: c?.coverPath },
+            { kind: "photo", src: images.photo, column: "photo_path", old: c?.photoPath },
+          ]);
+          if (meId) await reload(meId);
+          return r;
+        })();
         setCommunities((c) => c.map((x) => (x.id === cid ? { ...x, ...images } : x)));
         return { ok: true };
       },
@@ -534,7 +575,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (live) return (async () => {
           const r = await rpc<string>("create_event", { p_community: communityId, p_kind: kind, p_title: title.trim(), p_date: date, p_dream: dream.trim(), p_goal: goal, p_for: forPerson ?? null, p_surprise: !!surprise });
           if (!r.ok) return { ok: false as const, error: r.error };
-          keep(r.value, { photo, invitation });
+          const saved = await savePhotos(`e/${r.value}`, "events", r.value, [{ kind: "photo", src: photo, column: "photo_path" }, { kind: "card", src: invitation, column: "invitation_path" }]);
+          if (!saved.ok) keep(r.value, { photo, invitation });
           await reload(meId);
           return { ok: true as const, id: r.value };
         })();
@@ -582,8 +624,18 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       removeFromWishBox: (id) => setWishBox((list) => list.filter((w) => !(w.id === id && w.personId === meId))),
 
       setEventImages: (eventId, images) => {
-        if (live) keep(eventId, images);
+        if (live) return (async () => {
+          const e = events.find((x) => x.id === eventId);
+          if (!e || !isOrganiser(eventId)) return { ok: false as const, error: "Only the organisers of this celebration can change its photos." };
+          const r = await savePhotos(`e/${eventId}`, "events", eventId, [
+            { kind: "photo", src: images.photo, column: "photo_path", old: e.photoPath },
+            { kind: "card", src: images.invitation, column: "invitation_path", old: e.invitationPath },
+          ]);
+          if (meId) await reload(meId);
+          return r;
+        })();
         setEvents((e) => e.map((x) => (x.id === eventId && roleIn(x.communityId) !== null ? { ...x, ...images } : x)));
+        return { ok: true };
       },
 
       createInvite: (cid) => once(`createInvite:${meId}:${cid}`, () => {
@@ -791,8 +843,18 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if ((c.message?.trim().length ?? 0) > 120) return { ok: false, error: "Please keep the message under 120 characters." };
         // A photo appears on the card only with consent, and never for an anonymous record.
         const showPhoto = !!c.showPhoto && !c.anonymous;
-        // Live: photos on the thank-you card arrive with uploads in Step 3; the record itself is saved now.
-        if (live) return run(rpc("record_contribution", { p_event: eid, p_wish: c.wishId || null, p_message: c.message?.trim() || null, p_anonymous: c.anonymous }));
+        if (live) return (async () => {
+          // The selfie goes to my own folder, and only if I agreed to show it (never for an anonymous record).
+          let path: string | null = null;
+          if (showPhoto && isNew(c.photo)) {
+            const u = await uploadPhoto(meId, "gift", c.photo!);
+            if (!u.ok) return { ok: false as const, error: u.error };
+            path = u.path;
+          }
+          const r = await run(rpc("record_contribution", { p_event: eid, p_wish: c.wishId || null, p_message: c.message?.trim() || null, p_anonymous: c.anonymous, p_photo_path: path, p_show_photo: !!path }));
+          if (!r.ok) removePhoto(path);
+          return r;
+        })();
         setContribs((list) => [...list, { id: `c-${Date.now()}`, eventId: eid, personId: meId, wishId: c.wishId || undefined, message: c.message?.trim() || undefined, photo: showPhoto ? c.photo : undefined, showPhoto, anonymous: c.anonymous, status: "self_reported", when: "Just now" }]);
         const who = c.anonymous ? "Someone" : person(meId).short;
         log(e.communityId, `${who} gave for ${e.title}. 💛`, eid);
@@ -848,7 +910,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (birthday && !validBirthday(birthday)) return { ok: false, error: "Please choose a real date for your birthday." };
         if (findPaymentDetails(name, bio)) return { ok: false, error: PAYMENT_BLOCKED };
         if (live) {
-          if (photo) keep(meId, { photo });
           const pub: Record<string, unknown> = {};
           if (name !== undefined) pub.display_name = name.trim().slice(0, 40);
           if (bio !== undefined) pub.bio = bio.trim().slice(0, 140) || null;
@@ -861,7 +922,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             if (Object.keys(pub).length) calls.push(db(`profiles?id=eq.${meId}`, { method: "PATCH", body: pub, prefer: "return=minimal" }));
             if (Object.keys(priv).length) calls.push(db(`profile_private?id=eq.${meId}`, { method: "PATCH", body: priv, prefer: "return=minimal" }));
             const bad = (await Promise.all(calls)).find((r) => !r.ok);
+            const pic = isNew(photo) ? await savePhotos(meId, "profiles", meId, [{ kind: "avatar", src: photo, column: "avatar_path", old: person(meId).avatarPath }]) : null;
             await reload(meId);
+            if (pic && !pic.ok) return pic;
             return bad && !bad.ok ? { ok: false as const, error: bad.error } : { ok: true as const };
           })();
         }
@@ -987,7 +1050,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, live, people, reload, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, bdayWishes, wishBox, labels, circles, signIn, signOut, once]);
+  }, [ready, live, people, cards, reload, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, bdayWishes, wishBox, labels, circles, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
