@@ -14,7 +14,7 @@ const digits = (v: string) => Number(v.replace(/[^0-9]/g, "").slice(0, 8)) || 0;
 const box = "w-full rounded-2xl border border-white/15 bg-black/20 px-4 text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none";
 const chip = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-small font-semibold transition active:scale-[0.98]";
 
-function WishForm({ initial, onSave, onCancel, submitLabel }: { initial?: Wish; onSave: (w: { title: string; cost: number; priority: Priority; link?: string }) => { ok: boolean; error?: string }; onCancel?: () => void; submitLabel: string }) {
+function WishForm({ initial, onSave, onCancel, submitLabel }: { initial?: Wish; onSave: (w: { title: string; cost: number; priority: Priority; link?: string }) => { ok: boolean; error?: string } | Promise<{ ok: boolean; error?: string }>; onCancel?: () => void; submitLabel: string }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [cost, setCost] = useState(initial ? initial.cost.toLocaleString("en-IN") : "");
   const [priority, setPriority] = useState<Priority>(initial?.priority ?? "medium");
@@ -24,9 +24,9 @@ function WishForm({ initial, onSave, onCancel, submitLabel }: { initial?: Wish; 
   return (
     <form
       noValidate
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        const r = onSave({ title, cost: digits(cost), priority, link });
+        const r = await onSave({ title, cost: digits(cost), priority, link });
         if (!r.ok) setError(r.error ?? "Something went wrong.");
         else if (!initial) { setTitle(""); setCost(""); setLink(""); setPriority("medium"); setError(null); }
       }}
@@ -87,7 +87,7 @@ export function Wishlist({ eventId, c }: { eventId: string; c: Celebration }) {
         {list.map((w, i) => (
           <li key={w.id} className="rounded-2xl border border-white/10 bg-black/15 p-4" data-testid="wish">
             {editing === w.id ? (
-              <WishForm initial={w} submitLabel="Save" onCancel={() => setEditing(null)} onSave={(v) => { const r = d.updateWish(w.id, v); if (r.ok) setEditing(null); return r.ok ? { ok: true } : { ok: false, error: r.error }; }} />
+              <WishForm initial={w} submitLabel="Save" onCancel={() => setEditing(null)} onSave={async (v) => { const r = await d.updateWish(w.id, v); if (r.ok) setEditing(null); return r.ok ? { ok: true } : { ok: false, error: r.error }; }} />
             ) : (
               <>
                 <div className="flex items-start gap-3">
@@ -126,7 +126,7 @@ export function Wishlist({ eventId, c }: { eventId: string; c: Celebration }) {
       {org && (
         <div className="mt-4">
           {adding ? (
-            <WishForm submitLabel="Add wish" onCancel={() => setAdding(false)} onSave={(v) => { const r = d.addWish(eventId, v); if (r.ok) setAdding(false); return r.ok ? { ok: true } : { ok: false, error: r.error }; }} />
+            <WishForm submitLabel="Add wish" onCancel={() => setAdding(false)} onSave={async (v) => { const r = await d.addWish(eventId, v); if (r.ok) setAdding(false); return r.ok ? { ok: true } : { ok: false, error: r.error }; }} />
           ) : (
             <button type="button" onClick={() => setAdding(true)} className={`${chip} w-full border border-dashed border-white/30`}>+ Add a wish</button>
           )}

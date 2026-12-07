@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Glows } from "@/components/landing/Glows";
 import { Avatar } from "@/components/app/Avatar";
@@ -9,8 +10,10 @@ import { people } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
 
 export default function SignIn() {
-  const { signIn } = useDemo();
+  const { signIn, live, ready } = useDemo();
   const router = useRouter();
+  // Signed in with a real account: no demo people, straight to your own DILO.
+  useEffect(() => { if (ready && live) router.replace("/home/"); }, [ready, live, router]);
 
   function pick(id: (typeof people)[number]["id"]) {
     signIn(id);

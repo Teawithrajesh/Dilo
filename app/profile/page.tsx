@@ -58,11 +58,11 @@ export default function Profile() {
         <form
           noValidate
           className="mt-6 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const birthday = toBirthday(bday.day, bday.month);
             if (birthday === undefined) return setMsg({ kind: "error", text: "Please choose both the day and the month, or leave both empty." });
-            const r = d.updateProfile({ name, bio, birthday, shareBirthday: bday.share });
+            const r = await d.updateProfile({ name, bio, birthday, shareBirthday: bday.share });
             if (!r.ok) return setMsg({ kind: "error", text: r.error });
             setEditing(false);
             setMsg({ kind: "ok", text: "Profile saved." });
@@ -141,7 +141,7 @@ export default function Profile() {
         className="mt-8 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/25 font-display font-semibold transition hover:bg-white/10"
       >
         <Icon name="swap" className="h-5 w-5" />
-        Switch demo person
+        {d.live ? "Sign out" : "Switch demo person"}
       </button>
     </AppShell>
   );

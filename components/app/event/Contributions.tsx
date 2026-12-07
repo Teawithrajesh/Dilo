@@ -42,9 +42,9 @@ export function Contributions({ eventId, c }: { eventId: string; c: Celebration 
 
   function reset() { setWishId(""); setMessage(""); setPhoto(undefined); setShowPhoto(false); setAnonymous(d.anonymousByDefault); }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = d.recordContribution(eventId, { wishId: wishId || undefined, message, anonymous, photo, showPhoto });
+    const r = await d.recordContribution(eventId, { wishId: wishId || undefined, message, anonymous, photo, showPhoto });
     if (!r.ok) return setMsg({ kind: "error", text: r.error });
     setMsg({ kind: "ok", text: "धन्यवाद! 💛 Saved. You'll be on the thank-you card when the wish comes true. It shows as Self-reported until the organiser confirms it." });
     reset(); setOpen(false);
@@ -141,12 +141,12 @@ export function Contributions({ eventId, c }: { eventId: string; c: Celebration 
             {(org && x.status === "self_reported") || (x.isMine && x.status === "self_reported") ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {org && x.status === "self_reported" && (
-                  <button type="button" onClick={() => { const r = d.confirmContribution(x.id); if (!r.ok) setMsg({ kind: "error", text: r.error }); }} className={`${chip} border border-[#7fe0b5]/50 text-[#9ff0c9]`}>
+                  <button type="button" onClick={async () => { const r = await d.confirmContribution(x.id); if (!r.ok) setMsg({ kind: "error", text: r.error }); }} className={`${chip} border border-[#7fe0b5]/50 text-[#9ff0c9]`}>
                     Confirm
                   </button>
                 )}
                 {x.isMine && x.status === "self_reported" && (
-                  <button type="button" onClick={() => { const r = d.removeContribution(x.id); if (!r.ok) setMsg({ kind: "error", text: r.error }); }} className={`${chip} border border-white/20 text-white/80`}>
+                  <button type="button" onClick={async () => { const r = await d.removeContribution(x.id); if (!r.ok) setMsg({ kind: "error", text: r.error }); }} className={`${chip} border border-white/20 text-white/80`}>
                     Remove my record
                   </button>
                 )}

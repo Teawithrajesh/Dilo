@@ -40,7 +40,7 @@ export function SurprisePanel({ e }: { e: DemoEvent }) {
           {org && (
             <button
               type="button"
-              onClick={() => { const r = d.revealSurprise(e.id); setMsg(r.ok ? `Revealed! ${name} has been told. 🎉` : r.error); }}
+              onClick={async () => { const r = await d.revealSurprise(e.id); setMsg(r.ok ? `Revealed! ${name} has been told. 🎉` : r.error); }}
               className="mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-small font-bold text-navy"
             >
               🎁 Reveal the surprise

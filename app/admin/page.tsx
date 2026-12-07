@@ -135,9 +135,9 @@ export default function Admin() {
             </span>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (!c.suspended && !window.confirm(`Suspend ${c.name}? Members will see a notice until you restore it.`)) return;
-                const r = d.setSuspended(c.id, !c.suspended);
+                const r = await d.setSuspended(c.id, !c.suspended);
                 setMsg(r.ok ? `${c.name} ${c.suspended ? "restored" : "suspended"}.` : r.error);
               }}
               className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-small font-semibold ${c.suspended ? "border border-white/25" : "border border-[#ffb4c4]/40 text-[#ffd0da]"}`}

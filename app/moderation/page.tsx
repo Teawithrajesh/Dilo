@@ -33,10 +33,10 @@ export default function Moderation() {
                   </p>
                   {r.note && <p className="mt-2 text-small italic text-white/80">&ldquo;{r.note}&rdquo;</p>}
                   <div className="mt-4 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => { const x = d.moderate(r.id, "dismiss"); setMsg(x.ok ? { kind: "ok", text: "Report dismissed." } : { kind: "error", text: x.error }); }} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 text-small font-semibold">
+                    <button type="button" onClick={async () => { const x = await d.moderate(r.id, "dismiss"); setMsg(x.ok ? { kind: "ok", text: "Report dismissed." } : { kind: "error", text: x.error }); }} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 text-small font-semibold">
                       Keep it up
                     </button>
-                    <button type="button" onClick={() => { const x = d.moderate(r.id, "remove"); setMsg(x.ok ? { kind: "ok", text: "Removed. The reporter was told." } : { kind: "error", text: x.error }); }} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#ffd0da] text-small font-bold text-navy">
+                    <button type="button" onClick={async () => { const x = await d.moderate(r.id, "remove"); setMsg(x.ok ? { kind: "ok", text: "Removed. The reporter was told." } : { kind: "error", text: x.error }); }} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#ffd0da] text-small font-bold text-navy">
                       Remove
                     </button>
                   </div>

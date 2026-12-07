@@ -122,3 +122,9 @@ export async function db<T = unknown>(path: string, init: { method?: string; bod
     return { ok: false, error: "No internet? Please check your connection and try again." };
   }
 }
+
+/** True when this browser holds a real login (live build only). Synchronous, for first paint. */
+export const hasSession = () => authEnabled() && !!load();
+
+/** Calls a database function (RPC) as the signed-in person. */
+export const rpc = <T = unknown,>(name: string, args: Record<string, unknown> = {}) => db<T>(`rpc/${name}`, { method: "POST", body: args });
