@@ -19,10 +19,13 @@ another session. This file is the shared memory: **read it at the start, update 
 - **Step 3b (7 Dec, PR `step3b-photos`):** photos in private Supabase Storage on the live app. New migration
   `0005_photos.sql` (private bucket `photos`, 200 KB, JPG/PNG/WebP; folders `<user>/` = my profile photo + "I gave"
   selfies, `c/<community>/` = cover/photo (owner/admin), `e/<event>/` = celebration photo/card (organisers);
-  reading needs the same right as seeing the thing; photos are shown through 1-hour signed links). **NOT applied yet —
-  needs a fresh backup + founder's "हाँ".** App: upload/sign/remove (`lib/real/photos.ts`), a photo shows only after it
+  reading needs the same right as seeing the thing; photos are shown through 1-hour signed links). **Applied to
+  Supabase 7 Dec (founder's "हाँ", after backup #4 ✅).** Verified live: bucket private, 200 KB, JPG/PNG/WebP;
+  `photo_access` matches the tested file exactly (md5 de239ed4…); anon can't run it; 3 storage policies (see/add/remove,
+  no update); 4 path checks; survey/feedback/early-access untouched (3/1/2). Advisor: only expected notes. App: upload/sign/remove (`lib/real/photos.ts`), a photo shows only after it
   is really saved (no local-only copies), every photo is now made ≤ 200 KB (founder, 7 Dec; was 500 KB), event photos too, the thank-you
   card shows givers' photos from the database. DB tests 157 ×2, Playwright 432, contrast pass.
+- **PR #50 (Step 3b) merged 7 Dec 10:47 UTC.**
 - **PR #49 (Step 3a) merged 7 Dec.**
 - **Step 3a (7 Dec, PR `step3a-invites`):** joining by invite link on the live app. New migration
   `0004_invites.sql` (join note, `invite_info` preview = community name only, `revoke_invite`, `pending_requests`
