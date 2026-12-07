@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **Email login setup (7 Dec, founder + PR `turnstile-site-key`):** Resend account (Free) ✅, domain dilowish.com
+  verified (Tokyo; only `send`, `rsend`, `resend._domainkey` records added, old MX untouched) ✅, Supabase custom SMTP
+  (`login@dilowish.com` via smtp.resend.com) ✅, templates "Confirm sign up" + "Magic link" with `{{ .Token }}` ✅,
+  Site URL + redirect `https://dilowish.com/**` ✅. Turnstile widget "DILO login" made; its public SITE key is in
+  `config/public-supabase.json` (this PR). **Next, only after this PR is merged and live:** Supabase → Attack Protection
+  → Captcha ON (Turnstile, secret key pasted there by the founder); then rate limits; then test login on dilowish.com.
 - **Step 3b (7 Dec, PR `step3b-photos`):** photos in private Supabase Storage on the live app. New migration
   `0005_photos.sql` (private bucket `photos`, 200 KB, JPG/PNG/WebP; folders `<user>/` = my profile photo + "I gave"
   selfies, `c/<community>/` = cover/photo (owner/admin), `e/<event>/` = celebration photo/card (organisers);
