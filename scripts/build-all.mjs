@@ -9,6 +9,8 @@ import { cpSync, readFileSync, rmSync } from "node:fs";
 const pub = JSON.parse(readFileSync("config/public-supabase.json", "utf8"));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || pub.url;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || pub.publishableKey;
+const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || pub.turnstileSiteKey || "";
+if (turnstile && !/^0x[0-9A-Za-z_-]{10,}$/.test(turnstile)) { console.error("STOP: turnstileSiteKey doesn't look like a Turnstile SITE key (0x…)."); process.exit(1); }
 
 // Safety first: anything prefixed NEXT_PUBLIC_ ends up in the browser. Refuse a secret/service key.
 const jwtRole = (k) => { try { return JSON.parse(Buffer.from(k.split(".")[1] ?? "", "base64url").toString()).role ?? ""; } catch { return ""; } };
@@ -20,9 +22,9 @@ if (/^sb_secret_/.test(key) || (/^eyJ/.test(key) && jwtRole(key) === "service_ro
 const run = (env) => execSync("npx next build", { stdio: "inherit", env: { ...process.env, ...env } });
 const fresh = (to) => { rmSync(to, { recursive: true, force: true }); cpSync("out", to, { recursive: true }); };
 
-run({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "" });
+run({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "" });
 fresh("preview");
 
-run({ NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: key });
+run({ NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: key, NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstile });
 fresh("site");
 console.log("Built preview/ (on-device) and site/ (live, Supabase).");

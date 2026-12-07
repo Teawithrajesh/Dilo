@@ -18,6 +18,7 @@ export default function Privacy() {
 
         <h2 className={h}>What we collect, and why</h2>
         <ul className="mt-2 list-disc space-y-2 pl-6">
+          <li data-testid="account-note"><b>Your account (beta):</b> if you sign in with your email, we keep your email (to send your one-time sign-in code) and the name you choose. Your email is never shown to other people; your name is shown only to people in your own communities. The sign-in code is sent by our email provider (Resend), and an &ldquo;I&apos;m not a robot&rdquo; check by Cloudflare Turnstile protects the sign-in page from spam.</li>
           <li><b>Early access:</b> your email (required), and your name and city if you choose to give them. We use them only to tell you when DILO opens and to invite you to try it.</li>
           <li data-testid="survey-note"><b>Survey:</b> your answers about how your family gives group gifts today, and your name and city if you choose to give them. If you ask for the survey gift, also your phone number or email, used only to tell you when DILO opens and to add your Sparkles. We use the answers only to understand what families need.</li>
           <li><b>Feedback:</b> what you write, your rating, and a name or phone/email only if you add them. We use it only to improve DILO.</li>
@@ -29,10 +30,10 @@ export default function Privacy() {
         <p className="mt-2">We don&apos;t sell or share your details, we don&apos;t use them for ads, and we never ask for your family members&apos; details or any bank or payment details.</p>
 
         <h2 className={h}>Where it&apos;s kept and who can see it</h2>
-        <p className="mt-2">It&apos;s stored with our database provider (Supabase, data centre in Singapore). Only DILO&apos;s founder can read it.</p>
+        <p className="mt-2">It&apos;s stored with our database provider (Supabase, data centre in Singapore). Only DILO&apos;s founder can read early-access, survey and feedback details. What you add inside your account is visible only to you and to the people in the communities you choose.</p>
 
         <h2 className={h}>How long</h2>
-        <p className="mt-2">Early-access details and survey phone numbers/emails are kept until DILO opens and you&apos;ve been invited, or until you ask us to delete them. Feedback is kept for as long as it helps us improve DILO.</p>
+        <p className="mt-2">Early-access details and survey phone numbers/emails are kept until DILO opens and you&apos;ve been invited, or until you ask us to delete them. Feedback is kept for as long as it helps us improve DILO. Your account is kept until you delete it or ask us to.</p>
 
         <h2 className={h}>Your choices</h2>
         <p className="mt-2">You can ask to see, correct or delete your details, or withdraw your consent, at any time{CONTACT_EMAIL ? <> by writing to <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></> : <> through the <Link className="underline" href="/feedback/">feedback form</Link> (add your email so we can reply)</>}. This follows India&apos;s Digital Personal Data Protection Act, 2023.</p>
