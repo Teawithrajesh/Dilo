@@ -167,7 +167,7 @@ export function CelebrationForm({ c }: { c: Celebration }) {
     setBudget(digits ? Number(digits).toLocaleString("en-IN") : "");
   }
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (signedIn && mine.length > 0) {
       if (!title.trim()) return setError(`Please give the ${c.title.toLowerCase()} a name.`);
@@ -180,7 +180,7 @@ export function CelebrationForm({ c }: { c: Celebration }) {
     if (budgetNumber > MAX_BUDGET) return setError("Please enter a budget up to ₹1,00,00,000.");
     setError(null);
     if (signedIn && mine.length > 0) {
-      const r = d.createEvent({ communityId: chosenCommunity, kind: c.slug, title, date, goal: budgetNumber, dream: wish, photo, invitation, forPerson: forPerson || undefined, surprise: surprise && !!forPerson });
+      const r = await d.createEvent({ communityId: chosenCommunity, kind: c.slug, title, date, goal: budgetNumber, dream: wish, photo, invitation, forPerson: forPerson || undefined, surprise: surprise && !!forPerson });
       if (!r.ok) return setError(r.error);
       router.push(`/event/?id=${r.id}`);
       return;

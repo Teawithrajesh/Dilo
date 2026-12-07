@@ -1,7 +1,8 @@
 // Phase 1 demo data. Every name is invented and labelled "Sample" in the UI.
 import type { CelebrationSlug } from "@/lib/celebrations";
 
-export type PersonId = "priya" | "amit" | "neha" | "ravi" | "admin";
+/** Demo ids ("priya", "amit"…) or a real account id (uuid) on the live site. */
+export type PersonId = string;
 export type Role = "owner" | "admin" | "moderator" | "member";
 
 export type Person = { id: PersonId; name: string; short: string; label: string; blurb: string; gradient: string; photo?: string; bio?: string; platformAdmin?: boolean; birthday?: { d: number; m: number }; shareBirthday?: boolean };

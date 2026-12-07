@@ -35,10 +35,10 @@ export function ReportButton({ communityId, target, summary, label = "Report", c
     <form
       noValidate
       data-testid="report-form"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (!reason) return setError("Please choose a reason.");
-        const r = d.report({ communityId, target, summary, reason, note });
+        const r = await d.report({ communityId, target, summary, reason, note });
         if (!r.ok) return setError(r.error);
         setDone(true);
       }}

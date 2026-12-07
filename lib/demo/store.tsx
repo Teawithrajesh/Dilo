@@ -10,6 +10,8 @@ import type { Activity, Community, CommunityType, Contribution, DemoEvent, Invit
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
 import { validCity } from "@/lib/cities";
+import { authEnabled, getSession, rpc, db, signOut as authSignOut, type AuthResult } from "@/lib/auth";
+import { loadAll, type Snapshot } from "@/lib/real/load";
 
 const SESSION_KEY = "dilo-demo-person";
 const INVITE_DAYS = 7;
@@ -40,9 +42,14 @@ export type InviteCheck =
   | { ok: false; reason: "not-found" | "expired" | "revoked" | "used-up"; community?: Community };
 
 type Result = { ok: true } | { ok: false; error: string };
+/** On the live site an action waits for the database, so callers always `await` the answer. */
+type Res<T> = T | Promise<T>;
+const SOON: Result = { ok: false, error: "This part is coming soon in the real app. 🙏" };
 
 type DemoState = {
   ready: boolean;
+  /** True when a real account is signed in on the live site: data comes from the database, not the demo. */
+  live: boolean;
   me: Person | null;
   signIn: (id: PersonId) => void;
   signOut: () => void;
@@ -74,13 +81,13 @@ type DemoState = {
   myNotices: Notice[];
   unread: number;
   // actions
-  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string; circle?: Circle; city?: string }) => string | { error: string };
+  createCommunity: (input: { name: string; type: CommunityType; description: string; gradient: string; coverImage?: string; photo?: string; circle?: Circle; city?: string }) => Res<string | { error: string }>;
   /** My own column for a community on Home (mother's side / father's side / friends / other). Only I see it. */
   circleOf: (communityId: string) => Circle;
   setCircle: (communityId: string, circle: Circle) => void;
   setCommunityImages: (communityId: string, images: { coverImage?: string; photo?: string }) => Result;
-  createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string; forPerson?: PersonId; surprise?: boolean }) => { ok: true; id: string } | { ok: false; error: string };
-  revealSurprise: (eventId: string) => Result;
+  createEvent: (input: { communityId: string; kind: CelebrationSlug; title: string; date: string; goal: number; dream: string; photo?: string; invitation?: string; forPerson?: PersonId; surprise?: boolean }) => Res<{ ok: true; id: string } | { ok: false; error: string }>;
+  revealSurprise: (eventId: string) => Res<Result>;
   /** Is this celebration a surprise that is still hidden from its person? */
   isHiddenSurprise: (e: DemoEvent) => boolean;
   wishBoxOf: (personId: PersonId) => WishBoxItem[];
@@ -89,45 +96,45 @@ type DemoState = {
   setEventImages: (eventId: string, images: { photo?: string; invitation?: string }) => void;
   createInvite: (communityId: string) => InviteLink | null;
   revokeInvite: (code: string) => void;
-  requestToJoin: (communityId: string, viaCode?: string, note?: string) => Result;
-  decide: (communityId: string, personId: PersonId, approve: boolean) => Result;
-  setRole: (communityId: string, personId: PersonId, role: Role) => Result;
-  removeMember: (communityId: string, personId: PersonId) => Result;
-  leave: (communityId: string) => Result;
+  requestToJoin: (communityId: string, viaCode?: string, note?: string) => Res<Result>;
+  decide: (communityId: string, personId: PersonId, approve: boolean) => Res<Result>;
+  setRole: (communityId: string, personId: PersonId, role: Role) => Res<Result>;
+  removeMember: (communityId: string, personId: PersonId) => Res<Result>;
+  leave: (communityId: string) => Res<Result>;
   markAllRead: () => void;
   // Step 6: wishlist, contributions, feed
   isOrganiser: (eventId: string) => boolean;
   wishesFor: (eventId: string) => Wish[];
-  addWish: (eventId: string, w: { title: string; cost: number; priority: Priority; link?: string }) => Result;
-  updateWish: (wishId: string, patch: Partial<Pick<Wish, "title" | "cost" | "priority" | "link">>) => Result;
+  addWish: (eventId: string, w: { title: string; cost: number; priority: Priority; link?: string }) => Res<Result>;
+  updateWish: (wishId: string, patch: Partial<Pick<Wish, "title" | "cost" | "priority" | "link">>) => Res<Result>;
   moveWish: (wishId: string, dir: -1 | 1) => void;
   toggleFulfilled: (wishId: string) => void;
   contributionsFor: (eventId: string) => (Contribution & { shownName: string; isMine: boolean })[];
   /** "I gave · मैंने दिया": record that I gave. No amount. Optional message, photo and consent to show it on the thank-you card. */
-  recordContribution: (eventId: string, c: { wishId?: string; message?: string; anonymous: boolean; photo?: string; showPhoto?: boolean }) => Result;
+  recordContribution: (eventId: string, c: { wishId?: string; message?: string; anonymous: boolean; photo?: string; showPhoto?: boolean }) => Res<Result>;
   /** The thank-you card for a wish that came true. Only its recipient can open it. */
   thankCard: (wishId: string) => ThankCard | null;
   /** My memory wall (यादों की दीवार): every thank-you card I received, newest first. */
   myThankCards: ThankCard[];
-  confirmContribution: (contributionId: string) => Result;
-  removeContribution: (contributionId: string) => Result;
+  confirmContribution: (contributionId: string) => Res<Result>;
+  removeContribution: (contributionId: string) => Res<Result>;
   feed: (communityId: string) => Activity[];
   /** Wishes and goals that came true, in my communities only, newest first. */
   dreamsCameTrue: DreamCameTrue[];
   // Step 7: profile, privacy, safety, admin
   person: (id: PersonId) => Person;
-  updateProfile: (p: { name?: string; bio?: string; photo?: string; birthday?: Birthday | null; shareBirthday?: boolean }) => Result;
+  updateProfile: (p: { name?: string; bio?: string; photo?: string; birthday?: Birthday | null; shareBirthday?: boolean }) => Res<Result>;
   anonymousByDefault: boolean;
   setAnonymousByDefault: (on: boolean) => void;
   exportMyData: () => object;
-  deleteAccount: () => Result;
+  deleteAccount: () => Res<Result>;
   blocked: PersonId[];
   block: (id: PersonId) => void;
   unblock: (id: PersonId) => void;
-  report: (r: { communityId: string; target: ReportTarget; summary: string; reason: ReportReason; note?: string }) => Result;
+  report: (r: { communityId: string; target: ReportTarget; summary: string; reason: ReportReason; note?: string }) => Res<Result>;
   reportsFor: (communityId: string) => Report[];
   moderatedCommunities: Community[];
-  moderate: (reportId: string, action: "remove" | "dismiss") => Result;
+  moderate: (reportId: string, action: "remove" | "dismiss") => Res<Result>;
   isSuspended: (communityId: string) => boolean;
   // platform admin only
   isPlatformAdmin: boolean;
@@ -136,7 +143,7 @@ type DemoState = {
   allCommunities: (Community & { members: number; suspended: boolean })[];
   /** Admin only: kind + date of every celebration, for city-wise demand. No titles, names, dreams or amounts. */
   adminCelebrations: { communityId: string; kind: CelebrationSlug; date: string }[];
-  setSuspended: (communityId: string, on: boolean) => Result;
+  setSuspended: (communityId: string, on: boolean) => Res<Result>;
   actions: ModerationAction[];
 };
 
@@ -156,7 +163,9 @@ function slugify(name: string) {
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [live, setLive] = useState(false);
   const [meId, setMeId] = useState<PersonId | null>(null);
+  const [people, setPeople] = useState<Person[]>(seed.people);
   const [communities, setCommunities] = useState<Community[]>(seed.communities);
   const [memberships, setMemberships] = useState<Membership[]>(seed.memberships);
   const [links, setLinks] = useState<InviteLink[]>(seed.inviteLinks);
@@ -197,17 +206,98 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return r;
   }, []);
 
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(SESSION_KEY) as PersonId | null;
-      if (saved && seed.people.some((p) => p.id === saved)) setMeId(saved);
-    } catch {
-      /* storage blocked: stay signed out */
-    }
-    setReady(true);
+  // Live site, real account: photos picked on this phone stay on this phone until Step 3 (uploads).
+  // They are kept here so a reload from the database doesn't drop them.
+  const extras = useRef<Record<string, { photo?: string; invitation?: string; coverImage?: string; gradient?: string }>>({});
+  const keep = (id: string, e: { photo?: string; invitation?: string; coverImage?: string; gradient?: string }) => {
+    const clean = Object.fromEntries(Object.entries(e).filter(([, v]) => v));
+    extras.current[id] = { ...extras.current[id], ...clean };
+  };
+
+  const apply = useCallback((uid: string, v: Snapshot) => {
+    const imgs = extras.current;
+    const merge = <T extends { id: string }>(list: T[]) => list.map((x) => ({ ...x, ...imgs[x.id] }));
+    setPeople(merge(v.people));
+    setCommunities(merge(v.communities));
+    setMemberships(v.memberships);
+    setEvents(merge(v.events));
+    setWishes(v.wishes);
+    setContribs(v.contribs);
+    setNotices(v.notices);
+    setActivity(v.activity);
+    setBlocks(v.blocked.map((who) => ({ by: uid, who })));
+    setProfiles({ [uid]: { birthday: v.mine.birthday, shareBirthday: v.mine.shareBirthday } });
+    setAnonDefault({ [uid]: v.mine.anonymousDefault });
   }, []);
 
+  /** Live site: fetch everything I may see again. Returns an error message, or null when it worked. */
+  const reload = useCallback(async (uid: string) => {
+    const r = await loadAll(uid);
+    if (r.ok) apply(uid, r.value);
+    return r.ok ? null : r.error;
+  }, [apply]);
+
+  const toDemo = useCallback(() => {
+    setLive(false);
+    setMeId(null);
+    setPeople(seed.people);
+    setCommunities(seed.communities);
+    setMemberships(seed.memberships);
+    setEvents(seed.events);
+    setWishes(seed.wishes);
+    setContribs(seed.contributions);
+    setNotices(seed.notices);
+    setActivity(seed.activity);
+    setBlocks([]);
+    setProfiles({});
+    extras.current = {};
+  }, []);
+
+  const wasLive = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    // A real login (live site only) wins over the demo people. Otherwise: the demo person picked in this tab.
+    const sync = async () => {
+      const s = authEnabled() ? await getSession() : null;
+      if (!alive) return;
+      if (s) {
+        wasLive.current = true;
+        setLive(true);
+        setMeId(s.user.id);
+        await reload(s.user.id);
+      } else {
+        if (wasLive.current) { wasLive.current = false; toDemo(); }
+        try {
+          const saved = sessionStorage.getItem(SESSION_KEY) as PersonId | null;
+          if (saved && seed.people.some((p) => p.id === saved)) setMeId(saved);
+        } catch {
+          /* storage blocked: stay signed out */
+        }
+      }
+      if (alive) setReady(true);
+    };
+    sync();
+    // Signing in or out on /login/ (or in another tab) switches between the real app and the demo.
+    const onAuth = () => { setReady(false); sync(); };
+    // Coming back to the app: fetch what others changed meanwhile.
+    const onShow = async () => {
+      if (document.visibilityState !== "visible") return;
+      const s = authEnabled() ? await getSession() : null;
+      if (s && alive) reload(s.user.id);
+    };
+    window.addEventListener("dilo-auth", onAuth);
+    window.addEventListener("storage", onAuth);
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      alive = false;
+      window.removeEventListener("dilo-auth", onAuth);
+      window.removeEventListener("storage", onAuth);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [reload, toDemo]);
+
   const signIn = useCallback((id: PersonId) => {
+    if (live) return; // a real account is signed in; demo people are not mixed in
     setMeId(id);
     try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* ignore */ }
     // A new member gets the founder's welcome letter (by email from Phase 2; in the app for now).
@@ -223,13 +313,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    if (live) { toDemo(); void authSignOut(); return; }
     setMeId(null);
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
-  }, []);
+  }, [live, toDemo]);
 
   const value = useMemo<DemoState>(() => {
     const person = (id: PersonId): Person => {
-      const base = seed.people.find((p) => p.id === id)!;
+      const base = people.find((p) => p.id === id) ?? { id, name: "A member", short: "Member", label: "Member", blurb: "", gradient: "from-violet to-pink" };
       const o = profiles[id] ?? {};
       const name = o.name?.trim() || base.name;
       return { ...base, ...o, name, short: o.name?.trim() ? name.split(" ")[0] : base.short };
@@ -242,7 +333,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const today = new Date().toISOString().slice(0, 10);
     // Birthday wishes for people who share a community with me and chose to share their birthday.
     const day = todayKey();
-    const birthdayNotices: Notice[] = !meId ? [] : seed.people
+    const birthdayNotices: Notice[] = !meId ? [] : people
       .filter((p) => p.id !== meId && !p.platformAdmin)
       .filter((p) => { const o = profiles[p.id]; return !!o?.shareBirthday && isBirthdayToday(o.birthday); })
       .filter((p) => memberships.some((m) => m.personId === p.id && memberships.some((x) => x.personId === meId && x.communityId === m.communityId)))
@@ -328,8 +419,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return null;
     };
 
+    // Live site: run the database call, then fetch fresh data so every screen shows the truth.
+    const run = async (call: Promise<AuthResult<unknown>>): Promise<Result> => {
+      const r = await call;
+      if (meId) await reload(meId);
+      return r.ok ? { ok: true } : { ok: false, error: r.error };
+    };
+
     return {
       ready,
+      live,
       me,
       signIn,
       signOut,
@@ -342,7 +441,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       memberCount: (cid) => memberships.filter((m) => m.communityId === cid).length + (seed.extraMemberCounts[cid] ?? 0),
       event: (id) => findEvent(id),
       eventsIn: (cid) => liveEvents.filter((e) => e.communityId === cid),
-      calendarBirthdays: !meId ? [] : seed.people
+      calendarBirthdays: !meId ? [] : people
         .filter((p) => !p.platformAdmin)
         .map((p) => ({ p, o: profiles[p.id] }))
         .filter(({ p, o }) => !!o?.birthday && (p.id === meId || (!!o.shareBirthday && shares(p.id))))
@@ -353,6 +452,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const key = `${meId}>${pid}@${today}`;
         if (bdayWishes.includes(key)) return { ok: true };
         setBdayWishes((w) => [...w, key]);
+        if (live) return { ok: true }; // live: saved on this phone only for now
         notify([pid], `🎂 ${person(meId).name} wished you a happy birthday! · जन्मदिन मुबारक!`);
         return { ok: true };
       },
@@ -391,6 +491,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       createCommunity: ({ name, type, description, gradient, coverImage, photo, circle, city }) => once(`createCommunity:${meId}:${name.trim()}`, () => {
         if (findPaymentDetails(name, description)) return { error: PAYMENT_BLOCKED };
         if (!validCity(city)) return { error: "Please pick a city from the list." };
+        if (live) return (async () => {
+          const r = await rpc<string>("create_community", { p_name: name.trim(), p_type: type, p_description: description.trim() || null, p_city: city || null });
+          if (!r.ok) return { error: r.error };
+          keep(r.value, { gradient, coverImage, photo });
+          if (meId && circle) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [r.value]: circle } }));
+          if (meId) await reload(meId);
+          return r.value;
+        })();
         const id = slugify(name);
         if (meId && circle) setCircles((all) => ({ ...all, [meId]: { ...(all[meId] ?? {}), [id]: circle } }));
         setCommunities((c) => [...c, { id, name: name.trim(), type, description: description.trim(), gradient, coverImage, photo, ...(city ? { city } : {}) }]);
@@ -408,6 +516,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       setCommunityImages: (cid, images) => {
         if (!can.editCommunity(roleIn(cid))) return { ok: false, error: "Only owners and admins can change the photos." };
+        if (live) keep(cid, images);
         setCommunities((c) => c.map((x) => (x.id === cid ? { ...x, ...images } : x)));
         return { ok: true };
       },
@@ -418,6 +527,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (forPerson && roleOf(communityId, forPerson) === null) return { ok: false, error: "Please choose someone from this community." };
         if (surprise && !forPerson) return { ok: false, error: "Choose who the surprise is for." };
         if (surprise && forPerson === meId) return { ok: false, error: "You can't plan a surprise for yourself. 🙂" };
+        if (live) return (async () => {
+          const r = await rpc<string>("create_event", { p_community: communityId, p_kind: kind, p_title: title.trim(), p_date: date, p_dream: dream.trim(), p_goal: goal, p_for: forPerson ?? null, p_surprise: !!surprise });
+          if (!r.ok) return { ok: false as const, error: r.error };
+          keep(r.value, { photo, invitation });
+          await reload(meId);
+          return { ok: true as const, id: r.value };
+        })();
         const id = slugify(title);
         setEvents((e) => [...e, { id, communityId, kind, title: title.trim(), date, goal, recorded: 0, wishes: 0, dream: dream.trim(), createdBy: meId, photo, invitation, forPerson, surprise: !!surprise }]);
         // Every member of the community hears about it (except the person who added it, and the surprise person).
@@ -438,6 +554,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const e = events.find((x) => x.id === eid);
         if (!e || !e.surprise || e.revealedAt) return { ok: false, error: "This isn't a hidden surprise." };
         if (!isOrganiser(eid)) return { ok: false, error: "Only the organiser can reveal the surprise." };
+        if (live) return run(rpc("reveal_surprise", { p_event: eid }));
         setEvents((list) => list.map((x) => (x.id === eid ? { ...x, revealedAt: Date.now() } : x)));
         if (e.forPerson) notify([e.forPerson], `🎁 Surprise! Your family planned ${e.title} for you. Tap to see it. ❤️`, `/event/?id=${eid}`);
         const ready = wishes.filter((w) => w.eventId === eid && w.fulfilled);
@@ -461,11 +578,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       removeFromWishBox: (id) => setWishBox((list) => list.filter((w) => !(w.id === id && w.personId === meId))),
 
       setEventImages: (eventId, images) => {
+        if (live) keep(eventId, images);
         setEvents((e) => e.map((x) => (x.id === eventId && roleIn(x.communityId) !== null ? { ...x, ...images } : x)));
       },
 
       createInvite: (cid) => once(`createInvite:${meId}:${cid}`, () => {
-        if (!meId || !can.invite(roleIn(cid))) return null;
+        if (!meId || !can.invite(roleIn(cid)) || live) return null; // live: invite links arrive in Step 3
         const link: InviteLink = { code: randomCode(), communityId: cid, createdBy: meId, expiresAt: Date.now() + INVITE_DAYS * 86_400_000, revoked: false, maxUses: 20, uses: 0 };
         setLinks((l) => [link, ...l]);
         return link;
@@ -477,6 +595,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       requestToJoin: (cid, viaCode, note) => once(`requestToJoin:${meId}:${cid}`, () => {
         if (!meId) return { ok: false, error: "Please sign in first." };
+        if (live) return SOON;
         if (roleIn(cid) !== null) return { ok: false, error: "You're already a member." };
         if (requests.some((r) => r.communityId === cid && r.personId === meId)) return { ok: false, error: "Your request is already waiting." };
         const n = note?.trim() || undefined;
@@ -496,6 +615,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       decide: (cid, pid, approve) => once(`decide:${cid}:${pid}`, () => {
         if (!can.approveMembers(roleIn(cid))) return { ok: false, error: "Only owners, admins and moderators can do this." };
+        if (live) return SOON;
         if (!requests.some((r) => r.communityId === cid && r.personId === pid)) return { ok: false, error: "That request is no longer waiting." };
         setRequests((r) => r.filter((x) => !(x.communityId === cid && x.personId === pid)));
         const name = community(cid)?.name ?? "the community";
@@ -514,6 +634,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setRole: (cid, pid, role) => once(`setRole:${cid}:${pid}:${role}`, () => {
         const target = roleOf(cid, pid);
         if (!target || !can.changeRole(roleIn(cid), target) || role === "owner") return { ok: false, error: "You can't change this person's role." };
+        if (live) return run(rpc("set_role", { p_community: cid, p_user: pid, p_role: role }));
         setMemberships((m) => m.map((x) => (x.communityId === cid && x.personId === pid ? { ...x, role } : x)));
         notify([pid], `You are now a ${role} in ${community(cid)?.name}.`);
         return { ok: true };
@@ -524,6 +645,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const rule = lastOwnerRule(cid, pid, false);
         if (rule) return { ok: false, error: rule };
         if (!can.remove(roleIn(cid), target!)) return { ok: false, error: "You can't remove this person." };
+        if (live) return run(rpc("remove_member", { p_community: cid, p_user: pid }));
         setMemberships((m) => m.filter((x) => !(x.communityId === cid && x.personId === pid)));
         notify([pid], `You were removed from ${community(cid)?.name}.`);
         return { ok: true };
@@ -533,11 +655,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!meId) return { ok: false, error: "Not signed in." };
         const rule = lastOwnerRule(cid, meId, true);
         if (rule) return { ok: false, error: rule };
+        if (live) return run(rpc("leave_community", { p_community: cid }));
         setMemberships((m) => m.filter((x) => !(x.communityId === cid && x.personId === meId)));
         return { ok: true };
       },
 
       markAllRead: () => {
+        if (live) void db("notifications?read=eq.false", { method: "PATCH", body: { read: true }, prefer: "return=minimal" });
         setNotices((n) => n.map((x) => (x.personId === meId ? { ...x, read: true } : x)));
         setReadBirthdays((r) => Array.from(new Set([...r, ...birthdayNotices.map((b) => b.id)])));
       },
@@ -551,6 +675,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!Number.isInteger(w.cost) || w.cost <= 0) return { ok: false, error: "Please enter the cost in whole rupees." };
         if (findPaymentDetails(w.title, w.link)) return { ok: false, error: PAYMENT_BLOCKED };
         const pos = Math.max(0, ...wishes.filter((x) => x.eventId === eid).map((x) => x.position)) + 1;
+        if (live) return run(db("wishes", { method: "POST", body: { event_id: eid, title: w.title.trim(), cost: w.cost, priority: w.priority, link: w.link?.trim() || null, position: pos }, prefer: "return=minimal" }));
         setWishes((list) => [...list, { id: `w-${Date.now()}`, eventId: eid, title: w.title.trim(), cost: w.cost, priority: w.priority, link: w.link?.trim() || undefined, fulfilled: false, position: pos }]);
         const e = findEvent(eid)!;
         log(e.communityId, `${person(meId!).short} added a wish to ${e.title}: ${w.title.trim()}.`, eid);
@@ -563,6 +688,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (patch.title !== undefined && !patch.title.trim()) return { ok: false, error: "Please name the wish." };
         if (patch.cost !== undefined && (!Number.isInteger(patch.cost) || patch.cost <= 0)) return { ok: false, error: "Please enter the cost in whole rupees." };
         if (findPaymentDetails(patch.title, patch.link)) return { ok: false, error: PAYMENT_BLOCKED };
+        if (live) {
+          const body: Record<string, unknown> = {};
+          if (patch.title !== undefined) body.title = patch.title.trim();
+          if (patch.cost !== undefined) body.cost = patch.cost;
+          if (patch.priority !== undefined) body.priority = patch.priority;
+          if (patch.link !== undefined) body.link = patch.link.trim() || null;
+          return run(db(`wishes?id=eq.${wid}`, { method: "PATCH", body, prefer: "return=minimal" }));
+        }
         setWishes((list) => list.map((x) => (x.id === wid ? { ...x, ...patch, title: (patch.title ?? x.title).trim() } : x)));
         return { ok: true };
       },
@@ -575,12 +708,22 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const j = i + dir;
         if (j < 0 || j >= sorted.length) return;
         const a = sorted[i], b = sorted[j];
+        if (live) {
+          // Swap the two positions in the database, then refresh.
+          void Promise.all([
+            db(`wishes?id=eq.${a.id}`, { method: "PATCH", body: { position: b.position }, prefer: "return=minimal" }),
+            db(`wishes?id=eq.${b.id}`, { method: "PATCH", body: { position: a.position }, prefer: "return=minimal" }),
+          ]).then(() => meId && reload(meId));
+          setWishes((list) => list.map((x) => (x.id === a.id ? { ...x, position: b.position } : x.id === b.id ? { ...x, position: a.position } : x)));
+          return;
+        }
         setWishes((list) => list.map((x) => (x.id === a.id ? { ...x, position: b.position } : x.id === b.id ? { ...x, position: a.position } : x)));
       },
 
       toggleFulfilled: (wid) => once(`toggleFulfilled:${wid}`, () => {
         const w = wishes.find((x) => x.id === wid);
         if (!w || !isOrganiser(w.eventId)) return;
+        if (live) { void run(rpc("set_wish_fulfilled", { p_wish: wid, p_on: !w.fulfilled })); return; }
         const next = wishes.map((x) => (x.id === wid ? { ...x, fulfilled: !x.fulfilled, fulfilledAt: x.fulfilled ? undefined : Date.now() } : x));
         setWishes(next);
         if (!w.fulfilled) {
@@ -625,6 +768,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if ((c.message?.trim().length ?? 0) > 120) return { ok: false, error: "Please keep the message under 120 characters." };
         // A photo appears on the card only with consent, and never for an anonymous record.
         const showPhoto = !!c.showPhoto && !c.anonymous;
+        // Live: photos on the thank-you card arrive with uploads in Step 3; the record itself is saved now.
+        if (live) return run(rpc("record_contribution", { p_event: eid, p_wish: c.wishId || null, p_message: c.message?.trim() || null, p_anonymous: c.anonymous }));
         setContribs((list) => [...list, { id: `c-${Date.now()}`, eventId: eid, personId: meId, wishId: c.wishId || undefined, message: c.message?.trim() || undefined, photo: showPhoto ? c.photo : undefined, showPhoto, anonymous: c.anonymous, status: "self_reported", when: "Just now" }]);
         const who = c.anonymous ? "Someone" : person(meId).short;
         log(e.communityId, `${who} gave for ${e.title}. 💛`, eid);
@@ -635,6 +780,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       confirmContribution: (id) => once(`confirm:${id}`, () => {
         const c = contribs.find((x) => x.id === id);
         if (!c || !isOrganiser(c.eventId)) return { ok: false, error: "Only the organiser can confirm." };
+        if (live) return run(rpc("confirm_contribution", { p_contribution: id }));
         setContribs((list) => list.map((x) => (x.id === id ? { ...x, status: "confirmed" } : x)));
         const e = findEvent(c.eventId)!;
         if (c.personId !== "sample") notify([c.personId], `${person(meId!).short} confirmed that you gave for ${e.title}. Thank you!`);
@@ -644,6 +790,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       removeContribution: (id) => {
         const c = contribs.find((x) => x.id === id);
         if (!c || c.personId !== meId || c.status !== "self_reported") return { ok: false, error: "You can only remove your own record before it's confirmed." };
+        if (live) return run(db(`contributions?id=eq.${id}`, { method: "DELETE", prefer: "return=minimal" }));
         setContribs((list) => list.filter((x) => x.id !== id));
         return { ok: true };
       },
@@ -677,6 +824,24 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (name !== undefined && !name.trim()) return { ok: false, error: "Please enter your name." };
         if (birthday && !validBirthday(birthday)) return { ok: false, error: "Please choose a real date for your birthday." };
         if (findPaymentDetails(name, bio)) return { ok: false, error: PAYMENT_BLOCKED };
+        if (live) {
+          if (photo) keep(meId, { photo });
+          const pub: Record<string, unknown> = {};
+          if (name !== undefined) pub.display_name = name.trim().slice(0, 40);
+          if (bio !== undefined) pub.bio = bio.trim().slice(0, 140) || null;
+          const priv: Record<string, unknown> = {};
+          if (birthday === null) Object.assign(priv, { birthday_day: null, birthday_month: null, share_birthday: false });
+          else if (birthday) Object.assign(priv, { birthday_day: birthday.d, birthday_month: birthday.m });
+          if (shareBirthday !== undefined) priv.share_birthday = !!shareBirthday && (birthday !== null) && !!(birthday ?? profiles[meId]?.birthday);
+          return (async () => {
+            const calls: Promise<AuthResult<unknown>>[] = [];
+            if (Object.keys(pub).length) calls.push(db(`profiles?id=eq.${meId}`, { method: "PATCH", body: pub, prefer: "return=minimal" }));
+            if (Object.keys(priv).length) calls.push(db(`profile_private?id=eq.${meId}`, { method: "PATCH", body: priv, prefer: "return=minimal" }));
+            const bad = (await Promise.all(calls)).find((r) => !r.ok);
+            await reload(meId);
+            return bad && !bad.ok ? { ok: false as const, error: bad.error } : { ok: true as const };
+          })();
+        }
         setProfiles((p) => {
           const cur: ProfileEdit = { ...p[meId] };
           if (name !== undefined) cur.name = name.trim().slice(0, 40);
@@ -690,7 +855,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
       anonymousByDefault: !!(meId && anonDefault[meId]),
-      setAnonymousByDefault: (on) => { if (meId) setAnonDefault((a) => ({ ...a, [meId]: on })); },
+      setAnonymousByDefault: (on) => {
+        if (!meId) return;
+        setAnonDefault((a) => ({ ...a, [meId]: on }));
+        if (live) void db(`profile_private?id=eq.${meId}`, { method: "PATCH", body: { anonymous_default: on }, prefer: "return=minimal" });
+      },
 
       exportMyData: () => {
         if (!meId) return {};
@@ -711,6 +880,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       deleteAccount: () => {
         if (!meId) return { ok: false, error: "Not signed in." };
+        if (live) return { ok: false, error: "To delete your account, please use Feedback and write “delete my account”. We'll do it within 7 days. Self-delete is coming soon." };
         const lastOwnerOf = communities.filter((c) => roleOf(c.id, meId) === "owner" && ownersOf(c.id).length <= 1);
         if (lastOwnerOf.length) return { ok: false, error: `You're the only owner of ${lastOwnerOf.map((c) => c.name).join(", ")}. Make someone else an owner first.` };
         setMemberships((m) => m.filter((x) => x.personId !== meId));
@@ -725,11 +895,22 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
 
       blocked: blocks.filter((b) => b.by === meId).map((b) => b.who),
-      block: (id) => { if (meId && id !== meId) setBlocks((b) => (b.some((x) => x.by === meId && x.who === id) ? b : [...b, { by: meId, who: id }])); },
-      unblock: (id) => setBlocks((b) => b.filter((x) => !(x.by === meId && x.who === id))),
+      block: (id) => {
+        if (!meId || id === meId) return;
+        if (live && !blocks.some((x) => x.by === meId && x.who === id)) void db("blocks", { method: "POST", body: { blocker: meId, blocked: id }, prefer: "return=minimal" });
+        setBlocks((b) => (b.some((x) => x.by === meId && x.who === id) ? b : [...b, { by: meId, who: id }]));
+      },
+      unblock: (id) => {
+        if (live) void db(`blocks?blocked=eq.${id}`, { method: "DELETE", prefer: "return=minimal" });
+        setBlocks((b) => b.filter((x) => !(x.by === meId && x.who === id)));
+      },
 
       report: ({ communityId, target, summary, reason, note }) => once(`report:${meId}:${JSON.stringify(target)}`, () => {
         if (!meId || roleIn(communityId) === null) return { ok: false, error: "Only members can report." };
+        if (live) {
+          const [type, tid] = target.type === "member" ? ["member", target.personId] : target.type === "event" ? ["event", target.eventId] : ["contribution", target.contributionId];
+          return run(rpc("report_content", { p_community: communityId, p_target_type: type, p_target: tid, p_summary: summary.slice(0, 200), p_reason: reason, p_note: note?.trim() || null }));
+        }
         const r: Report = { id: `r-${Date.now()}`, communityId, reporterId: meId, target, summary, reason, note: note?.trim() || undefined, status: "open", when: "Just now" };
         setReports((list) => [r, ...list]);
         notify(approversOf(communityId).filter((p) => p !== meId), `New report in ${community(communityId)?.name}: ${summary}. Please review.`);
@@ -739,6 +920,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       moderatedCommunities: communities.filter((c) => can.approveMembers(roleIn(c.id))),
 
       moderate: (reportId, action) => once(`moderate:${reportId}`, () => {
+        if (live) return SOON;
         const r = reports.find((x) => x.id === reportId);
         if (!r || !meId) return { ok: false, error: "Report not found." };
         if (!can.approveMembers(roleIn(r.communityId))) return { ok: false, error: "Only owners, admins and moderators can act on reports." };
@@ -761,7 +943,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
       isPlatformAdmin: !!me?.platformAdmin,
       adminStats: {
-        people: seed.people.filter((p) => !p.platformAdmin).length + Object.values(seed.extraMemberCounts).reduce((a, b) => a + b, 0),
+        people: people.filter((p) => !p.platformAdmin).length + Object.values(seed.extraMemberCounts).reduce((a, b) => a + b, 0),
         communities: communities.length,
         celebrations: liveEvents.length,
         records: contribs.length,
@@ -774,7 +956,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         : [],
       adminCelebrations: me?.platformAdmin ? events.filter((e) => !e.removed).map((e) => ({ communityId: e.communityId, kind: e.kind, date: e.date })) : [],
       setSuspended: (cid, on) => {
-        if (!me?.platformAdmin) return { ok: false, error: "Only the platform admin can do this." };
+        if (!me?.platformAdmin || live) return { ok: false, error: "Only the platform admin can do this." };
         setSuspendedList((l) => (on ? [...new Set([...l, cid])] : l.filter((x) => x !== cid)));
         setActions((a) => [{ id: `m-${Date.now()}`, reportId: "", byId: meId!, action: on ? "suspended" : "restored", when: "Just now" }, ...a]);
         notify(memberships.filter((m) => m.communityId === cid).map((m) => m.personId), on ? `${community(cid)?.name} was suspended by DILO while we review a report.` : `${community(cid)?.name} is active again.`);
@@ -782,7 +964,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       actions,
     };
-  }, [ready, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, bdayWishes, wishBox, labels, circles, signIn, signOut, once]);
+  }, [ready, live, people, reload, meId, communities, memberships, links, requests, notices, events, wishes, contribs, activity, profiles, anonDefault, blocks, reports, suspended, actions, readBirthdays, bdayWishes, wishBox, labels, circles, signIn, signOut, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

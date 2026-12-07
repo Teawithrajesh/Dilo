@@ -95,7 +95,7 @@ function Join({ code }: { code: string }) {
                   {(err || payWarn) && <p role="alert" className="mt-2 text-left text-small text-[#ffd0da]">{err ?? PAYMENT_BLOCKED}</p>}
                   <button
                     type="button"
-                    onClick={() => { const r = d.requestToJoin(check.community.id, code, note); if (!r.ok) setErr(r.error); }}
+                    onClick={async () => { const r = await d.requestToJoin(check.community.id, code, note); if (!r.ok) setErr(r.error); }}
                     className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-orange font-display font-bold text-navy"
                   >
                     Request to join

@@ -1,0 +1,117 @@
+// Step 2b: reads the signed-in person's real data from Supabase and shapes it like the demo data,
+// so every screen works unchanged. Row-level security on the database decides what comes back:
+// only my communities, the people in them, and celebrations I am allowed to see.
+import { db, rpc } from "@/lib/auth";
+import { coverChoices, type Activity, type Community, type CommunityType, type Contribution, type DemoEvent, type Membership, type Notice, type Person, type Priority, type Role, type Wish } from "@/lib/demo/data";
+import type { CelebrationSlug } from "@/lib/celebrations";
+import type { Birthday } from "@/lib/birthday";
+
+export type Snapshot = {
+  people: Person[];
+  communities: Community[];
+  memberships: Membership[];
+  events: DemoEvent[];
+  wishes: Wish[];
+  contribs: Contribution[];
+  notices: Notice[];
+  activity: Activity[];
+  blocked: string[];
+  mine: { birthday?: Birthday; shareBirthday: boolean; anonymousDefault: boolean };
+};
+
+const GRADIENTS = ["from-pink to-orange", "from-violet to-pink", "from-orange to-gold", "from-[#2bb3a3] to-violet", "from-gold to-orange"];
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+export const pick = <T,>(list: T[], id: string) => list[hash(id) % list.length];
+
+/** "Just now", "5m ago", "3h ago", "Yesterday", or a date like "4 Dec". */
+export function ago(iso: string, now = Date.now()) {
+  const ms = now - new Date(iso).getTime();
+  if (!(ms >= 0) || ms < 60_000) return "Just now";
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
+  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
+  if (ms < 2 * 86_400_000) return "Yesterday";
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : undefined);
+
+type Row = Record<string, unknown>;
+const s = (r: Row, k: string) => (r[k] == null ? undefined : String(r[k]));
+
+export function toPerson(r: Row): Person {
+  const name = s(r, "display_name") ?? "A member";
+  return { id: String(r.id), name, short: name.split(" ")[0], label: "Member", blurb: "", gradient: pick(GRADIENTS, String(r.id)), bio: s(r, "bio") };
+}
+
+export function toEvent(r: Row, wishCount: number): DemoEvent {
+  return {
+    id: String(r.id),
+    communityId: String(r.community_id),
+    kind: r.kind as CelebrationSlug,
+    title: String(r.title),
+    date: String(r.event_date),
+    goal: Number(r.goal),
+    wishes: wishCount,
+    dream: String(r.dream),
+    createdBy: s(r, "created_by"),
+    forPerson: s(r, "for_person"),
+    surprise: !!r.surprise,
+    revealedAt: ms(r.revealed_at as string | null),
+    celebrated: !!r.celebrated_at,
+    celebratedAt: ms(r.celebrated_at as string | null),
+    removed: !!r.removed,
+  };
+}
+
+export async function loadAll(me: string): Promise<{ ok: true; value: Snapshot } | { ok: false; error: string }> {
+  const [c, m, p, priv, e, w, n, a, b] = await Promise.all([
+    db<Row[]>("communities?select=id,name,type,description,city,suspended&order=created_at"),
+    db<Row[]>("memberships?select=community_id,user_id,role&order=joined_at"),
+    db<Row[]>("profiles?select=id,display_name,bio"),
+    db<Row[]>(`profile_private?id=eq.${me}&select=birthday_day,birthday_month,share_birthday,anonymous_default`),
+    db<Row[]>("events?select=id,community_id,kind,title,event_date,dream,goal,created_by,for_person,surprise,revealed_at,celebrated_at,removed&order=event_date"),
+    db<Row[]>("wishes?select=id,event_id,title,cost,priority,link,position,fulfilled_at&order=position"),
+    db<Row[]>("notifications?select=id,text,href,read,created_at&order=created_at.desc&limit=60"),
+    db<Row[]>("activity?select=id,community_id,event_id,text,created_at&order=created_at.desc&limit=200"),
+    db<Row[]>("blocks?select=blocked"),
+  ]);
+  for (const r of [c, m, p, priv, e, w, n, a, b]) if (!r.ok) return r;
+  const v = <T,>(r: { ok: boolean; value?: T }) => (r as { value: T }).value;
+
+  const wishes: Wish[] = v<Row[]>(w).map((r) => ({
+    id: String(r.id), eventId: String(r.event_id), title: String(r.title), cost: Number(r.cost), priority: r.priority as Priority,
+    link: s(r, "link"), position: Number(r.position), fulfilled: !!r.fulfilled_at, fulfilledAt: ms(r.fulfilled_at as string | null),
+  }));
+  const eventRows = v<Row[]>(e);
+  // Who said "I gave", per celebration. The database already hides anonymous names from people who may not see them.
+  const lists = await Promise.all(eventRows.map((r) => rpc<Row[]>("contributions_for", { p_event: r.id })));
+  const contribs: Contribution[] = lists.flatMap((l, i) => (l.ok ? l.value : []).map((r): Contribution => ({
+    id: String(r.id), eventId: String(eventRows[i].id),
+    personId: r.is_mine ? me : "sample", sampleName: s(r, "shown_name"),
+    wishId: s(r, "wish_id"), message: s(r, "message"), anonymous: !!r.anonymous,
+    status: r.status === "confirmed" ? "confirmed" : "self_reported", when: ago(String(r.created_at)),
+  })).reverse());
+  const pr = v<Row[]>(priv)[0] ?? {};
+
+  return {
+    ok: true,
+    value: {
+      people: v<Row[]>(p).map(toPerson),
+      communities: v<Row[]>(c).map((r) => ({
+        id: String(r.id), name: String(r.name), type: r.type as CommunityType, description: s(r, "description") ?? "",
+        gradient: pick(coverChoices, String(r.id)), ...(r.city ? { city: String(r.city) } : {}),
+      })),
+      memberships: v<Row[]>(m).map((r) => ({ communityId: String(r.community_id), personId: String(r.user_id), role: r.role as Role })),
+      events: eventRows.map((r) => toEvent(r, wishes.filter((x) => x.eventId === r.id).length)),
+      wishes,
+      contribs,
+      notices: v<Row[]>(n).map((r) => ({ id: `n${r.id}`, personId: me, text: String(r.text), when: ago(String(r.created_at)), read: !!r.read, ...(r.href ? { href: String(r.href) } : {}) })),
+      activity: v<Row[]>(a).map((r) => ({ id: `a${r.id}`, communityId: String(r.community_id), text: String(r.text), when: ago(String(r.created_at)), ...(r.event_id ? { eventId: String(r.event_id) } : {}) })),
+      blocked: v<Row[]>(b).map((r) => String(r.blocked)),
+      mine: {
+        birthday: pr.birthday_day ? { d: Number(pr.birthday_day), m: Number(pr.birthday_month) } : undefined,
+        shareBirthday: !!pr.share_birthday,
+        anonymousDefault: !!pr.anonymous_default,
+      },
+    },
+  };
+}

@@ -32,10 +32,10 @@ export default function NewCommunity() {
   const [photo, setPhoto] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Please give your community a name.");
-    const id = d.createCommunity({ name, type, description, gradient, coverImage, photo, circle: circle ?? (type === "Friends" ? "friends" : type === "Family" ? "paternal" : "other"), city: city || undefined });
+    const id = await d.createCommunity({ name, type, description, gradient, coverImage, photo, circle: circle ?? (type === "Friends" ? "friends" : type === "Family" ? "paternal" : "other"), city: city || undefined });
     if (typeof id !== "string") return setError(id.error);
     router.push(`/community/?id=${id}`);
   }

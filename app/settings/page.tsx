@@ -25,9 +25,9 @@ export default function PrivacySettings() {
     setMsg({ kind: "ok", text: "Your data file was downloaded." });
   }
 
-  function remove() {
+  async function remove() {
     if (!window.confirm("Delete your DILO account? You'll leave all your communities. This can't be undone.")) return;
-    const r = d.deleteAccount();
+    const r = await d.deleteAccount();
     if (!r.ok) return setMsg({ kind: "error", text: r.error });
     router.push("/welcome/?deleted=1"); // sign-out happens on arrival there
   }

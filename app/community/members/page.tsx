@@ -30,8 +30,10 @@ function Members({ id }: { id: string }) {
     );
   }
 
-  const say = (r: { ok: true } | { ok: false; error: string }, okText: string) =>
+  const say = async (p: { ok: true } | { ok: false; error: string } | Promise<{ ok: true } | { ok: false; error: string }>, okText: string) => {
+    const r = await p;
     setMsg(r.ok ? { kind: "ok", text: okText } : { kind: "error", text: r.error });
+  };
 
   const waiting = d.requestsFor(id);
 
@@ -140,12 +142,12 @@ function Members({ id }: { id: string }) {
           );
         })}
       </ul>
-      <p className="mt-3 text-tiny text-white/60">Plus sample members not shown. Only the people above can be managed in this demo.</p>
+      {!d.live && <p className="mt-3 text-tiny text-white/60">Plus sample members not shown. Only the people above can be managed in this demo.</p>}
 
       <button
         type="button"
-        onClick={() => {
-          const r = d.leave(id);
+        onClick={async () => {
+          const r = await d.leave(id);
           if (r.ok) router.push("/communities/");
           else setMsg({ kind: "error", text: r.error });
         }}

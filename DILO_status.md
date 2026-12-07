@@ -15,7 +15,14 @@ another session. This file is the shared memory: **read it at the start, update 
 - **Step 2a (7 Dec, PR `step2a-login`):** `/login/` (email → one-time code → name) and `/account/` on the live build,
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
-  Turnstile, rate limits). Next = 2b: the app's store on Supabase (own communities, no demo personas).
+  Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **Step 2b (7 Dec, PR `step2b-real-store`):** when a real account is signed in on the live build, the same store
+  (`lib/demo/store.tsx`, "live mode") reads from Supabase (`lib/real/load.ts`) and writes through the database
+  functions; demo people are hidden, banner says "EARLY VERSION · Your real account". Works live: create community,
+  celebration (incl. surprise), wishes (add/edit/reorder/covered), "I gave", confirm/remove, reveal, notifications,
+  profile + birthday, roles/remove/leave, block, report. **Not yet live (says "coming soon"):** invite links and
+  join requests, moderation actions, admin, self-delete, photo uploads (photos stay on the phone) → Step 3/4.
+  Preview build (phone) unchanged: demo only. Tests: 408 Playwright pass (8 new, fake Supabase).
 - **Next (agreed 5 Dec):** make DILO live with real accounts — the **same app**, nothing rewritten. Only the data part
   (`lib/demo/store.tsx`) moves to Supabase. Start when the founder says "शुरू करो" (travelling on 5 Dec).
   1. ✅ Step 1 (done 7 Dec): update migration `supabase/migrations/0002_core_schema.sql` for the 5 Dec decisions (no amount, photo consent,
@@ -33,6 +40,8 @@ another session. This file is the shared memory: **read it at the start, update 
 - Backups: manual on the Supabase Free plan for now (weekly in the pilot).
 
 ## Log (newest first)
+
+- **7 Dec 2026 (later)** — Step 2a merged (PR #47). Step 2b: the app's store on Supabase for real accounts (PR `step2b-real-store`).
 
 - **7 Dec 2026** — Security pass on 0002 (payment block on all text, surprise-organiser fix, signup-name fix,
   community limit); 0002 applied to Supabase. Step 1 (database preparation + backup checklist). Founder asked for a "not a robot" check at login → Turnstile in Step 2.
