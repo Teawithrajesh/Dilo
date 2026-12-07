@@ -1,0 +1,42 @@
+# DILO — Status and handoff (every Claude session reads this)
+
+The founder works with several Claude sessions (chat, voice, other cloud sessions). A session does **not** remember
+another session. This file is the shared memory: **read it at the start, update it at the end of every task**
+(newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
+
+## Right now (updated 7 Dec 2026)
+
+- **main** = PR #42 merged (thank-you card, "I gave" without amounts, memory wall, photos ≤ 500 KB).
+- **Open PR #43** `decision-email-login`: sign-in by email code now, phone OTP later. Waiting for the founder to merge.
+- **Open PR `db-step1` (7 Dec): Step 1 done in code, NOT applied.** Migration 0002 updated (no amount, photo consent,
+  thank-you card, surprises, payment-detail block, daily limits), 112 local DB tests pass, manual backup workflow
+  + `docs/backup-checklist.md`. Waiting for: founder merges, sets the 2 backup secrets, takes the first backup,
+  then a separate "हाँ" to apply 0002 to Supabase.
+- **Next (agreed 5 Dec):** make DILO live with real accounts — the **same app**, nothing rewritten. Only the data part
+  (`lib/demo/store.tsx`) moves to Supabase. Start when the founder says "शुरू करो" (travelling on 5 Dec).
+  1. Step 1: update migration `supabase/migrations/0002_core_schema.sql` for the 5 Dec decisions (no amount, photo consent,
+     thank-you cards) + a simple manual backup checklist. **Apply to Supabase only after the founder's separate "हाँ".**
+  2. Step 2: email-code login + **"I'm not a robot" check (Cloudflare Turnstile, free; founder asked 7 Dec)** + the store on Supabase; each person sees only their own communities (RLS).
+     Logged-in people do not see the demo personas (Priya, Neha, Amit…); the demo can stay as a "sample" on /welcome/.
+  3. Step 3: photos in Supabase Storage (≈200 KB) and joining by invite link.
+  4. Step 4: before going live — security, spam/abuse check, daily limits, report button on every wish,
+     two-factor list (Supabase, Cloudflare, domain email, backup Google account).
+
+## Founder's open questions / answers
+
+- WhatsApp: the share button needs no number. A future bot needs its own number → a **new prepaid SIM** for DILO,
+  not the personal number (registering a personal WhatsApp number on the Business Platform removes its chats).
+- Backups: manual on the Supabase Free plan for now (weekly in the pilot).
+
+## Log (newest first)
+
+- **7 Dec 2026** — Step 1 (database preparation + backup checklist). Founder asked for a "not a robot" check at login → Turnstile in Step 2.
+
+- **5 Dec 2026** — Decisions file (PR #41), thank-you card work (PR #42), email-login decision (PR #43), this status file.
+- **4 Dec 2026** — Invitation Studio with Pixabay wedding/birthday music (PRs #39, #40).
+- **3 Dec 2026** — Survey page (PRs #37, #38), splash + power-on tune, welcome and home redesign (PRs #32–#36).
+
+## Other lab work
+
+- Non-DILO work (e.g. the **Early Entry Index** crypto scanner built on 5 Dec, a claude.ai artifact) is tracked in the
+  lab repo `ai-developer-lab`, file `lab/STATUS.md`.

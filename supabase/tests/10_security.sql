@@ -105,11 +105,14 @@ select set_config('request.jwt.claim.sub', :amit, false);
 select tests.ok((select count(*) from public.notifications where text like '%Dadi''s 75th%') = 1, 'members are told about a new celebration');
 select tests.throws(format($$insert into public.wishes (event_id, title, cost) values (%L, 'x', 100)$$, :'eid'), 'a non-organiser cannot add a wish');
 select set_config('request.jwt.claim.sub', :priya, false);
-insert into public.wishes (event_id, title, cost) values (:'eid', 'Reading glasses', 3000);
+insert into public.wishes (event_id, title, cost) values (:'eid', 'Reading glasses', 3000) returning id as wid \gset
 select tests.ok((select count(*) from public.wishes where event_id = :'eid') = 1, 'the organiser can add a wish');
 
 select set_config('request.jwt.claim.sub', :neha, false);
-select public.record_contribution(:'eid', 3000, null, 'With love', true) as neha_c \gset
+select public.record_contribution(:'eid', null, 'With love', true) as neha_c \gset
+select tests.ok((select count(*) from information_schema.columns where table_name = 'contributions' and column_name = 'amount') = 0, '"I gave" records have no amount column (decision 5 Dec 2026)');
+select set_config('request.jwt.claim.sub', :priya, false);
+select tests.ok((select count(*) from public.notifications where text like '%said "I gave"%' and text like 'Someone%') = 1, 'the organiser is told someone gave (an anonymous giver stays "Someone")');
 select set_config('request.jwt.claim.sub', :amit, false);
 select tests.ok((select shown_name from public.contributions_for(:'eid') limit 1) = 'Anonymous', 'others see an anonymous record as Anonymous');
 select tests.ok((select count(*) from public.contributions) = 0, 'members cannot read other people''s raw records');
@@ -120,18 +123,67 @@ select tests.ok((select shown_name from public.contributions_for(:'eid') limit 1
 select tests.ok((select count(*) from public.contributions_for(:'eid')) = 1, 'someone else cannot delete my record');
 select set_config('request.jwt.claim.sub', :ravi, false);
 select tests.ok((select count(*) from public.contributions_for(:'eid')) = 0, 'an outsider sees no records');
-select tests.throws(format($$select public.record_contribution(%L, 100)$$, :'eid'), 'an outsider cannot record');
+select tests.throws(format($$select public.record_contribution(%L)$$, :'eid'), 'an outsider cannot record');
 
--- goal reached once → everyone told once
+-- Payment details and photos
 select set_config('request.jwt.claim.sub', :amit, false);
-select public.record_contribution(:'eid', 2000);
-select public.record_contribution(:'eid', 500);
+select tests.throws(format($$select public.record_contribution(%L, null, 'Send to raj@okaxis')$$, :'eid'), 'a UPI ID in the message is refused');
+select tests.throws(format($$select public.record_contribution(%L, null, 'A/c 123456789012')$$, :'eid'), 'a bank account number is refused');
+select tests.throws(format($$select public.record_contribution(%L, null, 'GPay 9876543210')$$, :'eid'), 'a GPay number is refused');
+select tests.ok(not public.has_payment_details('Blessings! write to raj@gmail.com'), 'an email address is fine');
+select tests.throws(format($$select public.record_contribution(%L, null, null, false, %L, true)$$, :'eid', :neha || '/selfie.jpg'), 'you cannot use someone else''s photo');
+select public.record_contribution(:'eid', :'wid', 'For your eyes, Dadi', false, :amit || '/selfie.jpg', true) as amit_c \gset
+select public.record_contribution(:'eid', :'wid', null, false) as amit_again \gset
 select set_config('request.jwt.claim.sub', :neha, false);
-select tests.ok((select count(*) from public.notifications where text like '%reached its goal%') = 1, 'goal reached: each member told exactly once');
-select tests.ok((select href from public.notifications where text like '%reached its goal%') = '/event/?id=' || :'eid', 'the goal notice opens the celebration');
+select public.record_contribution(:'eid', :'wid', null, true, :neha || '/selfie.jpg', true) as neha_anon \gset
 select set_config('request.jwt.claim.sub', :priya, false);
 select public.confirm_contribution(:'neha_c');
 select tests.ok((select status from public.contributions_for(:'eid') c where c.id = :'neha_c') = 'confirmed', 'the organiser can confirm');
+
+-- Wish comes true → the thank-you card goes to the wish person
+select set_config('request.jwt.claim.sub', :amit, false);
+select tests.throws(format($$update public.wishes set fulfilled_at = now() where id = %L$$, :'wid'), 'a wish can''t be marked done directly');
+select tests.throws(format($$select public.set_wish_fulfilled(%L, true)$$, :'wid'), 'a non-organiser cannot mark a wish as come true');
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.set_wish_fulfilled(:'wid', true);
+select tests.ok((select count(*) from public.notifications where user_id = :priya and href = '/thanks/?wish=' || :'wid') = 1, 'the wish person gets the thank-you card');
+select tests.ok((select count(*) from public.thank_card(:'wid')) = 2, 'the card shows everyone who gave for that wish, once each');
+select tests.ok((select photo_path from public.thank_card(:'wid') where name = 'Amit') = :amit || '/selfie.jpg', 'a giver who ticked the photo appears with it');
+select tests.ok((select photo_path is null and giver is null from public.thank_card(:'wid') where name = 'A well-wisher'), 'an anonymous giver is "A well-wisher", without photo or id');
+select tests.ok((select count(*) from public.my_thank_cards()) = 1, 'the card is on the wish person''s memory wall');
+select set_config('request.jwt.claim.sub', :amit, false);
+select tests.ok((select count(*) from public.thank_card(:'wid')) = 0, 'only the wish person can open the card');
+select tests.throws(format($$select public.record_contribution(%L, %L)$$, :'eid', :'wid'), 'you cannot say "I gave" for a wish that already came true');
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from public.notifications where text like 'Every wish%' or text like '%Every wish for%') = 1, 'every wish came true: each member told exactly once');
+select tests.ok((select href from public.notifications where text like '%Every wish for%') = '/event/?id=' || :'eid', 'the celebration notice opens the celebration');
+
+-- A surprise stays hidden from the person it is for
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.create_event(:'cid', 'anniversary', 'Neha''s surprise', '2027-02-01', 'A surprise dinner', 5000, :neha, true) as sid \gset
+insert into public.wishes (event_id, title, cost) values (:'sid', 'Dinner', 3000) returning id as swid \gset
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from public.events where id = :'sid') = 0, 'surprise: hidden from the person it is for');
+select tests.ok((select count(*) from public.wishes where event_id = :'sid') = 0, 'surprise: its wishes are hidden too');
+select tests.ok((select count(*) from public.notifications where text like '%Neha''s surprise%') = 0, 'surprise: she is not told about it');
+select tests.throws(format($$select public.record_contribution(%L)$$, :'sid'), 'surprise: she cannot record on it');
+select set_config('request.jwt.claim.sub', :amit, false);
+select tests.ok((select count(*) from public.events where id = :'sid') = 1, 'surprise: other members see it');
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.set_wish_fulfilled(:'swid', true);
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from public.notifications where text like '%Dinner%' or text like '%Neha''s surprise%') = 0, 'surprise: wish done, still nothing leaks to her');
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.reveal_surprise(:'sid');
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.ok((select count(*) from public.events where id = :'sid') = 1, 'revealed: now she sees it');
+select tests.ok((select count(*) from public.notifications where text like '🎁 Surprise!%') = 1, 'revealed: she is told');
+select tests.throws(format($$select public.create_event(%L, 'birthday', 'For an outsider', '2027-02-01', 'x', 100, %L)$$, :'cid', :ravi), 'a celebration can only be for a member');
+
+-- Daily limits
+select set_config('request.jwt.claim.sub', :amit, false);
+select tests.throws(format($$select public.record_contribution(%L) from generate_series(1, 25)$$, :'eid'), 'daily limit: at most 20 "I gave" records a day');
+select tests.throws(format($$select public.create_event(%L, 'birthday', 'Spam ' || g, '2027-02-01', 'x', 100) from generate_series(1, 11) g$$, :'cid'), 'daily limit: at most 10 new celebrations a day');
 
 -- ── 6. Birthdays are private unless shared ──
 select set_config('request.jwt.claim.sub', :neha, false);
@@ -166,7 +218,7 @@ select tests.throws($$select * from public.admin_stats()$$, 'a normal user canno
 select tests.throws($$select * from public.admin_city_demand()$$, 'a normal user cannot see city demand');
 select set_config('request.jwt.claim.sub', :admin, false);
 select tests.ok((select communities from public.admin_stats()) = 1, 'the admin sees totals');
-select tests.ok((select communities = 1 and birthdays = 1 and weddings = 0 from public.admin_city_demand() where city = 'jaipur'), 'the admin sees what each city needs (counts only)');
+select tests.ok((select communities = 1 and birthdays = 1 and anniversaries = 1 and weddings = 0 from public.admin_city_demand() where city = 'jaipur'), 'the admin sees what each city needs (counts only)');
 select tests.ok((select count(*) from public.communities) = 0 and (select count(*) from public.events) = 0, 'the admin cannot open private communities');
 select public.set_suspended(:'cid', true);
 select set_config('request.jwt.claim.sub', :neha, false);
@@ -174,7 +226,7 @@ select tests.ok((select count(*) from public.events) = 0, 'a paused community is
 select set_config('request.jwt.claim.sub', :admin, false);
 select public.set_suspended(:'cid', false);
 select set_config('request.jwt.claim.sub', :neha, false);
-select tests.ok((select count(*) from public.events) = 1, 'unpaused: back as it was');
+select tests.ok((select count(*) from public.events) = 2, 'unpaused: back as it was');
 
 -- ── 10. Survey: visitors can only add answers and see one number ──
 set role anon;

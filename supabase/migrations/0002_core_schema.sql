@@ -1,5 +1,9 @@
 -- DILO Phase 2, step 2: the real database (communities, celebrations, records, safety).
 -- NOT APPLIED YET. Applying it to the live Supabase project needs the founder's approval.
+-- Updated 7 Dec 2026 for the founder's decisions of 5 Dec 2026 (DILO_decisions.md):
+--   "I gave · मैंने दिया" records have NO amount; an optional photo for the thank-you card needs the giver's tick;
+--   the thank-you card goes to the wish person first; surprise celebrations stay hidden from that person;
+--   daily limits against spam; payment details (UPI ids, account numbers) are refused in messages.
 --
 -- Security model ("deny by default"):
 --   * Row Level Security is ON for every table. A table with no policy for an action refuses it.
@@ -105,10 +109,17 @@ create table public.events (
   title text not null check (char_length(title) between 2 and 80),
   event_date date not null,
   dream text not null check (char_length(dream) between 1 and 300),
-  goal int not null check (goal between 1 and 10000000),
+  goal int not null check (goal between 1 and 10000000), -- estimated budget, for planning only
   photo_path text check (char_length(photo_path) <= 300),
   invitation_path text check (char_length(invitation_path) <= 300),
   created_by uuid not null references auth.users (id),
+  -- Who the celebration is for (a member). The thank-you card goes to them (or to the organiser if unset).
+  for_person uuid references auth.users (id) on delete set null,
+  -- Surprise: hidden from for_person until the organiser reveals it.
+  surprise boolean not null default false,
+  revealed_at timestamptz,
+  check (not surprise or for_person is not null),
+  -- every wish came true
   celebrated_at timestamptz,
   removed boolean not null default false,
   created_at timestamptz not null default now()
@@ -128,15 +139,19 @@ create table public.wishes (
   created_at timestamptz not null default now()
 );
 
--- 10. Records of gifts given outside DILO. Read through contributions_for(), which hides anonymous names.
+-- 10. "I gave · मैंने दिया": a record that someone gave, the way they always do. NO amount (decision 5 Dec 2026).
+-- Read through contributions_for(), which hides anonymous names, and thank_card().
 create table public.contributions (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
-  amount int not null check (amount between 1 and 10000000),
   wish_id uuid references public.wishes (id) on delete set null,
   message text check (char_length(message) <= 120),
   anonymous boolean not null default false,
+  -- Optional selfie for the thank-you card (Storage path, ≤ 500 KB). Shown only if the giver ticked show_photo.
+  photo_path text check (char_length(photo_path) <= 300),
+  show_photo boolean not null default false,
+  check (not (show_photo and anonymous)),
   status public.contribution_status not null default 'self_reported',
   confirmed_by uuid references auth.users (id),
   created_at timestamptz not null default now()
@@ -247,6 +262,17 @@ create function public.is_organiser(eid uuid) returns boolean language sql stabl
                  and (e.created_by = auth.uid() or public.my_rank(e.community_id) >= 3))
 $$;
 
+-- A member sees a celebration unless it is a surprise for them that is not revealed yet.
+create function public.can_see_event(eid uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.events e where e.id = eid and not e.removed and public.is_member(e.community_id)
+                 and not (e.surprise and e.revealed_at is null and e.for_person = auth.uid()))
+$$;
+
+-- The person the thank-you card goes to.
+create function public.event_recipient(eid uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select coalesce(for_person, created_by) from public.events where id = eid
+$$;
+
 create function public.shares_community(other uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.memberships a join public.memberships b on a.community_id = b.community_id
                  where a.user_id = auth.uid() and b.user_id = other)
@@ -280,12 +306,13 @@ create policy "my requests, or requests I can approve" on public.join_requests f
   using (user_id = auth.uid() or (public.is_member(community_id) and public.my_rank(community_id) >= 2));
 
 grant select, update (title, event_date, dream, goal, photo_path, invitation_path) on public.events to authenticated;
-create policy "members see celebrations" on public.events for select to authenticated using (not removed and public.is_member(community_id));
+create policy "members see celebrations" on public.events for select to authenticated using (public.can_see_event(id));
 create policy "organisers edit celebrations" on public.events for update to authenticated
   using (public.is_organiser(id)) with check (public.is_organiser(id));
 
-grant select, insert (event_id, title, cost, priority, link, position), update (title, cost, priority, link, position, fulfilled_at), delete on public.wishes to authenticated;
-create policy "members see wishes" on public.wishes for select to authenticated using (public.is_member(public.event_community(event_id)));
+-- fulfilled_at changes only through set_wish_fulfilled(), which sends the thank-you card.
+grant select, insert (event_id, title, cost, priority, link, position), update (title, cost, priority, link, position), delete on public.wishes to authenticated;
+create policy "members see wishes" on public.wishes for select to authenticated using (public.can_see_event(event_id));
 create policy "organisers add wishes" on public.wishes for insert to authenticated with check (public.is_organiser(event_id));
 create policy "organisers edit wishes" on public.wishes for update to authenticated using (public.is_organiser(event_id)) with check (public.is_organiser(event_id));
 create policy "organisers remove wishes" on public.wishes for delete to authenticated using (public.is_organiser(event_id));
@@ -425,37 +452,149 @@ begin
   delete from public.memberships where community_id = p_community and user_id = auth.uid();
 end $$;
 
-create function public.create_event(p_community uuid, p_kind public.celebration_kind, p_title text, p_date date, p_dream text, p_goal int)
+create function public.create_event(p_community uuid, p_kind public.celebration_kind, p_title text, p_date date, p_dream text, p_goal int,
+  p_for uuid default null, p_surprise boolean default false)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare eid uuid; who text;
 begin
   if not public.is_member(p_community) then raise exception 'Only members can add a celebration.'; end if;
-  insert into public.events (community_id, kind, title, event_date, dream, goal, created_by)
-  values (p_community, p_kind, trim(p_title), p_date, trim(p_dream), p_goal, auth.uid()) returning id into eid;
+  if p_for is not null and not exists (select 1 from public.memberships where community_id = p_community and user_id = p_for)
+    then raise exception 'The celebration must be for a member of this community.'; end if;
+  if p_surprise and (p_for is null or p_for = auth.uid()) then raise exception 'A surprise needs someone else to surprise.'; end if;
+  if (select count(*) from public.events where created_by = auth.uid() and created_at > now() - interval '1 day') >= 10
+    then raise exception 'Daily limit reached: 10 new celebrations a day. Please try tomorrow.'; end if;
+  insert into public.events (community_id, kind, title, event_date, dream, goal, created_by, for_person, surprise)
+  values (p_community, p_kind, trim(p_title), p_date, trim(p_dream), p_goal, auth.uid(), p_for, coalesce(p_surprise, false)) returning id into eid;
   select display_name into who from public.profiles where id = auth.uid();
-  perform public.notify_members(p_community, who || ' added a new celebration: ' || trim(p_title), '/event/?id=' || eid, auth.uid());
-  insert into public.activity (community_id, event_id, text) values (p_community, eid, who || ' added ' || trim(p_title) || '.');
+  -- A surprise is never announced to the person it is for.
+  insert into public.notifications (user_id, text, href)
+  select user_id, who || ' added a new celebration: ' || trim(p_title), '/event/?id=' || eid
+  from public.memberships where community_id = p_community and user_id <> auth.uid() and not (p_surprise and user_id = p_for);
+  if not coalesce(p_surprise, false) then
+    insert into public.activity (community_id, event_id, text) values (p_community, eid, who || ' added ' || trim(p_title) || '.');
+  end if;
   return eid;
 end $$;
 
--- Records a gift given outside DILO. When the goal is reached for the first time, everyone is told.
-create function public.record_contribution(p_event uuid, p_amount int, p_wish uuid default null, p_message text default null, p_anonymous boolean default false)
+-- The organiser reveals a surprise: the person it is for can now see it.
+create function public.reveal_surprise(p_event uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare e public.events;
+begin
+  select * into e from public.events where id = p_event;
+  if e.id is null or not public.is_organiser(p_event) then raise exception 'Only the organiser can reveal the surprise.'; end if;
+  if not e.surprise or e.revealed_at is not null then return; end if;
+  update public.events set revealed_at = now() where id = p_event;
+  insert into public.notifications (user_id, text, href) values (e.for_person, '🎁 Surprise! Your family planned ' || e.title || ' for you.', '/event/?id=' || p_event);
+  insert into public.activity (community_id, event_id, text) values (e.community_id, p_event, 'The surprise ' || e.title || ' was revealed. 🎁');
+end $$;
+
+-- Payment details are not allowed in messages (DILO never handles money).
+-- Mirrors lib/paymentGuard.ts on the server, so the rule can't be skipped. Emails and shopping links are fine.
+create function public.has_payment_details(t text) returns boolean language sql immutable set search_path = public as $$
+  select t is not null and (
+       t ~* '[a-z0-9._-]{2,}@[a-z]{2,}\y(?!\.[a-z0-9])'                                    -- UPI ID (an email has a dot after @handle)
+    or t ~* 'upi://'
+    or t ~* '\y(razorpay\.me|rzp\.io|paytm\.me|paypal\.me|phon\.pe|pay\.google\.com|instamojo\.com|cashfree\.com|payu\.in)\y'
+    or t ~ '\y[A-Z]{4}0[A-Z0-9]{6}\y'                                                       -- IFSC code
+    or t ~ '(?<![0-9])[0-9]{11,18}(?![0-9])'                                                -- bank account number
+    or t ~* '(gpay|google ?pay|phone ?pe|phonepe|paytm|bhim|\yupi\y|a/c|acc(oun)?t ?(no|number)|ifsc).{0,30}?(?<![0-9])[0-9]{9,18}(?![0-9])')
+$$;
+
+-- "I gave · मैंने दिया": records that someone gave (no amount). Organisers are told.
+create function public.record_contribution(p_event uuid, p_wish uuid default null, p_message text default null, p_anonymous boolean default false,
+  p_photo_path text default null, p_show_photo boolean default false)
 returns uuid language plpgsql security definer set search_path = public as $$
-declare e public.events; cid uuid; total bigint;
+declare e public.events; cid uuid; who text; wt text;
 begin
   select * into e from public.events where id = p_event and not removed;
-  if e.id is null or not public.is_member(e.community_id) then raise exception 'Only members can record a contribution.'; end if;
-  if p_wish is not null and not exists (select 1 from public.wishes where id = p_wish and event_id = p_event) then raise exception 'That wish is not part of this celebration.'; end if;
-  insert into public.contributions (event_id, user_id, amount, wish_id, message, anonymous)
-  values (p_event, auth.uid(), p_amount, p_wish, nullif(trim(p_message), ''), p_anonymous) returning id into cid;
-  select sum(amount) into total from public.contributions where event_id = p_event;
-  if total >= e.goal and e.celebrated_at is null then
-    update public.events set celebrated_at = now() where id = p_event;
-    perform public.notify_members(e.community_id, '🎉 ' || e.title || ' reached its goal! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।', '/event/?id=' || p_event);
-    insert into public.activity (community_id, event_id, text) values (e.community_id, p_event, '🎉 ' || e.title || ' reached its goal!');
+  if e.id is null or not public.can_see_event(p_event) then raise exception 'Only members can say "I gave".'; end if;
+  if p_wish is not null then
+    select title into wt from public.wishes where id = p_wish and event_id = p_event and fulfilled_at is null;
+    if wt is null then raise exception 'That wish is not open on this celebration.'; end if;
   end if;
+  if public.has_payment_details(p_message) then raise exception 'Please don''t share UPI IDs, account numbers or payment details here.'; end if;
+  if (select count(*) from public.contributions where user_id = auth.uid() and created_at > now() - interval '1 day') >= 20
+    then raise exception 'Daily limit reached: 20 "I gave" records a day. Please try tomorrow.'; end if;
+  if p_photo_path is not null and p_photo_path !~ ('^' || auth.uid()::text || '/') then raise exception 'You can only use your own photo.'; end if;
+  insert into public.contributions (event_id, user_id, wish_id, message, anonymous, photo_path, show_photo)
+  values (p_event, auth.uid(), p_wish, nullif(trim(p_message), ''), coalesce(p_anonymous, false),
+          case when coalesce(p_anonymous, false) then null else p_photo_path end,
+          coalesce(p_show_photo, false) and not coalesce(p_anonymous, false)) returning id into cid;
+  select case when coalesce(p_anonymous, false) then 'Someone' else display_name end into who from public.profiles where id = auth.uid();
+  insert into public.notifications (user_id, text, href)
+  select distinct x.u, who || ' said "I gave" for ' || coalesce('"' || wt || '"', e.title) || ' 💛', '/event/?id=' || p_event
+  from (select e.created_by as u union select user_id from public.memberships where community_id = e.community_id and public.role_rank(role) >= 3) x
+  where x.u <> auth.uid() and not (e.surprise and e.revealed_at is null and x.u = e.for_person);
   return cid;
 end $$;
+
+-- The organiser marks a wish as come true (or undoes it). The wish person gets their thank-you card;
+-- when every wish has come true, the whole community is told once.
+create function public.set_wish_fulfilled(p_wish uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare w public.wishes; e public.events; rcp uuid; hidden boolean;
+begin
+  select * into w from public.wishes where id = p_wish;
+  if w.id is null or not public.is_organiser(w.event_id) then raise exception 'Only the organiser can mark a wish as come true.'; end if;
+  select * into e from public.events where id = w.event_id;
+  if p_on = (w.fulfilled_at is not null) then return; end if;
+  update public.wishes set fulfilled_at = case when p_on then now() end where id = p_wish;
+  if not p_on then return; end if;
+  rcp := coalesce(e.for_person, e.created_by);
+  hidden := e.surprise and e.revealed_at is null;
+  if not hidden then
+    insert into public.notifications (user_id, text, href)
+    values (rcp, '💌 "' || w.title || '" came true! Your thank-you card for everyone who gave is ready.', '/thanks/?wish=' || p_wish);
+  end if;
+  if rcp <> auth.uid() then
+    insert into public.notifications (user_id, text, href) values (auth.uid(),
+      case when hidden then 'The thank-you card for "' || w.title || '" will be ready when the surprise is revealed.'
+           else 'The thank-you card for "' || w.title || '" was sent to the wish person.' end, '/event/?id=' || e.id);
+  end if;
+  if e.celebrated_at is null and not exists (select 1 from public.wishes where event_id = e.id and fulfilled_at is null) then
+    update public.events set celebrated_at = now() where id = e.id;
+    insert into public.notifications (user_id, text, href)
+    select user_id, '🎉 Every wish for ' || e.title || ' came true! DILO की ओर से बधाई — आप सबने मिलकर सपना सच किया।', '/event/?id=' || e.id
+    from public.memberships where community_id = e.community_id and not (hidden and user_id = e.for_person);
+    if not hidden then
+      insert into public.activity (community_id, event_id, text) values (e.community_id, e.id, '🎉 Every wish for ' || e.title || ' came true!');
+    end if;
+  end if;
+end $$;
+
+-- The thank-you card: only for the wish person. Givers of that wish (or general givers if none), one per person.
+-- Anonymous givers appear as "A well-wisher"; a photo appears only if the giver ticked show_photo.
+create function public.thank_card(p_wish uuid)
+returns table (giver_key text, name text, photo_path text, giver uuid)
+language plpgsql stable security definer set search_path = public as $$
+declare w public.wishes; e public.events; specific boolean;
+begin
+  select * into w from public.wishes where id = p_wish and fulfilled_at is not null;
+  if w.id is null then return; end if;
+  select * into e from public.events where id = w.event_id;
+  if not public.can_see_event(e.id) or coalesce(e.for_person, e.created_by) <> auth.uid() then return; end if;
+  specific := exists (select 1 from public.contributions c where c.wish_id = p_wish);
+  return query
+    select distinct on (c.user_id)
+           case when c.anonymous then 'anon-' || c.id::text else c.user_id::text end,
+           case when c.anonymous then 'A well-wisher' else p.display_name end,
+           case when c.show_photo and not c.anonymous then coalesce(c.photo_path, p.avatar_path) end,
+           case when c.anonymous then null else c.user_id end
+    from public.contributions c join public.profiles p on p.id = c.user_id
+    where c.event_id = e.id and (case when specific then c.wish_id = p_wish else c.wish_id is null end)
+    order by c.user_id, c.show_photo desc, c.created_at;
+end $$;
+
+-- My memory wall: every wish that came true for me (cards I can open again).
+create function public.my_thank_cards()
+returns table (wish_id uuid, wish_title text, event_id uuid, event_title text, kind public.celebration_kind, fulfilled_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select w.id, w.title, e.id, e.title, e.kind, w.fulfilled_at
+  from public.wishes w join public.events e on e.id = w.event_id
+  where w.fulfilled_at is not null and coalesce(e.for_person, e.created_by) = auth.uid() and public.can_see_event(e.id)
+  order by w.fulfilled_at desc
+$$;
 
 create function public.confirm_contribution(p_contribution uuid)
 returns void language plpgsql security definer set search_path = public as $$
@@ -464,21 +603,21 @@ begin
   select * into c from public.contributions where id = p_contribution;
   if c.id is null or not public.is_organiser(c.event_id) then raise exception 'Only the organiser can confirm.'; end if;
   update public.contributions set status = 'confirmed', confirmed_by = auth.uid() where id = c.id;
-  insert into public.notifications (user_id, text) values (c.user_id, 'Your contribution was confirmed. Thank you!');
+  insert into public.notifications (user_id, text, href) values (c.user_id, 'The organiser confirmed that you gave. Thank you! 💛', '/event/?id=' || c.event_id);
 end $$;
 
 -- What members see: anonymous names are hidden from everyone except the giver and the organiser;
 -- messages from people you blocked are hidden.
 create function public.contributions_for(p_event uuid)
-returns table (id uuid, shown_name text, is_mine boolean, amount int, wish_id uuid, message text, anonymous boolean, status public.contribution_status, created_at timestamptz)
+returns table (id uuid, shown_name text, is_mine boolean, wish_id uuid, message text, anonymous boolean, status public.contribution_status, created_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select c.id,
          case when c.anonymous and c.user_id <> auth.uid() and not public.is_organiser(c.event_id) then 'Anonymous' else p.display_name end,
-         c.user_id = auth.uid(), c.amount, c.wish_id,
+         c.user_id = auth.uid(), c.wish_id,
          case when exists (select 1 from public.blocks b where b.blocker = auth.uid() and b.blocked = c.user_id) then null else c.message end,
          c.anonymous, c.status, c.created_at
   from public.contributions c join public.profiles p on p.id = c.user_id
-  where c.event_id = p_event and public.is_member(public.event_community(p_event))
+  where c.event_id = p_event and public.can_see_event(p_event)
   order by c.created_at desc
 $$;
 
@@ -499,6 +638,8 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare rid uuid;
 begin
   if not public.is_member(p_community) then raise exception 'Only members can report.'; end if;
+  if (select count(*) from public.reports where reporter = auth.uid() and created_at > now() - interval '1 day') >= 20
+    then raise exception 'Daily limit reached for reports. Please try tomorrow.'; end if;
   insert into public.reports (community_id, reporter, target_type, target_id, summary, reason, note)
   values (p_community, auth.uid(), p_target_type, p_target, p_summary, p_reason, p_note) returning id into rid;
   insert into public.notifications (user_id, text, href)
@@ -549,9 +690,10 @@ end $$;
 -- Only signed-in people may call actions; visitors may call none of them.
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.create_community, public.create_invite, public.request_to_join, public.decide_request,
-  public.set_role, public.remove_member, public.leave_community, public.create_event, public.record_contribution,
+  public.set_role, public.remove_member, public.leave_community, public.create_event, public.reveal_surprise, public.record_contribution,
+  public.set_wish_fulfilled, public.thank_card, public.my_thank_cards,
   public.confirm_contribution, public.contributions_for, public.todays_birthdays, public.report_content,
   public.admin_stats, public.admin_city_demand, public.set_suspended to authenticated;
 -- Helpers used inside policies must be callable by the signed-in role.
 grant execute on function public.role_rank, public.my_rank, public.is_member, public.is_platform_admin,
-  public.event_community, public.is_organiser, public.shares_community to authenticated;
+  public.event_community, public.is_organiser, public.can_see_event, public.event_recipient, public.shares_community to authenticated;
