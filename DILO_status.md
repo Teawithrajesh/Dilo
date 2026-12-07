@@ -21,7 +21,13 @@ another session. This file is the shared memory: **read it at the start, update 
   check inside table rules wasn't allowed for signed-in people, so ALL direct saves (profile, wishes, community/event
   photos) were refused. Local tests missed it because the test stub gave functions to everyone. Fix: migration
   `0006_payment_check_grant.sql` (one grant) + the stub now matches live + 3 new DB tests (160 ×2). PR `fix-name-save`.
-  **Needs the founder's "हाँ" to apply live.**
+  **Applied live 7 Dec (founder's "हाँ").** Then a full audit on live, every write inside a transaction that was rolled back
+  (nothing kept; verified 0 rows after): as the real user — name/bio, birthday, payment text blocked, community + cover
+  path + photo upload, other-folder upload blocked, celebration + photo path, wishes add/move/edit, "I gave" with selfie,
+  covered + thank card, invite create/preview, notifications, remove my record, birthdays — all OK. As an outsider:
+  sees 0 of everything, can change nothing, can't invite/add wish/upload/"I gave". As a visitor: no access.
+  Repo/build: no secrets (only the publishable key), npm audit 0. Supabase advisor: only known notes + performance
+  hints (RLS `auth.uid()` → `(select auth.uid())`, foreign-key indexes) — fine at our size, do in Step 4.
 - **Email login setup (7 Dec, founder + PR `turnstile-site-key`):** Resend account (Free) ✅, domain dilowish.com
   verified (Tokyo; only `send`, `rsend`, `resend._domainkey` records added, old MX untouched) ✅, Supabase custom SMTP
   (`login@dilowish.com` via smtp.resend.com) ✅, templates "Confirm sign up" + "Magic link" with `{{ .Token }}` ✅,
