@@ -180,10 +180,37 @@ select tests.ok((select count(*) from public.events where id = :'sid') = 1, 'rev
 select tests.ok((select count(*) from public.notifications where text like '🎁 Surprise!%') = 1, 'revealed: she is told');
 select tests.throws(format($$select public.create_event(%L, 'birthday', 'For an outsider', '2027-02-01', 'x', 100, %L)$$, :'cid', :ravi), 'a celebration can only be for a member');
 
+-- Payment details are refused everywhere, not only in "I gave"
+select set_config('request.jwt.claim.sub', :priya, false);
+select tests.throws(format($$insert into public.wishes (event_id, title, cost) values (%L, 'Pay raj@okaxis', 100)$$, :'eid'), 'a UPI ID in a wish title is refused');
+select tests.throws(format($$insert into public.wishes (event_id, title, cost, link) values (%L, 'Gift', 100, 'https://razorpay.me/@raj')$$, :'eid'), 'a payment link as a wish link is refused');
+select tests.throws(format($$select public.create_event(%L, 'birthday', 'Bday', '2027-02-01', 'Send to A/c 123456789012', 100)$$, :'cid'), 'payment details in a dream are refused');
+select tests.throws($$update public.profiles set bio = 'GPay 9876543210' where id = auth.uid()$$, 'payment details in a bio are refused');
+insert into public.wishes (event_id, title, cost, link) values (:'eid', 'Shoes', 100, 'https://www.amazon.in/dp/B0TEST');
+select tests.ok((select count(*) from public.wishes where title = 'Shoes') = 1, 'a shopping link is fine');
+-- A long name at sign-up is shortened, never a failed sign-up
+reset role;
+insert into auth.users (id, raw_user_meta_data) values ('00000000-0000-0000-0000-000000000009', jsonb_build_object('display_name', repeat('x', 80)));
+select tests.ok((select char_length(display_name) from public.profiles where id = '00000000-0000-0000-0000-000000000009') = 40, 'a too-long sign-up name is cut to 40, not refused');
+set role authenticated;
+
+-- An admin can't organise (or peek into) her own surprise
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.set_role(:'cid', :neha, 'admin');
+select public.create_event(:'cid', 'birthday', 'Neha''s 2nd surprise', '2027-03-01', 'Cake', 5000, :neha, true) as sid2 \gset
+select set_config('request.jwt.claim.sub', :neha, false);
+select tests.throws(format($$select public.reveal_surprise(%L)$$, :'sid2'), 'surprise: even an admin cannot reveal her own surprise');
+select tests.ok(public.event_recipient(:'sid2') is null, 'surprise: she cannot look up who it is for');
+select tests.ok(not public.is_organiser(:'sid2'), 'surprise: she is not its organiser');
+select set_config('request.jwt.claim.sub', :priya, false);
+select public.set_role(:'cid', :neha, 'member');
+
 -- Daily limits
 select set_config('request.jwt.claim.sub', :amit, false);
 select tests.throws(format($$select public.record_contribution(%L) from generate_series(1, 25)$$, :'eid'), 'daily limit: at most 20 "I gave" records a day');
 select tests.throws(format($$select public.create_event(%L, 'birthday', 'Spam ' || g, '2027-02-01', 'x', 100) from generate_series(1, 11) g$$, :'cid'), 'daily limit: at most 10 new celebrations a day');
+select set_config('request.jwt.claim.sub', :ravi, false);
+select tests.throws($$select public.create_community('Spam ' || g) from generate_series(1, 6) g$$, 'daily limit: at most 5 new communities a day');
 
 -- ── 6. Birthdays are private unless shared ──
 select set_config('request.jwt.claim.sub', :neha, false);
@@ -218,7 +245,7 @@ select tests.throws($$select * from public.admin_stats()$$, 'a normal user canno
 select tests.throws($$select * from public.admin_city_demand()$$, 'a normal user cannot see city demand');
 select set_config('request.jwt.claim.sub', :admin, false);
 select tests.ok((select communities from public.admin_stats()) = 1, 'the admin sees totals');
-select tests.ok((select communities = 1 and birthdays = 1 and anniversaries = 1 and weddings = 0 from public.admin_city_demand() where city = 'jaipur'), 'the admin sees what each city needs (counts only)');
+select tests.ok((select communities = 1 and birthdays = 2 and anniversaries = 1 and weddings = 0 from public.admin_city_demand() where city = 'jaipur'), 'the admin sees what each city needs (counts only)');
 select tests.ok((select count(*) from public.communities) = 0 and (select count(*) from public.events) = 0, 'the admin cannot open private communities');
 select public.set_suspended(:'cid', true);
 select set_config('request.jwt.claim.sub', :neha, false);
