@@ -1,5 +1,5 @@
 -- DILO Phase 2, step 2: the real database (communities, celebrations, records, safety).
--- NOT APPLIED YET. Applying it to the live Supabase project needs the founder's approval.
+-- Applied to the live project on 7 Dec 2026 with the founder's approval (after 0001 and 0003).
 -- Updated 7 Dec 2026 for the founder's decisions of 5 Dec 2026 (DILO_decisions.md):
 --   "I gave · मैंने दिया" records have NO amount; an optional photo for the thank-you card needs the giver's tick;
 --   the thank-you card goes to the wish person first; surprise celebrations stay hidden from that person;
@@ -503,9 +503,6 @@ begin
   insert into public.notifications (user_id, text, href) values (e.for_person, '🎁 Surprise! Your family planned ' || e.title || ' for you.', '/event/?id=' || p_event);
   insert into public.activity (community_id, event_id, text) values (e.community_id, p_event, 'The surprise ' || e.title || ' was revealed. 🎁');
 end $$;
-
--- Payment details are not allowed in messages (DILO never handles money).
-
 
 -- "I gave · मैंने दिया": records that someone gave (no amount). Organisers are told.
 create function public.record_contribution(p_event uuid, p_wish uuid default null, p_message text default null, p_anonymous boolean default false,

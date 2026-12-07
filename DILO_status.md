@@ -8,13 +8,13 @@ another session. This file is the shared memory: **read it at the start, update 
 
 - **main** = PR #42 merged (thank-you card, "I gave" without amounts, memory wall, photos ≤ 500 KB).
 - **Open PR #43** `decision-email-login`: sign-in by email code now, phone OTP later. Waiting for the founder to merge.
-- **Open PR `db-step1` (7 Dec): Step 1 done in code, NOT applied.** Migration 0002 updated (no amount, photo consent,
-  thank-you card, surprises, payment-detail block, daily limits), 112 local DB tests pass, manual backup workflow
-  + `docs/backup-checklist.md`. Waiting for: founder merges, sets the 2 backup secrets, takes the first backup,
-  then a separate "हाँ" to apply 0002 to Supabase.
+- **7 Dec: the real database (0002) is LIVE on Supabase** (founder's "हाँ"), after a security pass. Verified: live
+  functions, columns and 82 constraints match the tested file exactly; 122 local DB tests pass (both orders);
+  Supabase security advisor shows only expected notes; survey/feedback/early-access data untouched (3/1/2 rows).
+  The app still uses demo data — nothing writes to the new tables until Step 2.
 - **Next (agreed 5 Dec):** make DILO live with real accounts — the **same app**, nothing rewritten. Only the data part
   (`lib/demo/store.tsx`) moves to Supabase. Start when the founder says "शुरू करो" (travelling on 5 Dec).
-  1. Step 1: update migration `supabase/migrations/0002_core_schema.sql` for the 5 Dec decisions (no amount, photo consent,
+  1. ✅ Step 1 (done 7 Dec): update migration `supabase/migrations/0002_core_schema.sql` for the 5 Dec decisions (no amount, photo consent,
      thank-you cards) + a simple manual backup checklist. **Apply to Supabase only after the founder's separate "हाँ".**
   2. Step 2: email-code login + **"I'm not a robot" check (Cloudflare Turnstile, free; founder asked 7 Dec)** + the store on Supabase; each person sees only their own communities (RLS).
      Logged-in people do not see the demo personas (Priya, Neha, Amit…); the demo can stay as a "sample" on /welcome/.
@@ -30,7 +30,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Log (newest first)
 
-- **7 Dec 2026** — Step 1 (database preparation + backup checklist). Founder asked for a "not a robot" check at login → Turnstile in Step 2.
+- **7 Dec 2026** — Security pass on 0002 (payment block on all text, surprise-organiser fix, signup-name fix,
+  community limit); 0002 applied to Supabase. Step 1 (database preparation + backup checklist). Founder asked for a "not a robot" check at login → Turnstile in Step 2.
 
 - **5 Dec 2026** — Decisions file (PR #41), thank-you card work (PR #42), email-login decision (PR #43), this status file.
 - **4 Dec 2026** — Invitation Studio with Pixabay wedding/birthday music (PRs #39, #40).
