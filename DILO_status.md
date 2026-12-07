@@ -18,7 +18,9 @@ another session. This file is the shared memory: **read it at the start, update 
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
 - **Step 3a (7 Dec, PR `step3a-invites`):** joining by invite link on the live app. New migration
   `0004_invites.sql` (join note, `invite_info` preview = community name only, `revoke_invite`, `pending_requests`
-  with names for approvers, 20 requests/day). **Not applied yet — needs the founder's "हाँ".** The code is shown
+  with names for approvers, 20 requests/day). **Applied to Supabase 7 Dec (founder's "हाँ", after backup #3 ✅).**
+  Verified live: the 4 functions match the tested file exactly (md5 7cfe5c87…), anon can only run `invite_info`
+  (+ survey counter), survey/feedback/early-access data untouched (3/1/2). Advisor: only expected notes. The code is shown
   only on the phone that created it (DB stores a hash). Login follows `?next=` (site paths only). DB tests 140 ×2,
   Playwright 420 pass. Next: 3b photos in Supabase Storage (needs another migration + "हाँ").
 - **PR #48 (Step 2b) merged 7 Dec 07:48 UTC.**
@@ -47,7 +49,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Log (newest first)
 
-- **7 Dec 2026 (evening)** — PR #48 merged. Step 3a invite links (PR `step3a-invites`, migration 0004 waiting for "हाँ").
+- **7 Dec 2026 (evening)** — PR #48 merged. First DB backup ✅ (run #3; after fixing the secrets: brackets left in the
+  DB link). File kept in the DILO Google Drive (dilowish.hq). Step 3a invite links (PR #49); migration 0004 applied live.
 - **7 Dec 2026 (later)** — Step 2a merged (PR #47). Step 2b: the app's store on Supabase for real accounts (PR `step2b-real-store`).
 
 - **7 Dec 2026** — Security pass on 0002 (payment block on all text, surprise-organiser fix, signup-name fix,
