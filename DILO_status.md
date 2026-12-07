@@ -16,6 +16,14 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **Step 3b (7 Dec, PR `step3b-photos`):** photos in private Supabase Storage on the live app. New migration
+  `0005_photos.sql` (private bucket `photos`, 200 KB, JPG/PNG/WebP; folders `<user>/` = my profile photo + "I gave"
+  selfies, `c/<community>/` = cover/photo (owner/admin), `e/<event>/` = celebration photo/card (organisers);
+  reading needs the same right as seeing the thing; photos are shown through 1-hour signed links). **NOT applied yet —
+  needs a fresh backup + founder's "हाँ".** App: upload/sign/remove (`lib/real/photos.ts`), a photo shows only after it
+  is really saved (no local-only copies), every photo is now made ≤ 200 KB (founder, 7 Dec; was 500 KB), event photos too, the thank-you
+  card shows givers' photos from the database. DB tests 157 ×2, Playwright 432, contrast pass.
+- **PR #49 (Step 3a) merged 7 Dec.**
 - **Step 3a (7 Dec, PR `step3a-invites`):** joining by invite link on the live app. New migration
   `0004_invites.sql` (join note, `invite_info` preview = community name only, `revoke_invite`, `pending_requests`
   with names for approvers, 20 requests/day). **Applied to Supabase 7 Dec (founder's "हाँ", after backup #3 ✅).**

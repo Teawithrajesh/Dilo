@@ -10,6 +10,7 @@ const EID = "33333333-3333-3333-3333-333333333333";
 const RAVI = "44444444-4444-4444-4444-444444444444";
 const TOKEN = "0a1b2c3d4e5f60718293a4b5";
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
 
 type Row = Record<string, unknown>;
 
@@ -20,7 +21,7 @@ async function realAccount(page: Page, opts: { failCreate?: string; signedIn?: b
     profile_private: [{ birthday_day: null, birthday_month: null, share_birthday: false, anonymous_default: false }],
     notifications: [{ id: 1, text: "Welcome to DILO!", href: null, read: false, created_at: new Date().toISOString() }],
   };
-  db.invite_links = []; db.join_requests = [];
+  db.invite_links = []; db.join_requests = []; db.storage = []; db.thank_cards = [];
   opts.seed?.(db);
   const calls: Request[] = [];
   const now = () => new Date().toISOString();
@@ -34,6 +35,12 @@ async function realAccount(page: Page, opts: { failCreate?: string; signedIn?: b
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     const args = () => (r.postData() ? r.postDataJSON() : {});
     if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
+    // Signed photo links need no login (the token in the link is the permission), like the real Storage.
+    const signed = path.match(/^\/storage\/v1\/object\/sign\/photos\/(.+)$/);
+    if (signed && r.method() === "GET") {
+      if (!db.storage.some((o) => o.name === decodeURIComponent(signed[1]))) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG });
+    }
     const rpc = path.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
     const signedIn = r.headers()["authorization"] === "Bearer test-access";
     if (rpc === "invite_info") {
@@ -46,6 +53,13 @@ async function realAccount(page: Page, opts: { failCreate?: string; signedIn?: b
         requested: signedIn && db.join_requests.some((q) => q.community_id === c.id && q.user_id === ME) }]);
     }
     if (!signedIn) return json({ message: "JWT expired" }, 401);
+    const up = path.match(/^\/storage\/v1\/object\/photos\/(.+)$/);
+    if (up && r.method() === "POST") { db.storage.push({ name: decodeURIComponent(up[1]), type: r.headers()["content-type"], size: r.postDataBuffer()?.length ?? 0 }); return json({ Key: `photos/${up[1]}` }); }
+    if (up && r.method() === "DELETE") { db.storage = db.storage.filter((o) => o.name !== decodeURIComponent(up[1])); return json({}); }
+    if (path === "/storage/v1/object/sign/photos") {
+      return json((args().paths as string[]).map((p) => ({ path: p, error: db.storage.some((o) => o.name === p) ? null : "not found", signedURL: `/object/sign/photos/${p}?token=t` })));
+    }
+    if (rpc === "thank_card") return json(db.thank_cards.filter((x) => x.wish === args().p_wish));
     if (rpc === "create_invite") {
       db.invite_links.unshift({ id: "55555555-5555-5555-5555-555555555555", token_hash: sha(TOKEN), community_id: args().p_community, created_by: ME, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), max_uses: 25, uses: 0, revoked: false });
       return json(TOKEN);
@@ -91,6 +105,13 @@ async function realAccount(page: Page, opts: { failCreate?: string; signedIn?: b
     if (r.method() === "POST" && table === "wishes") {
       db.wishes.push({ id: `w${db.wishes.length + 1}000000-0000-0000-0000-000000000000`, fulfilled_at: null, ...args() });
       return route.fulfill({ status: 201, body: "" });
+    }
+    const patchOne = r.method() === "PATCH" && ["communities", "events", "profiles"].includes(table);
+    if (patchOne) {
+      const id = new URL(r.url()).searchParams.get("id")!.replace("eq.", "");
+      const row = db[table].find((x) => x.id === id);
+      if (row) Object.assign(row, args());
+      return r.headers()["prefer"] === "return=representation" ? json(row ? [row] : []) : route.fulfill({ status: 204, body: "" });
     }
     if (r.method() === "PATCH" && table === "notifications") { for (const n of db.notifications) n.read = true; return route.fulfill({ status: 204, body: "" }); }
     return json({ message: "not faked" }, 404);
@@ -240,5 +261,105 @@ test.describe("live site, real account", () => {
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Ravi is now a member" })).toBeVisible();
     expect(rpcCall(calls, "decide_request")!.postDataJSON()).toEqual({ p_request: "77777777-7777-7777-7777-777777777777", p_approve: true });
+  });
+
+  const owned = (db: Record<string, Row[]>) => {
+    db.communities.push({ id: CID, name: "Verma Parivar", type: "Family", description: null, city: null, suspended: false, cover_path: null, photo_path: null });
+    db.memberships.push({ community_id: CID, user_id: ME, role: "owner" });
+  };
+  const pick = async (page: Page, label: string) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByLabel(label, { exact: true }).click();
+    await (await chooser).setFiles({ name: "x.png", mimeType: "image/png", buffer: PNG });
+  };
+
+  test("photos: a new community cover goes to private storage and comes back through a signed link", async ({ page }) => {
+    const { db, calls } = await realAccount(page);
+    await page.goto("/communities/new/");
+    await page.getByLabel("Community name").fill("Verma Parivar");
+    await pick(page, "Add cover photo");
+    await page.getByRole("button", { name: "Create community" }).click();
+    await expect(page).toHaveURL(new RegExp(`/community/\\?id=${CID}`));
+    await expect.poll(() => db.communities[0]?.cover_path).toMatch(new RegExp(`^c/${CID}/cover-[0-9a-f]{16}\\.(png|jpg)$`));
+    expect(db.storage.map((o) => o.name)).toEqual([db.communities[0].cover_path]);
+    expect(db.storage[0].size).toBeLessThanOrEqual(200 * 1024);
+    const upload = calls.find((c) => c.url().includes("/storage/v1/object/photos/"))!;
+    expect(upload.headers()["authorization"]).toBe("Bearer test-access");
+    await page.reload();
+    await expect(page.getByTestId("cover-image").first()).toHaveAttribute("src", new RegExp(`/storage/v1/object/sign/photos/c/${CID}/cover-`));
+  });
+
+  test("photos: changing my profile photo saves it in my folder and removes the old one", async ({ page }) => {
+    const { db } = await realAccount(page, { seed: (d) => { d.storage.push({ name: `${ME}/avatar-old.jpg` }); d.profiles[0].avatar_path = `${ME}/avatar-old.jpg`; } });
+    await page.goto("/profile/");
+    await page.getByTestId("profile-photo-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+    await expect.poll(() => db.profiles[0].avatar_path).toMatch(new RegExp(`^${ME}/avatar-[0-9a-f]{16}\\.`));
+    await expect.poll(() => db.storage.map((o) => o.name).includes(`${ME}/avatar-old.jpg`)).toBe(false);
+    await expect(page.getByText("Photo updated.")).toBeVisible();
+  });
+
+  test("photos: 'I gave' with my photo (ticked) uploads it to my folder; the wish person's card shows it", async ({ page }) => {
+    const { db, calls } = await realAccount(page, { seed: (d) => {
+      owned(d);
+      d.events.push({ id: EID, community_id: CID, kind: "birthday", title: "Dadi's 80th", event_date: "2027-05-10", dream: "Lunch", goal: 5000, created_by: ME, for_person: null, surprise: false, revealed_at: null, celebrated_at: null, removed: false });
+      d.wishes.push({ id: "w1000000-0000-0000-0000-000000000000", event_id: EID, title: "Glasses", cost: 3000, priority: "high", link: null, position: 1, fulfilled_at: null });
+    } });
+    await page.goto(`/event/?id=${EID}`);
+    await page.getByRole("button", { name: /I gave/ }).click();
+    await page.getByTestId("giver-photo").setInputFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByTestId("photo-consent")).toBeChecked();
+    await page.getByRole("button", { name: "Save · सहेजें" }).click();
+    await expect.poll(() => rpcCall(calls, "record_contribution")?.postDataJSON()).toMatchObject({ p_event: EID, p_show_photo: true });
+    const path = rpcCall(calls, "record_contribution")!.postDataJSON().p_photo_path as string;
+    expect(path).toMatch(new RegExp(`^${ME}/gift-[0-9a-f]{16}\\.`));
+    expect(db.storage.some((o) => o.name === path)).toBe(true);
+
+    // the wish comes true; the card (from the database) shows the photo, and an anonymous giver without one
+    db.wishes[0].fulfilled_at = new Date().toISOString();
+    db.thank_cards.push({ wish: "w1000000-0000-0000-0000-000000000000", giver_key: ME, name: "Sunita", photo_path: path, giver: ME });
+    db.thank_cards.push({ wish: "w1000000-0000-0000-0000-000000000000", giver_key: "anon-1", name: "A well-wisher", photo_path: null, giver: null });
+    await page.goto("/thanks/?wish=w1000000-0000-0000-0000-000000000000");
+    await expect(page.getByTestId("giver")).toHaveCount(2);
+    await expect(page.getByTestId("giver").filter({ hasText: "Sunita" }).locator("img")).toHaveAttribute("src", new RegExp(`/object/sign/photos/${ME}/gift-`));
+    await expect(page.getByTestId("giver").filter({ hasText: "A well-wisher" }).locator("img")).toHaveCount(0);
+    await expect(page.getByTestId("thank-card-image")).toHaveAttribute("src", /^data:image\/png;base64,/); // the card can still be saved as an image
+  });
+
+  test("photos: an anonymous 'I gave' never uploads a photo", async ({ page }) => {
+    const { db, calls } = await realAccount(page, { seed: (d) => {
+      owned(d);
+      d.events.push({ id: EID, community_id: CID, kind: "birthday", title: "Dadi's 80th", event_date: "2027-05-10", dream: "Lunch", goal: 5000, created_by: ME, for_person: null, surprise: false, revealed_at: null, celebrated_at: null, removed: false });
+    } });
+    await page.goto(`/event/?id=${EID}`);
+    await page.getByRole("button", { name: /I gave/ }).click();
+    await page.getByTestId("giver-photo").setInputFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
+    await page.getByText("Show as Anonymous to others").click();
+    await page.getByRole("button", { name: "Save · सहेजें" }).click();
+    await expect.poll(() => rpcCall(calls, "record_contribution")?.postDataJSON()).toMatchObject({ p_anonymous: true, p_photo_path: null, p_show_photo: false });
+    expect(db.storage).toHaveLength(0);
+  });
+
+  test("photos: the organiser's new event photo is made small and saved in the event folder; others get a clear message", async ({ page }) => {
+    const ev = (by: string) => (d: Record<string, Row[]>) => {
+      owned(d);
+      d.events.push({ id: EID, community_id: CID, kind: "birthday", title: "Dadi's 80th", event_date: "2027-05-10", dream: "Lunch", goal: 5000, created_by: by, for_person: null, surprise: false, revealed_at: null, celebrated_at: null, removed: false, photo_path: null, invitation_path: null });
+    };
+    const { db } = await realAccount(page, { seed: ev(ME) });
+    await page.goto(`/event/?id=${EID}`);
+    await page.getByTestId("photo-input").setInputFiles({ name: "dadi.png", mimeType: "image/png", buffer: PNG });
+    await expect.poll(() => db.events[0].photo_path).toMatch(new RegExp(`^e/${EID}/photo-[0-9a-f]{16}\\.`));
+    expect(db.storage.every((o) => (o.size as number) <= 200 * 1024)).toBe(true);
+  });
+
+  test("photos: a member who didn't add the celebration can't change its photo", async ({ page }) => {
+    const { db } = await realAccount(page, { seed: (d) => {
+      owned(d); d.memberships[0].role = "member"; // a plain member (owners and admins are organisers too)
+      d.events.push({ id: EID, community_id: CID, kind: "birthday", title: "Dadi's 80th", event_date: "2027-05-10", dream: "Lunch", goal: 5000, created_by: "a2000000-0000-0000-0000-000000000000", for_person: null, surprise: false, revealed_at: null, celebrated_at: null, removed: false, photo_path: null, invitation_path: null });
+    } });
+    await page.goto(`/event/?id=${EID}`);
+    await page.getByTestId("photo-input").setInputFiles({ name: "dadi.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByRole("alert").filter({ hasText: "Only the organisers" })).toBeVisible();
+    expect(db.storage).toHaveLength(0);
+    expect(db.events[0].photo_path).toBeNull();
   });
 });

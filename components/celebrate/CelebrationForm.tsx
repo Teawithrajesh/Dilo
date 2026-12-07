@@ -9,9 +9,8 @@ import type { PersonId } from "@/lib/demo/data";
 import type { Celebration } from "@/lib/celebrations";
 import { Icon } from "@/components/Icon";
 import { Divider, Panel } from "./Theme";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB, as in the blueprint
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+import { PHOTO_INPUT_MAX_BYTES as MAX_IMAGE_BYTES, PHOTO_TYPES as IMAGE_TYPES, compressPhoto } from "@/lib/image";
+import type { Result } from "@/lib/demo/store";
 const MAX_WISH = 300;
 const MAX_BUDGET = 1_00_00_000; // ₹1 crore
 
@@ -24,7 +23,7 @@ const shapeClass: Record<Shape, string> = {
   card: "aspect-[3/4] rounded-[0.9rem]",
 };
 
-/** Picks an image and shows it inside an elegant gold-lined frame. The file never leaves the phone. */
+/** Picks an image, makes it small (under 200 KB) and shows it inside an elegant gold-lined frame. */
 export function FramedUpload({
   label,
   hint,
@@ -42,22 +41,32 @@ export function FramedUpload({
   testId: string;
   tilt?: number;
   initialUrl?: string;
-  onPicked?: (url: string) => void;
+  onPicked?: (url: string) => void | Result | Promise<Result>;
 }) {
   const id = useId();
+  const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(initialUrl ?? null);
   const [error, setError] = useState<string | null>(null);
 
-  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     if (!IMAGE_TYPES.includes(file.type)) return setError("Please choose a JPG, PNG or WebP image.");
-    if (file.size > MAX_IMAGE_BYTES) return setError("That image is over 5 MB. Please choose a smaller one.");
+    if (file.size > MAX_IMAGE_BYTES) return setError("That image is over 25 MB. Please choose a smaller one.");
     setError(null);
-    const next = URL.createObjectURL(file); // kept for the whole demo session
-    setUrl(next);
-    onPicked?.(next);
+    setBusy(true);
+    const before = url;
+    try {
+      const next = await compressPhoto(file);
+      setUrl(next);
+      const r = await onPicked?.(next);
+      if (r && !r.ok) { setUrl(before); setError(r.error); } // not saved: show what is really there
+    } catch {
+      setError("This photo couldn't be opened. Please try another one.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const isCard = shape === "card";
@@ -98,8 +107,9 @@ export function FramedUpload({
         style={{ borderColor: `${gold}66` }}
       >
         {url ? "Change" : isCard ? "Upload invitation card" : "Upload photo"}
-        <input id={id} data-testid={`${testId}-input`} type="file" accept={IMAGE_TYPES.join(",")} onChange={onPick} className="sr-only" />
+        <input id={id} data-testid={`${testId}-input`} type="file" accept={IMAGE_TYPES.join(",")} onChange={onPick} className="sr-only" disabled={busy} />
       </label>
+      {busy && <p role="status" className="mt-2 text-small text-white/70">Making the photo smaller…</p>}
       {error && <p role="alert" className="mt-2 text-small text-[#ffb4c4]">{error}</p>}
     </figure>
   );
@@ -116,8 +126,8 @@ export function Keepsakes({
   c: Celebration;
   photo?: string;
   invitation?: string;
-  onPhoto?: (url: string) => void;
-  onInvitation?: (url: string) => void;
+  onPhoto?: (url: string) => void | Result | Promise<Result>;
+  onInvitation?: (url: string) => void | Result | Promise<Result>;
 }) {
   return (
     <div className="grid gap-12 sm:grid-cols-2 sm:gap-8">

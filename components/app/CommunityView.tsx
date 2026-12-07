@@ -8,6 +8,7 @@ import { CommunityPhoto, Cover } from "@/components/app/CommunityArt";
 import { ImagePick } from "@/components/app/ImagePick";
 import { Icon } from "@/components/Icon";
 import { CelebrationIcon } from "@/components/celebrate/CelebrationIcon";
+import { useState } from "react";
 import { celebrations } from "@/lib/celebrations";
 import { useDemo } from "@/lib/demo/store";
 import { can, roleLabel } from "@/lib/permissions";
@@ -27,6 +28,11 @@ export function CommunityView({ id }: { id: string }) {
   const { community, roleIn, memberCount, eventsIn, requestsFor, members, setCommunityImages, feed, isSuspended } = useDemo();
   const c = community(id);
   const role = roleIn(id);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const changeImages = async (images: { coverImage?: string; photo?: string }) => {
+    const r = await setCommunityImages(id, images);
+    setPhotoError(r && !r.ok ? r.error : null);
+  };
 
   if (!c || !can.seeCommunity(role)) {
     return (
@@ -61,7 +67,7 @@ export function CommunityView({ id }: { id: string }) {
           <ImagePick
             label="Change cover photo"
             testId="cover-input"
-            onPick={(url) => setCommunityImages(id, { coverImage: url })}
+            onPick={(url) => changeImages({ coverImage: url })}
             className="absolute bottom-3 right-3 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-black/55 px-4 text-small font-semibold text-white backdrop-blur"
           >
             <Icon name="camera" className="h-4 w-4" /> {c.coverImage ? "Change cover" : "Add cover"}
@@ -75,7 +81,7 @@ export function CommunityView({ id }: { id: string }) {
             <ImagePick
               label="Change community photo"
               testId="photo-input"
-              onPick={(url) => setCommunityImages(id, { photo: url })}
+              onPick={(url) => changeImages({ photo: url })}
               className="absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full border-4 border-navy bg-white text-navy"
             >
               <Icon name="camera" className="h-4 w-4" />
@@ -84,6 +90,7 @@ export function CommunityView({ id }: { id: string }) {
         </div>
       </div>
       <div className="mt-3">
+        {photoError && <p role="alert" className="mb-2 text-small text-[#ffd0da]" data-testid="photo-error">{photoError}</p>}
         <p className="font-display text-title font-extrabold">{c.name}</p>
         {c.description && <p className="mt-1 text-small text-white/70">{c.description}</p>}
         <p className="mt-3 flex items-center gap-2 text-small text-white/60">

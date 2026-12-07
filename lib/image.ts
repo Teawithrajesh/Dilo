@@ -1,8 +1,8 @@
-// Every photo is made small on the phone before it is kept or uploaded (decision of 5 Dec 2026):
-// under 500 KB, aiming for about 200 KB. Big camera photos (10–15 MB) are fine as input.
+// Every photo is made small on the phone before it is kept or uploaded (founder's decision of 7 Dec 2026):
+// under 200 KB, aiming for about 150 KB. Big camera photos (10–15 MB) are fine as input.
 
-export const PHOTO_MAX_BYTES = 500 * 1024;
-export const PHOTO_TARGET_BYTES = 200 * 1024;
+export const PHOTO_MAX_BYTES = 200 * 1024;
+export const PHOTO_TARGET_BYTES = 150 * 1024;
 export const PHOTO_INPUT_MAX_BYTES = 25 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -22,12 +22,12 @@ async function load(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-/** Shrinks a photo to a JPEG data: URL under 500 KB (≈ 200 KB). Throws if the file can't be read. */
+/** Shrinks a photo to a JPEG data: URL under 200 KB (≈ 150 KB). Throws if the file can't be read. */
 export async function compressPhoto(file: Blob, maxSide = 1280): Promise<string> {
   const img = await load(file);
   let side = maxSide;
   let best = "";
-  for (let round = 0; round < 6; round++) {
+  for (let round = 0; round < 8; round++) {
     const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
     const h = Math.max(1, Math.round(img.naturalHeight * scale));

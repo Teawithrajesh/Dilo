@@ -142,3 +142,23 @@ export async function publicRpc<T = unknown>(name: string, args: Record<string, 
     return { ok: false, error: "No internet? Please check your connection and try again." };
   }
 }
+
+/** Supabase Storage as the signed-in person (its own rules decide what is allowed). */
+export async function storageFetch(path: string, init: { method?: string; body?: BodyInit; json?: unknown; type?: string } = {}): Promise<AuthResult<unknown>> {
+  const s = await getSession();
+  if (!s) return { ok: false, error: "Please sign in again." };
+  try {
+    const res = await fetch(`${URL_}/storage/v1/${path}`, {
+      method: init.method ?? "GET",
+      headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}`, ...(init.json !== undefined ? { "Content-Type": "application/json" } : init.type ? { "Content-Type": init.type, "x-upsert": "false" } : {}) },
+      body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
+    });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, error: res.status === 413 ? "That photo is too big. Please choose another." : "The photo could not be saved. Please try again." };
+    return { ok: true, value: text ? JSON.parse(text) : null };
+  } catch {
+    return { ok: false, error: "No internet? Please check your connection and try again." };
+  }
+}
+
+export const supabaseUrl = () => URL_;

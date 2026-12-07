@@ -34,7 +34,7 @@ export default function Account() {
               <p className="font-display font-bold">Your own DILO</p>
               <p className="mt-1 text-small text-white/70">Create your family community, add celebrations and wishes. Only members of your community can see them.</p>
               <Link href="/home/" data-testid="open-my-dilo" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-orange px-6 font-bold text-navy">Open my DILO</Link>
-              <p className="mt-3 text-tiny text-white/60">Early version: inviting people by link and photo uploads come next. Photos you pick stay on this phone for now.</p>
+              <p className="mt-3 text-tiny text-white/60">Early version. Invite your family with a link; you approve every person. Photos are private: only people in your community can see them.</p>
             </div>
             <button type="button" className="mt-6 min-h-12 rounded-full border border-white/25 px-6 font-semibold" onClick={async () => { await signOut(); router.replace("/login/"); }}>
               Sign out

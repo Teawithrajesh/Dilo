@@ -67,7 +67,7 @@ test("I gave with a selfie (consent) → wish comes true → the card has the gi
   const src = await page.getByTestId("card-photo").locator("img").getAttribute("src");
   expect(src).toMatch(/^data:image\/jpeg;base64,/);
   const bytes = Math.floor(((src!.length - src!.indexOf(",") - 1) * 3) / 4);
-  expect(bytes).toBeLessThanOrEqual(500 * 1024); // the photo was made small on the phone
+  expect(bytes).toBeLessThanOrEqual(200 * 1024); // the photo was made small on the phone
   await page.getByRole("button", { name: "Save · सहेजें" }).click();
   await expect(page.getByTestId("contribution").filter({ hasText: "for Family lunch" }).first()).toBeVisible();
 
