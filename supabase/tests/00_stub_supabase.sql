@@ -11,7 +11,8 @@ create extension pgcrypto with schema extensions;
 grant usage on schema public, extensions to anon, authenticated;
 -- Supabase gives these roles broad default grants; mimic that so our REVOKEs are really tested.
 alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;
+-- Functions: like the live project, rights come only from explicit grants (or PUBLIC), not to these roles directly.
+-- (The live project showed this: a revoke from PUBLIC really does take the right away.)
 alter default privileges in schema public grant all on sequences to anon, authenticated;
 
 -- Storage (Step 3b): just the two tables our policies touch.
