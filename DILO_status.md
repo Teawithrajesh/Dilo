@@ -12,6 +12,10 @@ another session. This file is the shared memory: **read it at the start, update 
   functions, columns and 82 constraints match the tested file exactly; 122 local DB tests pass (both orders);
   Supabase security advisor shows only expected notes; survey/feedback/early-access data untouched (3/1/2 rows).
   The app still uses demo data — nothing writes to the new tables until Step 2.
+- **Step 2a (7 Dec, PR `step2a-login`):** `/login/` (email → one-time code → name) and `/account/` on the live build,
+  `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
+  privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
+  Turnstile, rate limits). Next = 2b: the app's store on Supabase (own communities, no demo personas).
 - **Next (agreed 5 Dec):** make DILO live with real accounts — the **same app**, nothing rewritten. Only the data part
   (`lib/demo/store.tsx`) moves to Supabase. Start when the founder says "शुरू करो" (travelling on 5 Dec).
   1. ✅ Step 1 (done 7 Dec): update migration `supabase/migrations/0002_core_schema.sql` for the 5 Dec decisions (no amount, photo consent,
