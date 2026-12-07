@@ -346,7 +346,7 @@ reset role;
 set role anon;
 select tests.ok((select count(*) from storage.objects) = 0, 'photos: visitors see nothing');
 reset role;
-select tests.ok((select not public and file_size_limit = 512000 from storage.buckets where id = 'photos'), 'photos: the bucket is private and capped at 500 KB');
+select tests.ok((select not public and file_size_limit = 204800 from storage.buckets where id = 'photos'), 'photos: the bucket is private and capped at 200 KB');
 
 -- ── 9. RLS is on for every table ──
 reset role;

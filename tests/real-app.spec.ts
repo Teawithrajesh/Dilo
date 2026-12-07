@@ -282,7 +282,7 @@ test.describe("live site, real account", () => {
     await expect(page).toHaveURL(new RegExp(`/community/\\?id=${CID}`));
     await expect.poll(() => db.communities[0]?.cover_path).toMatch(new RegExp(`^c/${CID}/cover-[0-9a-f]{16}\\.(png|jpg)$`));
     expect(db.storage.map((o) => o.name)).toEqual([db.communities[0].cover_path]);
-    expect(db.storage[0].size).toBeLessThanOrEqual(500 * 1024);
+    expect(db.storage[0].size).toBeLessThanOrEqual(200 * 1024);
     const upload = calls.find((c) => c.url().includes("/storage/v1/object/photos/"))!;
     expect(upload.headers()["authorization"]).toBe("Bearer test-access");
     await page.reload();
@@ -348,7 +348,7 @@ test.describe("live site, real account", () => {
     await page.goto(`/event/?id=${EID}`);
     await page.getByTestId("photo-input").setInputFiles({ name: "dadi.png", mimeType: "image/png", buffer: PNG });
     await expect.poll(() => db.events[0].photo_path).toMatch(new RegExp(`^e/${EID}/photo-[0-9a-f]{16}\\.`));
-    expect(db.storage.every((o) => (o.size as number) <= 500 * 1024)).toBe(true);
+    expect(db.storage.every((o) => (o.size as number) <= 200 * 1024)).toBe(true);
   });
 
   test("photos: a member who didn't add the celebration can't change its photo", async ({ page }) => {

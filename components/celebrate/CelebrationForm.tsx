@@ -23,7 +23,7 @@ const shapeClass: Record<Shape, string> = {
   card: "aspect-[3/4] rounded-[0.9rem]",
 };
 
-/** Picks an image, makes it small (under 500 KB) and shows it inside an elegant gold-lined frame. */
+/** Picks an image, makes it small (under 200 KB) and shows it inside an elegant gold-lined frame. */
 export function FramedUpload({
   label,
   hint,

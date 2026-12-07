@@ -8,10 +8,10 @@ Live app (असली account) पर अब photos Supabase Storage में 
 
 ## 2. क्यों बनाया?
 अब तक photo सिर्फ उसी phone पर दिखती थी। Family के बाकी लोग उसे नहीं देख पाते थे।
-Founder का नियम: photo ≤ 500 KB, और privacy पहले।
+Founder का नियम: photo ≤ 200 KB (7 Dec को 500 KB से घटाया), और privacy पहले।
 
 ## 3. कैसे काम करता है?
-- Phone पर photo पहले छोटी होती है (≈ 200 KB, max 500 KB)। फिर upload होती है।
+- Phone पर photo पहले छोटी होती है (≈ 150 KB, max 200 KB)। फिर upload होती है।
 - Folder से permission तय होती है:
   - `<मेरा id>/…` → सिर्फ मैं डाल सकता हूँ। मेरी communities के लोग देख सकते हैं।
   - `c/<community id>/…` → owner/admin डाल सकते हैं। Members देख सकते हैं।

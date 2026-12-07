@@ -33,7 +33,8 @@ The family calendar and reminders are already in the plan and need nothing new.
 7. **Memory wall · यादों की दीवार.** Every thank-you card is saved on the wish person's profile and becomes a family album over the years.
 8. **Media.**
    - Photos only, no video.
-   - Every photo is compressed on the phone to **under 500 KB (target about 200 KB)** before upload.
+   - Every photo is compressed on the phone to **under 200 KB (target about 150 KB)** before upload.
+     *(Changed by the founder on 7 Dec 2026: was under 500 KB / about 200 KB.)*
    - Photos are the main storage cost.
 9. **Costs: everything prepaid or capped. No postpaid service that can create a surprise bill.**
    - Supabase stays on Free (spend cap ON if it ever moves to Pro).
@@ -61,7 +62,7 @@ The family calendar and reminders are already in the plan and need nothing new.
 | 4–5 | Thank-you card with privacy flow | **Done in the demo**: `/thanks/?wish=…`, a canvas image made on the phone, only for the wish person (or the organiser on their behalf), "सबको धन्यवाद भेजो" share, save, and a personal WhatsApp thank-you per giver | Real sharing link in Phase 2 | ✅ demo |
 | 6 | Guests without a profile | No guest records | Guest "I gave" with a name, optional photo and **consent tick**, and a profile invite | Phase 2 |
 | 7 | Memory wall | **Done in the demo**: "यादों की दीवार" on the profile | Stored for years in Phase 2 | ✅ demo |
-| 8 | Photos ≤ 500 KB | **Done**: every photo picked in the app is shrunk on the phone to about 200 KB (max 500 KB), from camera photos of up to 25 MB (`lib/image.ts`) | Same code for uploads in Phase 2 | ✅ |
+| 8 | Photos ≤ 200 KB (7 Dec; was 500 KB) | **Done**: every photo picked in the app is shrunk on the phone to about 150 KB (max 200 KB), from camera photos of up to 25 MB (`lib/image.ts`) | Same code for uploads in Phase 2 | ✅ |
 | 9 | Prepaid / capped costs | `docs/COSTS.md` updated with these rules | Founder: spend cap ON before any Supabase upgrade | Founder task |
 | 10 | Sign-in | **Decided 5 Dec 2026: email code now**, phone OTP later | Real accounts with an email code (Supabase Auth, free). Each person sees only their own communities. Phone OTP (SMS with DLT, or WhatsApp OTP through the BSP wallet) only after a cost estimate and approval | Now (email) · later (phone) |
 | 10 | Daily limits, report on every wish | Report exists on contributions, events and members; no limits | Report button on each wish (demo now); daily limits enforced in the database | Report: now · limits: Phase 2 |

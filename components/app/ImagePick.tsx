@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES, compressPhoto } from "@/lib/image";
 
 /**
- * A button that picks one image, shrinks it on the phone to under 500 KB (≈ 200 KB),
+ * A button that picks one image, shrinks it on the phone to under 200 KB (≈ 150 KB),
  * and hands back a local data: link. Nothing is uploaded in the demo.
  */
 export function ImagePick({

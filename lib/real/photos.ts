@@ -18,7 +18,7 @@ export async function uploadPhoto(folder: string, kind: string, src: string): Pr
   let blob: Blob;
   try { blob = await (await fetch(src)).blob(); } catch { return { ok: false, error: "The photo could not be read. Please choose it again." }; }
   if (!PHOTO_TYPES.includes(blob.type)) return { ok: false, error: "Please choose a JPG, PNG or WebP photo." };
-  if (blob.size > PHOTO_MAX_BYTES) return { ok: false, error: "That photo is too big (over 500 KB). Please choose another." };
+  if (blob.size > PHOTO_MAX_BYTES) return { ok: false, error: "That photo is too big (over 200 KB). Please choose another." };
   const path = `${folder}/${randomName(kind, blob.type)}`;
   const r = await storageFetch(`object/${BUCKET}/${path}`, { method: "POST", body: blob, type: blob.type });
   return r.ok ? { ok: true, path } : r;

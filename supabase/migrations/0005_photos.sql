@@ -1,6 +1,6 @@
 -- Step 3b (7 Dec 2026): photos in Supabase Storage, private.
 -- One private bucket "photos" (nothing is public; the app shows photos through short-lived signed links).
--- Founder's rule: photos ≤ 500 KB (the app makes them ~200 KB). Only JPEG, PNG, WebP.
+-- Founder's rule: photos ≤ 200 KB (7 Dec 2026; the app makes them ~150 KB). Only JPEG, PNG, WebP.
 --
 -- Where a photo lives decides who may see or add it:
 --   <my user id>/...       my profile photo and my "I gave" selfies → I add/remove; people who share a community with me see them
@@ -10,8 +10,8 @@
 -- Anything else in the bucket is refused. Run AFTER 0002.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('photos', 'photos', false, 512000, array['image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do update set public = false, file_size_limit = 512000, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+values ('photos', 'photos', false, 204800, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 204800, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
 
 -- Never casts a bad id (a strange file name must not break anyone's query): ids are checked with a pattern first.
 create function public.photo_access(p_name text, p_write boolean)
