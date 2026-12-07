@@ -1,5 +1,5 @@
 -- DILO Phase 2, step 2: the real database (communities, celebrations, records, safety).
--- NOT APPLIED YET. Applying it to the live Supabase project needs the founder's approval.
+-- Applied to the live project on 7 Dec 2026 with the founder's approval (after 0001 and 0003).
 -- Updated 7 Dec 2026 for the founder's decisions of 5 Dec 2026 (DILO_decisions.md):
 --   "I gave · मैंने दिया" records have NO amount; an optional photo for the thank-you card needs the giver's tick;
 --   the thank-you card goes to the wish person first; surprise celebrations stay hidden from that person;
@@ -22,12 +22,24 @@ create type public.request_status as enum ('pending', 'approved', 'declined');
 create type public.report_reason as enum ('spam', 'abuse', 'fake', 'privacy', 'other');
 create type public.report_status as enum ('open', 'resolved');
 
+-- ───────────────────────── Text rules ─────────────────────────
+-- Mirrors lib/paymentGuard.ts on the server, so the rule can't be skipped. Emails and shopping links are fine.
+create function public.has_payment_details(t text) returns boolean language sql immutable set search_path = public as $$
+  select t is not null and (
+       t ~* '[a-z0-9._-]{2,}@[a-z]{2,}\y(?!\.[a-z0-9])'                                    -- UPI ID (an email has a dot after @handle)
+    or t ~* 'upi://'
+    or t ~* '\y(razorpay\.me|rzp\.io|paytm\.me|paypal\.me|phon\.pe|pay\.google\.com|instamojo\.com|cashfree\.com|payu\.in)\y'
+    or t ~ '\y[A-Z]{4}0[A-Z0-9]{6}\y'                                                       -- IFSC code
+    or t ~ '(?<![0-9])[0-9]{11,18}(?![0-9])'                                                -- bank account number
+    or t ~* '(gpay|google ?pay|phone ?pe|phonepe|paytm|bhim|\yupi\y|a/c|acc(oun)?t ?(no|number)|ifsc).{0,30}?(?<![0-9])[0-9]{9,18}(?![0-9])')
+$$;
+
 -- ───────────────────────── Tables ─────────────────────────
 -- 1. What co-members may see about a person.
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null check (char_length(display_name) between 1 and 40),
-  bio text check (char_length(bio) <= 140),
+  bio text check (char_length(bio) <= 140 and not public.has_payment_details(bio)),
   avatar_path text check (char_length(avatar_path) <= 300),
   created_at timestamptz not null default now()
 );
@@ -54,9 +66,9 @@ create table public.platform_admins (
 -- 4.
 create table public.communities (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(name) between 2 and 60),
+  name text not null check (char_length(name) between 2 and 60 and not public.has_payment_details(name)),
   type public.community_type not null default 'Family',
-  description text check (char_length(description) <= 200),
+  description text check (char_length(description) <= 200 and not public.has_payment_details(description)),
   cover_path text check (char_length(cover_path) <= 300),
   photo_path text check (char_length(photo_path) <= 300),
   -- Optional city id from the app's fixed list (lib/cities.ts). Only for the DILO admin's city totals.
@@ -106,9 +118,9 @@ create table public.events (
   id uuid primary key default gen_random_uuid(),
   community_id uuid not null references public.communities (id) on delete cascade,
   kind public.celebration_kind not null,
-  title text not null check (char_length(title) between 2 and 80),
+  title text not null check (char_length(title) between 2 and 80 and not public.has_payment_details(title)),
   event_date date not null,
-  dream text not null check (char_length(dream) between 1 and 300),
+  dream text not null check (char_length(dream) between 1 and 300 and not public.has_payment_details(dream)),
   goal int not null check (goal between 1 and 10000000), -- estimated budget, for planning only
   photo_path text check (char_length(photo_path) <= 300),
   invitation_path text check (char_length(invitation_path) <= 300),
@@ -130,10 +142,10 @@ create index events_community on public.events (community_id);
 create table public.wishes (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events (id) on delete cascade,
-  title text not null check (char_length(title) between 1 and 80),
+  title text not null check (char_length(title) between 1 and 80 and not public.has_payment_details(title)),
   cost int not null check (cost between 1 and 10000000),
   priority public.wish_priority not null default 'medium',
-  link text check (char_length(link) <= 500 and (link is null or link ~* '^https?://')),
+  link text check (char_length(link) <= 500 and (link is null or link ~* '^https?://') and not public.has_payment_details(link)),
   position int not null default 0,
   fulfilled_at timestamptz,
   created_at timestamptz not null default now()
@@ -146,7 +158,7 @@ create table public.contributions (
   event_id uuid not null references public.events (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
   wish_id uuid references public.wishes (id) on delete set null,
-  message text check (char_length(message) <= 120),
+  message text check (char_length(message) <= 120 and not public.has_payment_details(message)),
   anonymous boolean not null default false,
   -- Optional selfie for the thank-you card (Storage path, ≤ 500 KB). Shown only if the giver ticked show_photo.
   photo_path text check (char_length(photo_path) <= 300),
@@ -259,6 +271,7 @@ $$;
 create function public.is_organiser(eid uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.events e where e.id = eid and not e.removed
                  and public.is_member(e.community_id)
+                 and not (e.surprise and e.revealed_at is null and e.for_person = auth.uid())
                  and (e.created_by = auth.uid() or public.my_rank(e.community_id) >= 3))
 $$;
 
@@ -270,7 +283,7 @@ $$;
 
 -- The person the thank-you card goes to.
 create function public.event_recipient(eid uuid) returns uuid language sql stable security definer set search_path = public as $$
-  select coalesce(for_person, created_by) from public.events where id = eid
+  select coalesce(for_person, created_by) from public.events where id = eid and public.can_see_event(eid)
 $$;
 
 create function public.shares_community(other uuid) returns boolean language sql stable security definer set search_path = public as $$
@@ -349,7 +362,7 @@ create policy "moderators see actions" on public.moderation_actions for select t
 create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, display_name)
-  values (new.id, coalesce(nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''), 'New member'));
+  values (new.id, coalesce(nullif(left(trim(new.raw_user_meta_data ->> 'display_name'), 40), ''), 'New member'));
   insert into public.profile_private (id) values (new.id);
   return new;
 end $$;
@@ -368,6 +381,8 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare cid uuid;
 begin
   if auth.uid() is null then raise exception 'Please sign in.'; end if;
+  if (select count(*) from public.communities where created_by = auth.uid() and created_at > now() - interval '1 day') >= 5
+    then raise exception 'Daily limit reached: 5 new communities a day. Please try tomorrow.'; end if;
   insert into public.communities (name, type, description, city, created_by) values (trim(p_name), p_type, p_description, nullif(p_city, ''), auth.uid()) returning id into cid;
   insert into public.memberships (community_id, user_id, role) values (cid, auth.uid(), 'owner');
   insert into public.activity (community_id, text) values (cid, 'The community was created.');
@@ -488,18 +503,6 @@ begin
   insert into public.notifications (user_id, text, href) values (e.for_person, '🎁 Surprise! Your family planned ' || e.title || ' for you.', '/event/?id=' || p_event);
   insert into public.activity (community_id, event_id, text) values (e.community_id, p_event, 'The surprise ' || e.title || ' was revealed. 🎁');
 end $$;
-
--- Payment details are not allowed in messages (DILO never handles money).
--- Mirrors lib/paymentGuard.ts on the server, so the rule can't be skipped. Emails and shopping links are fine.
-create function public.has_payment_details(t text) returns boolean language sql immutable set search_path = public as $$
-  select t is not null and (
-       t ~* '[a-z0-9._-]{2,}@[a-z]{2,}\y(?!\.[a-z0-9])'                                    -- UPI ID (an email has a dot after @handle)
-    or t ~* 'upi://'
-    or t ~* '\y(razorpay\.me|rzp\.io|paytm\.me|paypal\.me|phon\.pe|pay\.google\.com|instamojo\.com|cashfree\.com|payu\.in)\y'
-    or t ~ '\y[A-Z]{4}0[A-Z0-9]{6}\y'                                                       -- IFSC code
-    or t ~ '(?<![0-9])[0-9]{11,18}(?![0-9])'                                                -- bank account number
-    or t ~* '(gpay|google ?pay|phone ?pe|phonepe|paytm|bhim|\yupi\y|a/c|acc(oun)?t ?(no|number)|ifsc).{0,30}?(?<![0-9])[0-9]{9,18}(?![0-9])')
-$$;
 
 -- "I gave · मैंने दिया": records that someone gave (no amount). Organisers are told.
 create function public.record_contribution(p_event uuid, p_wish uuid default null, p_message text default null, p_anonymous boolean default false,
