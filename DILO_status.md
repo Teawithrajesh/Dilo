@@ -16,6 +16,7 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Fix: Preview opened at the end** (in #66). Tapping "Preview ▶" in a scrolled builder kept the scroll position; a full-page invitation now always starts at the top.
 - **9 Dec — Guest Pass · मेहमान पास demo (PR `invite-guest-pass`, after #65):**
   - each family gets its own link `/i/?s=slug&g=code`: their name on the cover, only their functions, seats cap the RSVP;
   - host side lives in the Share panel: add a family or many at once, WhatsApp/copy/open, opened/replied status,

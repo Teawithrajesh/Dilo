@@ -235,6 +235,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   const player = useRef<Player | null>(null);
   const [music, setMusic] = useState(false);
 
+  // A full-page invitation always starts at the top (cover first). Moving here from a scrolled page
+  // (e.g. the builder's "Preview ▶") used to keep the old scroll position and show the end first.
+  useEffect(() => { if (mode === "full") window.scrollTo(0, 0); }, [mode, inv.id]);
+
   // Music: stops when the design changes, music is turned off, or the guest leaves.
   useEffect(() => {
     return () => { player.current?.stop(); player.current = null; setMusic(false); };
