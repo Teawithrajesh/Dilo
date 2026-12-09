@@ -24,10 +24,6 @@ export type StoryItem = { id: string; photo: string; year: string; caption: stri
 /** One person (or couple) in the Family section, e.g. "Mrs. Sunita & Mr. Rajesh Mehta" · "Parents". */
 export type FamilyMember = { id: string; name: string; relation: string };
 
-/** A gift idea in the Wish Box. Guests can say "I'll bring this" and later "I gave · मैंने दिया".
- *  Record only: DILO never handles money, so wishes are things or experiences, never cash. */
-export type Wish = { id: string; title: string; note: string };
-
 export type Invitation = {
   id: string;
   occasion: OccasionId;
@@ -57,9 +53,6 @@ export type Invitation = {
   /** Family: wedding = bride's side (A) and groom's side (B); birthday = one list (A). */
   familyA?: FamilyMember[];
   familyB?: FamilyMember[];
-  /** Wish Box: a short note on top, and up to 12 gift ideas. */
-  wishNote?: string;
-  wishes?: Wish[];
   /** Background music is on unless the organiser turns it off. */
   musicOff?: boolean;
   /** Which approved track plays (default: the design's own). */

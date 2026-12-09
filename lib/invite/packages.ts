@@ -18,7 +18,7 @@ export type Entitlements = {
   palettes: boolean;
   /** Guests can RSVP (and the host sees the replies). */
   rsvp: boolean;
-  /** Family accordion and Wish Box. */
+  /** Family accordion (bride's side / groom's side). */
   extras: boolean;
   /** Photo gallery size (0 = no gallery). */
   gallery: number;
@@ -34,7 +34,7 @@ export const PACKAGES: Record<PackageId, { name: string; hi: string; blurb: stri
   },
   premium: {
     name: "Premium", hi: "प्रीमियम",
-    blurb: "Basic + photos, every function, music, colour choices, family, Wish Box and RSVP.",
+    blurb: "Basic + photos, every function, music, colour choices, family and RSVP.",
     can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 6, openings: false },
   },
   luxury: {
@@ -59,7 +59,7 @@ export function applyPackage(inv: Invitation, pkg: PackageId): Invitation {
   }
   if (!c.music) out.musicOff = true;
   if (!c.palettes) out.palette = undefined;
-  if (!c.extras) { out.familyA = []; out.familyB = []; out.wishes = []; out.wishNote = ""; }
+  if (!c.extras) { out.familyA = []; out.familyB = []; }
   out.gallery = (inv.gallery ?? []).slice(0, c.gallery);
   if (!c.openings) out.opening = undefined;
   out.rsvpOff = !c.rsvp;
@@ -75,7 +75,7 @@ export function packageLosses(inv: Invitation, pkg: PackageId): string[] {
   if (inv.events.length > c.maxEvents) out.push(`functions after the first ${c.maxEvents}`);
   if (!c.music && !inv.musicOff) out.push("music");
   if (!c.palettes && inv.palette) out.push("colour choice");
-  if (!c.extras && ((inv.familyA ?? []).length || (inv.familyB ?? []).length || (inv.wishes ?? []).length)) out.push("family and Wish Box");
+  if (!c.extras && ((inv.familyA ?? []).length || (inv.familyB ?? []).length)) out.push("family");
   if ((inv.gallery ?? []).length > c.gallery) out.push(c.gallery ? `gallery photos after ${c.gallery}` : "gallery");
   if (!c.openings && inv.opening) out.push("opening choice");
   return out;

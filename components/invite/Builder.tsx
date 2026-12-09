@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
 import { SharePanel } from "./SharePanel";
-import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_GALLERY, MAX_STORY, MAX_WISHES, mentionsMoney, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_GALLERY, MAX_STORY, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
 import { PACKAGE_IDS, PACKAGES, packageLosses, type PackageId } from "@/lib/invite/packages";
 import { getPackage, hasUnpublished, publish, publishedFor, setPackage, type Published } from "@/lib/invite/publish";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
 import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
-import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem, Wish } from "@/lib/invite/types";
+import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -463,33 +463,7 @@ export function Builder({ id }: { id: string }) {
             })}
           </Card>
 
-          <Card n={9} title="Wish Box · इच्छा-पेटी" locked={lockFor((c) => c.extras)}>
-            <p className="-mt-2 mb-4 text-tiny text-white/65">Gift ideas: things or experiences. Guests can say &ldquo;I&apos;ll bring this&rdquo; so gifts don&apos;t repeat, then mark &ldquo;I gave · मैंने दिया&rdquo;. Record only: <b>no money, cash or UPI</b>. DILO never handles money.</p>
-            <Field label="A short note on top"><textarea rows={2} className={`${box} py-3`} {...text("wishNote", LIMITS.wishNote)} /></Field>
-            <ul className="mt-3 space-y-2" data-testid="builder-wishes">
-              {(cur.wishes ?? []).map((w, i) => {
-                const list: Wish[] = cur.wishes ?? [];
-                const bad = mentionsMoney(`${w.title} ${w.note}`);
-                return (
-                  <li key={w.id} className={`space-y-2 rounded-2xl border p-2 ${bad ? "border-[#ff8fa3]" : "border-white/10"} bg-white/[0.03]`} data-testid="builder-wish">
-                    <div className="flex gap-2">
-                      <input aria-label={`Wish ${i + 1}`} className={`${box} min-h-11 flex-1`} placeholder="e.g. 🌿 Indoor plants" value={w.title} maxLength={LIMITS.wish}
-                        onChange={(e) => change({ wishes: list.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)) }, true)} />
-                      <button type="button" className={`${small} text-[#ffd0da]`} onClick={() => change({ wishes: list.filter((_, j) => j !== i) })} aria-label={`Remove wish ${i + 1}`}>✕</button>
-                    </div>
-                    <input aria-label={`Wish ${i + 1} note`} className={`${box} min-h-11`} placeholder="A little note (optional)" value={w.note} maxLength={LIMITS.wishText}
-                      onChange={(e) => change({ wishes: list.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)) }, true)} />
-                    {bad && <p role="alert" className="text-small text-[#ffd0da]" data-testid="builder-wish-money">Wishes can&apos;t ask for money, cash or UPI. This one won&apos;t be shown to guests.</p>}
-                  </li>
-                );
-              })}
-            </ul>
-            {(cur.wishes ?? []).length < MAX_WISHES && (
-              <button type="button" className={`${small} mt-2`} onClick={() => change({ wishes: [...(cur.wishes ?? []), { id: newId("ws"), title: "", note: "" }] })} data-testid="builder-wish-add">+ Add a wish</button>
-            )}
-          </Card>
-
-          <Card n={10} title="Photo gallery · तस्वीरें" locked={lockFor((c) => c.gallery > 0)}>
+          <Card n={9} title="Photo gallery · तस्वीरें" locked={lockFor((c) => c.gallery > 0)}>
             <p className="-mt-2 mb-2 text-tiny text-white/65">Up to {Math.max(can.gallery, 6)} photos{can.gallery < MAX_GALLERY ? ` (Luxury: up to ${MAX_GALLERY})` : ""}. Each is made under 200 KB.</p>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="builder-gallery">
               {gallery.map((x, i) => (

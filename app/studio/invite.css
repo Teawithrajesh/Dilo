@@ -416,19 +416,6 @@
 .inv-fam-side li b { display: block; font-weight: 600; font-size: .95rem; }
 .inv-fam-side li small { display: block; font-size: .75rem; color: var(--inv-muted); }
 
-/* ───────── Wish Box ───────── */
-.inv-wish-note { max-width: 24rem; margin-left: auto; margin-right: auto; }
-.inv-wishes { display: grid; gap: .8rem; margin-top: 1.1rem; text-align: left; }
-.inv-wish { position: relative; padding: 1rem 1.1rem; border-radius: 1.1rem; background: var(--inv-paper); border: 1px solid color-mix(in srgb, var(--inv-gold) 35%, transparent); box-shadow: 0 14px 28px -22px rgba(0,0,0,.6); transition: transform .3s; }
-.inv-wish .t { font: 600 1.25rem var(--font-serif); color: var(--inv-accent); }
-.inv-wish .n { margin-top: .15rem; font-size: .8rem; color: var(--inv-muted); }
-.inv-wish .inv-btn, .inv-wish .inv-row { margin-top: .8rem; }
-.inv-wish .inv-row .inv-btn { margin-top: 0; }
-.inv-wish.is-bringing { border-color: var(--inv-accent); }
-.inv-wish.is-gave { border-color: var(--inv-gold); background: color-mix(in srgb, var(--inv-gold) 12%, var(--inv-paper)); }
-.inv-wish-state { margin-top: .6rem; font-size: .78rem; font-weight: 600; color: var(--inv-accent); }
-.inv-wish-done { margin-top: .8rem; font: italic 500 1.05rem var(--font-serif); color: var(--inv-accent); }
-.inv-wish-done button { margin-left: .5rem; min-height: 44px; padding: 0 .6rem; border: 0; background: none; color: var(--inv-muted); font: 600 .78rem var(--font-sans); text-decoration: underline; }
 
 /* ───────── Skip the opening (every design) ───────── */
 .inv-skip { position: absolute; top: max(.8rem, env(safe-area-inset-top)); right: .8rem; z-index: 30; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--inv-cover-ink) 45%, transparent); background: rgba(0,0,0,.28); color: var(--inv-cover-ink); font: 600 .8rem var(--font-sans); letter-spacing: .06em; backdrop-filter: blur(6px); }

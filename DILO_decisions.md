@@ -103,6 +103,11 @@ T15. **(9 Dec 2026, replaces T2, T6, T9, T11's Static parts) No one-page Static 
      welcome page. **Price: open** — the founder sets it; T12's Premium range (₹1,999–2,499 + GST for 3) is the reference.
      T8 commission (40% of ₹299) must be re-set on the new price. T13 features are the build list.
 
+T16. **(9 Dec 2026) No Wish Box in invitations.** Founder: remove it from the interactive cards. Invitations no longer
+     have a gift list ("I'll bring this / I gave"). T13's Wish Box item is dropped. The community Dream Wishes and its
+     "I gave · मैंने दिया" record (decision 3) stay as they are. (The live database function `invitation_apply_package`
+     still clears a `wishes` field if one is ever sent; that is harmless and needs no migration.)
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

@@ -164,7 +164,7 @@ test("sample designs show an Our Story with photo frames", async ({ page }) => {
   await expect(page.getByTestId("inv-story-item")).toHaveCount(3);
 });
 
-// Family (bride's side / groom's side) and Wish Box (record only, never money).
+// Family (bride's side / groom's side).
 test("family: bride's and groom's sides open like an accordion", async ({ page }) => {
   await page.goto("/studio/view/?template=royal-heritage");
   await page.getByTestId("inv-open").click();
@@ -179,41 +179,25 @@ test("family: bride's and groom's sides open like an accordion", async ({ page }
   await expect(fam.getByText("Brother & sister-in-law")).toBeHidden();
 });
 
-test("wish box: I'll bring this → I gave, kept on the guest's phone; no money words", async ({ page }) => {
+test("invitations have no Wish Box (founder, 9 Dec 2026)", async ({ page }) => {
   await page.goto("/studio/view/?template=kamal-bloom");
   await page.getByTestId("inv-open").click();
-  const box = page.getByTestId("inv-wishbox");
-  await expect(box).toContainText("Silver pooja thali");
-  await expect(box).toContainText("never takes or handles money");
-  const first = box.getByTestId("inv-wish").first();
-  await first.getByTestId("inv-wish-bring").click();
-  await expect(first).toContainText("You're bringing this");
-  await first.getByTestId("inv-wish-gave").click();
-  await expect(first).toContainText("You gave this");
-  await page.reload();
-  await page.getByTestId("inv-open").click();
-  await expect(page.getByTestId("inv-wishbox").getByTestId("inv-wish").first()).toContainText("You gave this");
-  const text = await page.getByTestId("inv-wishbox").innerText();
-  expect(text).not.toMatch(/₹|UPI|cash|received|paid|verified/i);
+  await expect(page.getByTestId("inv-names")).toBeVisible();
+  await expect(page.getByTestId("inv-wishbox")).toHaveCount(0);
+  await expect(page.getByText("इच्छा-पेटी")).toHaveCount(0);
 });
 
-test("builder: edit family and wishes; a money wish is refused and hidden from guests", async ({ page }) => {
+test("builder: edit the family; there is no Wish Box step", async ({ page }) => {
   await page.goto("/invitations/");
   await page.getByTestId("use-royal-heritage").click();
   await expect(page.getByTestId("builder-form")).toBeVisible();
   await page.getByTestId("builder-familyB-add").click();
   await page.getByLabel(/Kabir's side · लड़के वाले person 4 name/).fill("Chachu & Chachi");
   await page.getByLabel(/Kabir's side · लड़के वाले person 4 relation/).fill("Uncle & aunt");
-  await page.getByTestId("builder-wish-add").click();
-  const n = await page.getByTestId("builder-wish").count();
-  await page.getByLabel(`Wish ${n}`, { exact: true }).fill("Shagun ₹1100 by UPI");
-  await expect(page.getByTestId("builder-wish-money")).toBeVisible();
-  await page.getByLabel(`Wish ${n - 1}`, { exact: true }).fill("🎵 A song for our sangeet");
+  await expect(page.getByTestId("builder-wishes")).toHaveCount(0);
   const view = page.url().replace("/studio/edit/", "/studio/view/");
   await page.goto(view);
   await page.getByTestId("inv-open").click();
   await page.getByTestId("inv-family-b").click();
   await expect(page.getByTestId("inv-family")).toContainText("Chachu & Chachi");
-  await expect(page.getByTestId("inv-wishbox")).toContainText("A song for our sangeet");
-  await expect(page.getByTestId("inv-wishbox")).not.toContainText("Shagun");
 });

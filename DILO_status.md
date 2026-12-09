@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Wish Box removed from invitations (PR `invite-remove-wishbox`, decision T16; #63 and #64 merged):**
+  - builder step and invitation section removed;
+  - samples and package text updated;
+  - community Dream Wishes untouched.
+  - Suggested next unique features: `docs/plans/invitation-next-features.md`. First pick: **Guest Pass** (each family
+    gets its own invitation link). Waiting for the founder's go.
 - **9 Dec — Royal Heritage + customer dashboard (PR `royal-heritage-studio`, built on #63):**
   - **Design:** new palace opening (gold monogram, marble doors, Skip, reduced motion), the brief's colours plus 3 approved
     palettes, bride & groom portraits with parents, countdown, gallery, function end time / description / photo.
