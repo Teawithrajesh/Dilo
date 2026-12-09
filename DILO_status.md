@@ -16,6 +16,11 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Photos in invitations (PR `invite-photos`, builds on #61):** builder step 7 "Photos & our story":
+  couple/main photo (shown in the arch) + "Our Story" / "Memories" up to 6 photos with year + line; photos made ≤ 200 KB
+  on the phone; if the phone runs out of space the photo is not kept and a message says so. Invitation shows tilted
+  polaroids to swipe; tap → big photo view (prev/next, Escape). Samples show "photo" frames. Demo: photos stay on this
+  phone (upload to Storage comes with publishing).
 - **9 Dec — Premium step 1 (PR `function-pages`):** every function opens its own page (own colour + icon + mood line,
   date/time/place/dress code, Directions, Add to calendar .ics, Yes/No RSVP, previous/next). Main RSVP now asks how many
   guests and which functions. **5 new designs, each opens differently:** Haveli Darwaza (carved doors + diyas, Hindu),

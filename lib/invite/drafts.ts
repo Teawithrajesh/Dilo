@@ -1,6 +1,6 @@
 "use client";
 
-import type { Invitation, InviteEvent } from "./types";
+import type { Invitation, InviteEvent, OccasionId, StoryItem } from "./types";
 import { templateById } from "./templates";
 
 // Phase 1 (demo): invitations are kept on THIS phone (localStorage "dilo-invitations"). Nothing is published.
@@ -8,9 +8,17 @@ import { templateById } from "./templates";
 
 const KEY = "dilo-invitations";
 export const MAX_EVENTS = 12;
-export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3 };
+export const MAX_STORY = 6;
+export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3, caption: 60, year: 4 };
 
-const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+export const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** Sample "Our Story" moments without photos: the guest sees elegant "photo here" frames until real photos are added. */
+export function sampleStory(occasion: OccasionId): StoryItem[] {
+  const w: [string, string][] = [["2019", "Where it all began · पहली मुलाक़ात"], ["2023", "The proposal · जब हाँ कहा"], ["2027", "Forever begins · अब हमेशा साथ"]];
+  const b: [string, string][] = [["", "The little one · बचपन"], ["", "Best friends · पक्के दोस्त"], ["", "This year · इस साल"]];
+  return (occasion === "wedding" ? w : b).map(([year, caption], i) => ({ id: `st${i + 1}`, photo: "", year, caption }));
+}
 
 export function blankEvent(name = ""): InviteEvent {
   return { id: newId("ev"), name, date: "", time: "", place: "", dress: "" };
@@ -43,6 +51,7 @@ export function createDraft(templateId: string): Invitation | null {
     date: s.date ?? "", time: s.time ?? "", venueName: s.venueName ?? "", venueAddress: s.venueAddress ?? "", mapLink: "",
     events: (s.events ?? []).map((e) => ({ ...e, id: newId("ev") })),
     closing: s.closing ?? "", signOff: s.signOff ?? "", createdAt: now, updatedAt: now,
+    story: sampleStory(t.occasion).map((x) => ({ ...x, id: newId("st") })),
   };
   write([inv, ...readDrafts()]);
   return inv;
@@ -57,7 +66,7 @@ export function sampleInvitation(templateId: string): Invitation | null {
     id: "sample", occasion: t.occasion, template: t.id, nameA: s.nameA ?? "", nameB: s.nameB ?? "", age: s.age ?? "",
     hosts: s.hosts ?? "", message: s.message ?? "", date: s.date ?? "", time: s.time ?? "", venueName: s.venueName ?? "",
     venueAddress: s.venueAddress ?? "", mapLink: "", events: s.events ?? [], closing: s.closing ?? "", signOff: s.signOff ?? "",
-    createdAt: "", updatedAt: "",
+    createdAt: "", updatedAt: "", story: sampleStory(t.occasion),
   };
 }
 
@@ -73,9 +82,8 @@ export function duplicateDraft(id: string) {
   const d = getDraft(id);
   if (!d) return null;
   const now = new Date().toISOString();
-  const copy: Invitation = { ...d, id: newId("inv"), events: d.events.map((e) => ({ ...e, id: newId("ev") })), createdAt: now, updatedAt: now };
-  write([copy, ...readDrafts()]);
-  return copy;
+  const copy: Invitation = { ...d, id: newId("inv"), events: d.events.map((e) => ({ ...e, id: newId("ev") })), story: d.story?.map((x) => ({ ...x, id: newId("st") })), createdAt: now, updatedAt: now };
+  return write([copy, ...readDrafts()]) ? copy : null; // a phone can run out of space when photos are copied
 }
 
 export function deleteDraft(id: string) {
