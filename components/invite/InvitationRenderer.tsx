@@ -5,7 +5,7 @@ import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
 import { templateById } from "@/lib/invite/templates";
-import type { Invitation, InviteEvent } from "@/lib/invite/types";
+import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
 // One renderer for every template. The template config (lib/invite/templates.ts) picks colours,
 // the cover style, the reveal style and which sections appear. Styles: app/studio/invite.css.
@@ -137,6 +137,32 @@ function FunctionPage({ inv, title, index, going, setGoing, onClose, onGo, box }
   );
 }
 
+/** A photo shown big, with its year and line; previous/next skip moments without a photo. */
+function PhotoView({ items, index, onGo, onClose, box }: { items: StoryItem[]; index: number; onGo: (i: number) => void; onClose: () => void; box?: { top: number; height: number } }) {
+  const x = items[index];
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { closeRef.current?.focus(); }, [index]);
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  const step = (d: 1 | -1) => { for (let i = index + d; i >= 0 && i < items.length; i += d) if (items[i].photo) return i; return null; };
+  const prev = step(-1), next = step(1);
+  return (
+    <div className="inv-shot" role="dialog" aria-modal="true" aria-label="Photo" data-testid="inv-photo-view" style={box ? { top: box.top, height: box.height, bottom: "auto" } : undefined}>
+      <button ref={closeRef} type="button" className="inv-shot-close" onClick={onClose}>✕ Close</button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={x.photo} alt={x.caption || x.year || "Photo"} />
+      <p>{x.year && <b>{x.year}</b>}{x.caption}</p>
+      <div className="inv-shot-nav">
+        <button type="button" disabled={prev === null} onClick={() => prev !== null && onGo(prev)} aria-label="Previous photo">‹</button>
+        <button type="button" disabled={next === null} onClick={() => next !== null && onGo(next)} aria-label="Next photo">›</button>
+      </div>
+    </div>
+  );
+}
+
 export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean }) {
   const t = templateById(inv.template);
   const [opened, setOpened] = useState(startOpen);
@@ -144,6 +170,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const [rsvp, setRsvp] = useState<number | null>(null);
   const [guests, setGuests] = useState(1);
   const [going, setGoingAll] = useState<Going>({});
+  const [shot, setShot] = useState<number | null>(null);
   const [fn, setFnRaw] = useState<number | null>(null);
   const [fnBox, setFnBox] = useState<{ top: number; height: number } | undefined>();
   // Inside the builder's phone frame the invitation scrolls by itself, so the function page covers
@@ -189,6 +216,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const title = inviteTitle(inv);
   const initials = wedding ? `${(inv.nameA[0] || "").toUpperCase()}${(inv.nameB[0] || "").toUpperCase()}` : (inv.nameA[0] || "").toUpperCase();
   const has = (s: string) => t.sections.includes(s as never);
+  const story = (inv.story ?? []).filter((x) => x.photo || x.caption || x.year);
   const dir = directionsLink(inv);
   const cal = calendarFile(inv, title);
 
@@ -214,7 +242,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   );
 
   return (
-    <div ref={root} className={`inv inv--${mode} inv--${t.id} ${fn !== null ? "has-fn" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
+    <div ref={root} className={`inv inv--${mode} inv--${t.id} ${fn !== null || shot !== null ? "has-fn" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
       {/* Falling petals / confetti (decorative). Re-keyed to replay. */}
       {petalKey > 0 && (
         <div key={petalKey} className="inv-petals" aria-hidden>
@@ -331,7 +359,38 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
             {names}
             {inv.hosts && <p className="inv-hosts">{lines(inv.hosts).map((l, i) => <span key={i}>{l}</span>)}</p>}
             {inv.message && <p className="inv-message">{inv.message}</p>}
-            <div className="inv-arch"><div><span>{wedding ? `${inv.nameA} & ${inv.nameB}` : inv.nameA}</span><Palace /></div></div>
+            <div className={`inv-arch ${inv.coverPhoto ? "has-photo" : ""}`}>
+              <div>
+                {inv.coverPhoto
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={inv.coverPhoto} alt={wedding ? `${inv.nameA} and ${inv.nameB}` : inv.nameA} data-testid="inv-cover-photo" />
+                  : <Palace />}
+                <span>{wedding ? `${inv.nameA} & ${inv.nameB}` : inv.nameA}</span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Our Story / Memories: swipe through photos; tap one to see it big. */}
+        {story.length > 0 && (
+          <section className="inv-sec inv-rv" data-testid="inv-story">
+            <p className="inv-eyebrow">{wedding ? "Our story" : "Memories"}</p>
+            <h2 className="inv-h2" lang="hi">{wedding ? "हमारी कहानी" : "यादों का सफ़र"}</h2>
+            <Ornament />
+            <div className="inv-story" tabIndex={0} role="region" aria-label={wedding ? "Our story photos" : "Memories"}>
+              {story.map((x, i) => (
+                <figure key={x.id} className="inv-polaroid" style={{ ["--tilt" as string]: `${[-3, 2, -1.5, 3, -2, 1.5][i % 6]}deg` }}>
+                  <button type="button" onClick={() => { if (!x.photo) return; const el = root.current; if (mode === "embedded" && el) setFnBox({ top: el.scrollTop, height: el.clientHeight }); setShot(i); }} disabled={!x.photo} data-testid="inv-story-item" aria-label={x.photo ? `Open photo: ${x.caption || x.year}` : "Photo coming soon"}>
+                    {x.photo
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={x.photo} alt="" />
+                      : <span className="inv-ph" aria-hidden><i>📷</i><small>Photo</small></span>}
+                  </button>
+                  <figcaption>{x.year && <b>{x.year}</b>}{x.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+            {story.length > 1 && <p className="inv-swipe">‹ Swipe through {wedding ? "our story" : "the memories"} ›</p>}
           </section>
         )}
 
@@ -483,6 +542,9 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
       </div>
+      {shot !== null && story[shot]?.photo && (
+        <PhotoView items={story} index={shot} onGo={setShot} onClose={() => setShot(null)} box={mode === "embedded" ? fnBox : undefined} />
+      )}
       {fn !== null && inv.events[fn] && (
         <FunctionPage inv={inv} title={title} index={fn} going={going} setGoing={setGoing} onClose={() => setFn(null)} onGo={setFn} box={mode === "embedded" ? fnBox : undefined} />
       )}

@@ -12,6 +12,9 @@ export type InviteEvent = {
   dress: string; // free text, optional
 };
 
+/** One "Our Story" moment: a photo (≤ 200 KB, kept on this phone in the demo), a year and a short line. */
+export type StoryItem = { id: string; photo: string; year: string; caption: string };
+
 export type Invitation = {
   id: string;
   occasion: OccasionId;
@@ -34,6 +37,10 @@ export type Invitation = {
   events: InviteEvent[];
   closing: string;
   signOff: string; // e.g. "— मेहता एवं शर्मा परिवार"
+  /** Main photo of the couple / birthday person, shown in the arch. Data URL ≤ 200 KB. */
+  coverPhoto?: string;
+  /** "Our Story" (wedding) or "Memories" (birthday): up to 6 photos with a year and a line. */
+  story?: StoryItem[];
   /** Background music is on unless the organiser turns it off. */
   musicOff?: boolean;
   createdAt: string;

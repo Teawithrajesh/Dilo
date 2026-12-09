@@ -123,3 +123,43 @@ test("each new design has its own way to open", async ({ page }) => {
     await expect(page.locator(`.inv-cover--${kind}`)).toBeHidden({ timeout: 8000 });
   }
 });
+
+// Photos (founder, 9 Dec 2026): a couple photo in the arch and an "Our Story" of up to 6 photos.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+
+test("photos: couple photo in the arch, Our Story photos open big, all kept after reload", async ({ page }) => {
+  await page.goto("/invitations/");
+  await page.getByTestId("use-kamal-bloom").click();
+  await expect(page.getByTestId("builder-form")).toBeVisible();
+  await page.getByTestId("builder-cover-photo").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByTestId("builder-cover-remove")).toBeVisible();
+  await expect(page.getByTestId("builder-story-item")).toHaveCount(3); // sample moments to fill
+  await page.getByTestId("builder-story-photo").first().setInputFiles({ name: "met.png", mimeType: "image/png", buffer: PNG });
+  await page.getByLabel("Photo 1 line").fill("Coffee at Lodhi Garden");
+  await page.getByTestId("builder-story-add").click();
+  await expect(page.getByTestId("builder-story-item")).toHaveCount(4);
+  await page.getByTestId("builder-story-photo").first().setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
+  await expect(page.getByTestId("builder-photo-msg")).toContainText("JPG, PNG or WebP");
+
+  await page.reload();
+  await expect(page.getByTestId("builder-cover-remove")).toBeVisible();
+  const url = page.url().replace("/studio/edit/", "/studio/view/");
+  await page.goto(url);
+  await page.getByTestId("inv-open").click();
+  const img = page.getByTestId("inv-cover-photo");
+  await expect(img).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  const story = page.getByTestId("inv-story");
+  await expect(story).toContainText("Coffee at Lodhi Garden");
+  await expect(story.getByTestId("inv-story-item").nth(1)).toBeDisabled(); // no photo yet → frame only
+  await story.getByTestId("inv-story-item").first().click();
+  await expect(page.getByTestId("inv-photo-view")).toContainText("Coffee at Lodhi Garden");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("inv-photo-view")).toHaveCount(0);
+});
+
+test("sample designs show an Our Story with photo frames", async ({ page }) => {
+  await page.goto("/studio/view/?template=prem-kahani");
+  await page.getByTestId("inv-open").click();
+  await expect(page.getByTestId("inv-story")).toContainText("Where it all began");
+  await expect(page.getByTestId("inv-story-item")).toHaveCount(3);
+});

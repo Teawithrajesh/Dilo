@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
-import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_STORY, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
 import { templateById, templatesFor } from "@/lib/invite/templates";
-import type { Invitation, InviteEvent } from "@/lib/invite/types";
+import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -45,6 +46,8 @@ export function Builder({ id }: { id: string }) {
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [replay, setReplay] = useState(0);
   const lastPush = useRef(0);
+  const [photoMsg, setPhotoMsg] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => { setInv(getDraft(id) ?? null); setPast([]); }, [id]);
 
@@ -89,6 +92,25 @@ export function Builder({ id }: { id: string }) {
     change({ events: ev });
   };
   const undo = () => { const prev = past[past.length - 1]; if (!prev) return; setPast(past.slice(0, -1)); setInv(prev); };
+  const story = cur.story ?? [];
+  const setStory = (next: StoryItem[], group = false) => change({ story: next }, group);
+  /** Makes the photo small (≤ 200 KB) on the phone, then keeps it only if the phone has room. */
+  async function pickPhoto(file: File | undefined, apply: (url: string) => Partial<Invitation>) {
+    if (!file) return;
+    setPhotoMsg("");
+    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_INPUT_MAX_BYTES) { setPhotoMsg("Please choose a JPG, PNG or WebP photo."); return; }
+    setPhotoBusy(true);
+    try {
+      const url = await compressPhoto(file);
+      const next = { ...cur, ...apply(url) };
+      if (!saveDraft(next)) { setPhotoMsg("This phone is out of space for more photos. Remove one and try again."); return; }
+      change(apply(url));
+    } catch {
+      setPhotoMsg("This photo couldn't be read. Please try another one.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
   const mapBad = cur.mapLink.trim() !== "" && !safeMapLink(cur.mapLink);
   const presets = (FUNCTION_PRESETS[cur.occasion] ?? []).filter((n) => !cur.events.some((e) => e.name === n));
 
@@ -194,8 +216,52 @@ export function Builder({ id }: { id: string }) {
             </label>
           </Card>
 
+          <Card n={7} title={wedding ? "Photos & our story · तस्वीरें" : "Photos & memories · तस्वीरें"}>
+            <p className="-mt-2 mb-4 text-tiny text-white/65">Photos are made small (under 200 KB) on this phone. In the demo they stay on this phone only.</p>
+            <Field label={wedding ? "Couple photo · जोड़ी की तस्वीर" : "Main photo · मुख्य तस्वीर"} hint="(shown in the arch)">
+              <div className="flex items-center gap-3">
+                <div className="grid h-24 w-20 shrink-0 place-items-center overflow-hidden rounded-t-full border border-white/20 bg-white/[0.05]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {cur.coverPhoto ? <img src={cur.coverPhoto} alt="" className="h-full w-full object-cover" /> : <span aria-hidden className="text-2xl">📷</span>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <label className={`${small} cursor-pointer bg-white/10`}>
+                    {cur.coverPhoto ? "Change photo" : "Add photo"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" data-testid="builder-cover-photo" disabled={photoBusy}
+                      onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ coverPhoto: url })); e.target.value = ""; }} />
+                  </label>
+                  {cur.coverPhoto && <button type="button" className={small} onClick={() => change({ coverPhoto: "" })} data-testid="builder-cover-remove">Remove</button>}
+                </div>
+              </div>
+            </Field>
+            <p className="mb-2 mt-5 text-small font-semibold text-white/85">{wedding ? "Our story · हमारी कहानी" : "Memories · यादें"} <span className="font-normal text-white/60">(up to {MAX_STORY} photos)</span></p>
+            <ul className="space-y-3" data-testid="builder-story">
+              {story.map((x, i) => (
+                <li key={x.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3" data-testid="builder-story-item">
+                  <label className="relative grid h-24 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border border-dashed border-white/25 bg-white/[0.05] text-center text-tiny text-white/70">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" /> : <span>📷<br />Add photo</span>}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Photo ${i + 1}`} data-testid="builder-story-photo" disabled={photoBusy}
+                      onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ story: story.map((y, j) => (j === i ? { ...y, photo: url } : y)) })); e.target.value = ""; }} />
+                  </label>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <input aria-label={`Photo ${i + 1} year`} className={`${box} min-h-11`} inputMode="numeric" placeholder="Year (optional)" value={x.year} maxLength={LIMITS.year}
+                      onChange={(e) => setStory(story.map((y, j) => (j === i ? { ...y, year: e.target.value.replace(/\D/g, "") } : y)), true)} />
+                    <input aria-label={`Photo ${i + 1} line`} className={`${box} min-h-11`} placeholder="A short line" value={x.caption} maxLength={LIMITS.caption}
+                      onChange={(e) => setStory(story.map((y, j) => (j === i ? { ...y, caption: e.target.value } : y)), true)} />
+                    <button type="button" className={`${small} text-[#ffd0da]`} onClick={() => setStory(story.filter((_, j) => j !== i))} aria-label={`Remove photo ${i + 1}`}>Remove</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {story.length < MAX_STORY && (
+              <button type="button" className={`${small} mt-3`} onClick={() => setStory([...story, { id: newId("st"), photo: "", year: "", caption: "" }])} data-testid="builder-story-add">+ Add a moment</button>
+            )}
+            <p className="mt-2 min-h-5 text-small text-[#ffd0da]" role="status" data-testid="builder-photo-msg">{photoBusy ? "Making the photo small…" : photoMsg}</p>
+          </Card>
+
           <div className="rounded-3xl border border-dashed border-white/20 p-4 text-small text-white/70">
-            📷 Photos and &ldquo;Our Story&rdquo; come in the next step. 🔗 Publishing a link to share comes with real accounts.
+            🔗 Publishing a link to share comes with real accounts.
           </div>
         </form>
 
