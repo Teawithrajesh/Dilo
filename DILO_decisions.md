@@ -50,6 +50,61 @@ The family calendar and reminders are already in the plan and need nothing new.
     - a test restore once a month.
 12. **Account security.** Turn on two-step verification on Supabase, Cloudflare, the domain, email and the backup Google account.
 
+## Templates business (founder's decisions, 9 Dec 2026)
+
+A **separate paid product**: invitation cards people buy for their own events. It does not change decision 3:
+community celebrations and Dream Wishes stay free and record-only. Full plan, the 8 premium cards and research links:
+`docs/templates-business-handoff.md`.
+
+T1. **No money for community / Dream Wishes.** DILO never takes money for community celebrations or Dream Wishes.
+    Record-only: "I gave · मैंने दिया" (same as decision 3).
+T2. **Separate Templates page, 3 categories:** Static (live first) · Animated ("Coming Soon") · Premium ("Coming Soon").
+T3. **Communities and languages.** Hindu, Muslim, Sikh, Christian (Jain / Buddhist / Parsi later).
+    Hindi, English, Punjabi (Gurmukhi). **No Urdu** unless user feedback asks for it.
+T4. **Occasions.** First Wedding and Birthday. Then Engagement/Roka, Haldi, Mehndi, Sangeet, Reception, Save the Date,
+    Anniversary, Naming ceremony, Baby shower, Griha Pravesh, Shop opening, Festival/event invites, Shraddhanjali.
+T5. **Quality.** Premium look, better fonts. DiloWish logo + "dilowish.com" small at the bottom of every card.
+T6. **Static price: ₹299 + 18% GST = ₹352.82**, paid by the customer.
+    - GST and the total are shown **before** payment; a GST invoice is generated.
+    - A strikethrough price (e.g. ~~₹499~~) only if it is a genuine earlier/reference price (consumer law).
+    - Animated and Premium show "Coming Soon".
+T7. **Payment method: ⏳ pending** — the founder decides later. **Do not build payment yet.**
+T8. **Affiliate commission and rewards (single-level only).**
+    - Commission **40% of ₹299 = ₹119.60** per sale, on **direct sales only**, unlimited.
+    - **10 confirmed sales** → 1 Animated pack free. **25 confirmed sales** → 1 Premium pack free (all three unlocked).
+    - Only **confirmed** sales count: after the 7-day refund window, no self-purchase.
+    - Rewards are recorded as "pending" until Animated/Premium packs launch. Reward cards are not transferable.
+    - A partner sees only their own direct buyers.
+    - **Never MLM**: no upline/downline earnings (Direct Selling Rules 2021; Prize Chits & Money Circulation Schemes
+      (Banning) Act 1978). Becoming a partner is free.
+T9. **₹299 = one card, one occasion.** Buyer can browse all templates; preview has a watermark; download or share
+    **locks** the card; one correction allowed within 24 hours.
+T10. **Refunds.** No refund after download or share. Refund only if the template fails to open, or a technical fault is
+     not fixed within 48 hours. The app logs usage automatically; the refund button is disabled after use. Buyer ticks
+     an "I agree" box before paying. Commission is reversed on refund.
+T11. **Packs.** Animated and Premium packs (bought or rewarded) = **3 cards for 3 different occasions**, each single-use.
+     Static stays 1 card.
+T12. **Temporary prices and premium features.** Animated **₹799–999 + GST** for 3 cards; Premium **₹1,999–2,499 + GST**
+     for 3 cards. Each premium card: short link (dilowish.com/names) + QR code; unlimited edits until the event date,
+     then locked; online 6 months after the event; includes a free Static card of the same design.
+T13. **Premium cards: every section opens (interactive).** Each event (Haldi, Mehndi, Sangeet, Wedding…) is its own page
+     (its colour, animation, tune, map, add-to-calendar, dress code, per-event RSVP). Our Story (swipe photos/years),
+     Family (accordion: bride side / groom side), Venue (map, directions, parking), Wish Box (guest can "claim" a wish
+     and mark "I gave · मैंने दिया" — record only, no money), RSVP (guest count + which events; host sees a list),
+     Blessings wall, QR code, WhatsApp share.
+T14. **Content and legal guardrails.** Never copy competitor designs — make original ones. Sacred symbols small, at the
+     top, once. Mantras / Gurbani / Ayat only if the family chooses. Only licensed music. No cartoon or brand characters
+     (Disney etc.). Photos ≤ 200 KB (decision 8).
+
+### Templates — open questions (added 9 Dec 2026, to check before taking any money)
+- T7 payment method (founder).
+- **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required
+  for online sales of digital cards.
+- **Affiliate payouts:** commission may need TDS and the partner's PAN/KYC; check the rules with a CA before the first payout.
+- **₹499 strikethrough:** show it only if cards were really sold at ₹499 before (otherwise drop it).
+- **Music licences:** list each tune and its licence before Animated/Premium launch.
+- Written Terms, Refund policy and Partner terms pages before launch.
+
 ## Where we stand (checked against the code on 5 Dec 2026)
 
 | # | Decision | Today | What's needed | When |

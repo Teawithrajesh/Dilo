@@ -16,6 +16,11 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Templates business rules recorded (PR `templates-rules`):** founder's 14 rules (T1–T14) added to
+  `DILO_decisions.md` ("Templates business"), full handoff (8 premium cards, build order, research links) in
+  `docs/templates-business-handoff.md`. Static ₹299 + GST; Animated/Premium "Coming Soon"; payment method pending (T7) —
+  no payment code yet. Next (needs founder's go): step 1 = Templates page with 3 categories. Open: PR #56 (birthday photo +
+  cover scroll) needs build + tests.
 - **9 Dec — invitation bug fixed (PR `fix-invite-date`):** founder saw the date vanish right after opening the mauli
   and come back only after scrolling. Cause: the fade-in mark was a CSS class added by hand; React rewrote the section's
   className on reveal and wiped it. Now the mark is a `data-in` attribute React never touches. Test reproduces the bug
