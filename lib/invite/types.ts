@@ -34,6 +34,8 @@ export type Invitation = {
   events: InviteEvent[];
   closing: string;
   signOff: string; // e.g. "— मेहता एवं शर्मा परिवार"
+  /** Optional photo (birthday person / the couple), made on the phone as a data: image under 200 KB. */
+  photo?: string;
   /** Background music is on unless the organiser turns it off. */
   musicOff?: boolean;
   createdAt: string;

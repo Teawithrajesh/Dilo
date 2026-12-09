@@ -102,6 +102,20 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
     return () => io.disconnect();
   }, [opened, inv.template]);
 
+  // Bug of 9 Dec: the invitation opened at the bottom. The full-screen cover is fixed, so a swipe on it
+  // scrolled the hidden page underneath (and a page reached from a scrolled-down screen kept that position).
+  // Now the page starts at the top, can't scroll while the cover is shown, and opening always lands at the top.
+  useEffect(() => {
+    if (mode !== "full" || startOpen) return;
+    window.scrollTo(0, 0);
+    if (opened) return;
+    const html = document.documentElement;
+    const prev = [html.style.overflow, html.style.overscrollBehavior];
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    return () => { html.style.overflow = prev[0]; html.style.overscrollBehavior = prev[1]; };
+  }, [mode, opened, startOpen]);
+
   if (!t) return null;
   const p = t.palette;
   const wedding = inv.occasion === "wedding";
@@ -117,7 +131,15 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
     setMusic(on && !!player.current);
   };
   // The guest's tap that opens the invitation also starts the music (browsers allow sound only after a tap).
-  const open = () => { setOpened(true); setPetalKey((k) => k + 1); if (mode === "full" && !inv.musicOff) playMusic(true); };
+  const open = () => {
+    if (mode === "full") window.scrollTo(0, 0);
+    else root.current?.scrollTo(0, 0);
+    setOpened(true); setPetalKey((k) => k + 1); if (mode === "full" && !inv.musicOff) playMusic(true);
+  };
+  // Only a photo made on the phone (data:image) is shown, never a pasted outside link.
+  const photo = inv.photo && /^data:image\/(jpeg|png|webp);base64,/.test(inv.photo) ? inv.photo : "";
+  // The design's sample and the builder's live preview show where the photo will go.
+  const photoSlot = !photo && (inv.id === "sample" || mode === "embedded");
   const reveal = () => { if (!revealed) { setRevealed(true); setPetalKey((k) => k + 1); } };
 
   const style = {
@@ -160,8 +182,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </button>
               </div>
             ) : (
-              <button type="button" className="inv-medal" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
-                <span aria-hidden>{initials}</span><span className="sr-only">Open the invitation</span>
+              <button type="button" className={`inv-medal ${photo ? "has-photo" : ""}`} onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo} alt="" aria-hidden /> : <span aria-hidden>{initials}</span>}
+                <span className="sr-only">Open the invitation</span>
               </button>
             )}
             <p className="inv-hint"><span lang="hi">{t.cover === "envelope" ? "मुहर दबाकर निमंत्रण खोलें" : "खोलने के लिए tap करें"}</span><small>{t.cover === "envelope" ? "Tap the seal to open" : "Tap to open"}</small></p>
@@ -184,6 +208,18 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
         {has("main") && (
           <section className="inv-sec inv-rv">
             {t.blessing && <p className="inv-blessing" lang="hi">{t.blessing}</p>}
+            {photo && (
+              <div className="inv-photo" data-testid="inv-photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt={wedding ? `${inv.nameA} & ${inv.nameB}` : inv.nameA} />
+              </div>
+            )}
+            {photoSlot && (
+              <div className="inv-photo is-empty" data-testid="inv-photo-slot">
+                <span aria-hidden>📷</span>
+                <small lang="hi">यहाँ आपकी फ़ोटो</small>
+              </div>
+            )}
             <Ornament />
             <p className="inv-eyebrow">{t.eyebrow}</p>
             {names}
