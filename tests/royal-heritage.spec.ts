@@ -155,3 +155,14 @@ for (const width of [360, 375, 390, 412]) {
     expect(await over()).toBeLessThanOrEqual(0);
   });
 }
+
+test("Preview ▶ from a scrolled builder opens the invitation at the top, cover first", async ({ page }) => {
+  await newRoyal(page);
+  await page.mouse.wheel(0, 6000);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
+  await page.getByTestId("builder-preview-link").click();
+  await expect(page.getByTestId("inv-cover")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.getByTestId("inv-skip").click();
+  await expect(page.getByTestId("inv-names")).toBeInViewport();
+});
