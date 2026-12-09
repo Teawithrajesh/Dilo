@@ -429,3 +429,143 @@
 .inv-wish-state { margin-top: .6rem; font-size: .78rem; font-weight: 600; color: var(--inv-accent); }
 .inv-wish-done { margin-top: .8rem; font: italic 500 1.05rem var(--font-serif); color: var(--inv-accent); }
 .inv-wish-done button { margin-left: .5rem; min-height: 44px; padding: 0 .6rem; border: 0; background: none; color: var(--inv-muted); font: 600 .78rem var(--font-sans); text-decoration: underline; }
+
+/* ───────── Skip the opening (every design) ───────── */
+.inv-skip { position: absolute; top: max(.8rem, env(safe-area-inset-top)); right: .8rem; z-index: 30; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--inv-cover-ink) 45%, transparent); background: rgba(0,0,0,.28); color: var(--inv-cover-ink); font: 600 .8rem var(--font-sans); letter-spacing: .06em; backdrop-filter: blur(6px); }
+.inv-skip:focus-visible { outline: 2px solid var(--inv-cover-ink); outline-offset: 2px; }
+.inv--full .inv-skip { top: max(2.8rem, env(safe-area-inset-top)); }
+.inv-cover.is-skip { transition: none !important; opacity: 0; visibility: hidden; }
+.inv-cover.is-skip * { transition: none !important; animation: none !important; }
+
+/* ───────── Royal Heritage: the palace entrance ───────── */
+.inv-cover--palace { overflow: hidden; }
+.inv-palace-scene { position: absolute; inset: 0; z-index: 1; }
+.inv-palace-scene .jaali { position: absolute; inset: 0; opacity: .16;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 38%, #c5a15b 39% 41%, transparent 42%) 0 0 / 46px 46px,
+    radial-gradient(circle at 0 0, transparent 30%, #c5a15b 31% 33%, transparent 34%) 0 0 / 46px 46px,
+    radial-gradient(circle at 100% 100%, transparent 30%, #c5a15b 31% 33%, transparent 34%) 0 0 / 46px 46px;
+  mask: radial-gradient(70% 60% at 50% 40%, transparent 30%, #000 80%); }
+/* The grand arched gate: two marble leaves with gold inlay. */
+.inv-palace-scene .gate { position: absolute; left: 50%; bottom: 0; width: min(92vw, 30rem); height: min(86%, 46rem); transform: translateX(-50%); perspective: 1600px;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0; border: 3px solid #c5a15b; border-bottom: 0;
+  box-shadow: 0 0 0 10px rgba(36,27,32,.55), 0 0 0 11px rgba(197,161,91,.55), 0 0 80px rgba(197,161,91,.25); overflow: hidden; }
+.inv-palace-scene .leaf { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform 2.1s cubic-bezier(.65,0,.25,1) .25s;
+  background:
+    linear-gradient(115deg, transparent 40%, rgba(255,255,255,.35) 47%, transparent 52%),
+    repeating-linear-gradient(132deg, transparent 0 22px, rgba(150,130,110,.10) 23px, transparent 26px),
+    linear-gradient(160deg, #fbf6ec, #efe4d0 55%, #e2d2b6); box-shadow: inset 0 0 40px rgba(101,31,50,.18); }
+.inv-palace-scene .leaf.l { left: 0; transform-origin: left center; border-right: 2px solid #c5a15b; }
+.inv-palace-scene .leaf.r { right: 0; transform-origin: right center; border-left: 2px solid #c5a15b; }
+.inv-palace-scene .leaf i { position: absolute; left: 16%; right: 16%; border: 1.5px solid #c5a15b; border-radius: .4rem; box-shadow: inset 0 0 0 4px #fbf6ec, inset 0 0 0 5px rgba(197,161,91,.6);
+  background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(197,161,91,.55) 31% 34%, transparent 35%) 0 0 / 18px 18px; }
+.inv-palace-scene .leaf i:nth-child(1) { top: 9%; height: 34%; border-radius: 4rem 4rem .4rem .4rem; }
+.inv-palace-scene .leaf i:nth-child(2) { top: 47%; height: 18%; }
+.inv-palace-scene .leaf i:nth-child(3) { top: 69%; height: 24%; }
+.inv-palace-scene .glow { position: absolute; inset: 0; background: radial-gradient(40% 60% at 50% 55%, #fff6dc, rgba(232,214,172,.6) 40%, transparent 70%); opacity: 0; transition: opacity 1.2s ease .8s; }
+.inv-cover--palace.is-open .leaf.l { transform: rotateY(-108deg); }
+.inv-cover--palace.is-open .leaf.r { transform: rotateY(108deg); }
+.inv-cover--palace.is-open .glow { opacity: 1; }
+.inv-cover--palace.is-open .gate { transform: translateX(-50%) scale(1.6); transition: transform 2.4s cubic-bezier(.6,0,.2,1) .9s; }
+.inv-cover--palace { transition: opacity 1s ease 2.2s, visibility 0s 3.2s; }
+.inv-cover--palace .inv-cover-in { position: relative; z-index: 5; margin-top: -2rem; padding: 2.2rem 1.6rem; border-radius: 1.4rem;
+  background: radial-gradient(closest-side, rgba(36,27,32,.92), rgba(36,27,32,.78) 60%, rgba(36,27,32,0)); transition: opacity .6s, transform .8s; }
+.inv-cover--palace.is-open .inv-cover-in { opacity: 0; transform: scale(.94); }
+.inv-cover--palace .inv-pre { font-family: "Cinzel", var(--font-serif); letter-spacing: .32em; }
+.inv-cover--palace .inv-cover-names { font: 400 3.1rem/1.05 "Great Vibes", var(--font-serif); color: #f3e2b3; text-shadow: 0 2px 18px rgba(197,161,91,.35); }
+.inv-cover--palace .inv-cover-names i { font-family: "Cinzel", var(--font-serif); font-size: 1.1rem; color: #c5a15b; letter-spacing: .3em; margin: .4rem 0; }
+.inv-palace-open { display: grid; justify-items: center; gap: 1rem; margin-top: 1rem; }
+.inv-mono { width: 7.5rem; height: 7.5rem; }
+.inv-mono .draw { fill: none; stroke: #c5a15b; stroke-width: 1.2; stroke-dasharray: 600; stroke-dashoffset: 600; animation: inv-draw 2.4s cubic-bezier(.6,0,.2,1) .3s forwards; }
+.inv-mono .d2 { stroke-width: .6; animation-delay: .7s; }
+.inv-mono .d3 { fill: rgba(197,161,91,.25); stroke-width: .6; stroke-dasharray: 60; stroke-dashoffset: 60; animation-delay: 1.2s; }
+.inv-mono .ink { font: 600 46px "Cinzel", serif; fill: #e8d6ac; letter-spacing: 2px; opacity: 0; animation: inv-up 1.2s ease 1.6s forwards; }
+@keyframes inv-draw { to { stroke-dashoffset: 0; } }
+.inv-royal-btn { position: relative; display: grid; min-height: 52px; padding: .7rem 2rem; border-radius: 99px; border: 1px solid #e8d6ac; cursor: pointer; overflow: hidden;
+  background: linear-gradient(180deg, #d9bd7c, #c5a15b 55%, #a8843f); color: #241b20; font: 600 .95rem "Cinzel", var(--font-serif); letter-spacing: .12em;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .3s, opacity .4s; }
+.inv-royal-btn small { font: 600 .72rem var(--font-sans); letter-spacing: .04em; opacity: .85; }
+.inv-royal-btn span, .inv-royal-btn small { position: relative; z-index: 1; }
+.inv-royal-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-120%); animation: inv-sheen 3.2s ease-in-out 2.4s infinite; }
+.inv-royal-btn:focus-visible { outline: 2px solid #f3e2b3; outline-offset: 4px; }
+@keyframes inv-sheen { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.inv-palace-scene .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #f3e2b3; box-shadow: 0 0 8px 2px rgba(232,214,172,.7); opacity: 0; animation: inv-dust var(--d, 7s) ease-in-out infinite; }
+@keyframes inv-dust { 0% { opacity: 0; transform: translate(0, 20px) scale(.6); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(14px, -90px) scale(1.1); } }
+.inv-cover--palace .inv-hint { color: #e8d6ac; }
+
+/* Royal Heritage pages: marble paper, calligraphy names, Cinzel eyebrows. */
+.inv--royal-heritage .inv-page { background-image:
+  linear-gradient(115deg, transparent 0 46%, rgba(160,140,120,.06) 47%, transparent 49%),
+  linear-gradient(32deg, transparent 0 62%, rgba(160,140,120,.05) 63%, transparent 65%),
+  radial-gradient(color-mix(in srgb, var(--inv-gold) 10%, transparent) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 22px 22px; }
+.inv--royal-heritage .inv-names { font: 400 3.6rem/1.05 "Great Vibes", var(--font-serif); }
+.inv--royal-heritage .inv-amp { font-family: "Cinzel", var(--font-serif); font-size: 1.1rem; letter-spacing: .3em; }
+.inv--royal-heritage .inv-eyebrow { font-family: "Cinzel", var(--font-serif); letter-spacing: .26em; font-weight: 600; }
+.inv--royal-heritage .inv-h2 { font-family: var(--font-serif); font-weight: 600; }
+.inv--royal-heritage .inv-arch { border-color: #c5a15b; box-shadow: 0 0 0 5px var(--inv-bg), 0 0 0 6px color-mix(in srgb, #c5a15b 60%, transparent); }
+.inv--royal-heritage .inv-arch > div { background: linear-gradient(180deg, #f3e6c8, #d9b98a 45%, #651f32); }
+.inv--royal-heritage .inv-sec + .inv-sec::before { content: ""; position: absolute; top: 0; left: 50%; width: 3.2rem; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #c5a15b, transparent); }
+.inv-pal--midnight-gold .inv-arch > div { background: linear-gradient(180deg, #4a3a30, #2a2025 60%, #120d10); color: #e8d6ac; }
+.inv-pal--midnight-gold .inv-ph { background: linear-gradient(135deg, #3a2f2a, #241c22); color: #e8d6ac; }
+.inv-pal--marble-emerald .inv-arch > div { background: linear-gradient(180deg, #f1ead6, #a9c4b4 50%, #1d4b39); }
+
+/* Bride & groom portraits */
+.inv-couple { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 1.6rem; }
+.inv-portrait .frame { aspect-ratio: 3 / 4; border-radius: 50% 50% .5rem .5rem / 34% 34% .5rem .5rem; border: 1px solid var(--inv-gold); padding: .35rem; }
+.inv-portrait .frame > * { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.inv-portrait .initial { background: linear-gradient(180deg, color-mix(in srgb, var(--inv-gold) 22%, var(--inv-paper)), color-mix(in srgb, var(--inv-accent) 30%, var(--inv-paper))); font: 400 3.4rem "Great Vibes", var(--font-serif); color: var(--inv-accent); }
+.inv-portrait figcaption { margin-top: .8rem; display: grid; gap: .2rem; }
+.inv-portrait small { font: 600 .62rem "Cinzel", var(--font-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--inv-gold); }
+.inv-portrait b { font: 400 2rem/1.1 "Great Vibes", var(--font-serif); color: var(--inv-accent); }
+.inv-portrait span { font-size: .8rem; line-height: 1.4; color: var(--inv-muted); }
+
+/* Countdown section */
+.inv-countdown-sec .inv-count { margin-top: 1.4rem; }
+.inv-countdown-sec .inv-small { margin-top: 1rem; }
+
+/* Gallery */
+.inv-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1.6rem; }
+.inv-gal { position: relative; aspect-ratio: 4 / 5; border-radius: .6rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--inv-gold) 45%, transparent); padding: 0; background: none; cursor: zoom-in; }
+.inv-gal:nth-child(3n+1) { grid-column: span 2; aspect-ratio: 16 / 10; }
+.inv-gal:disabled { cursor: default; }
+.inv-gal img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+.inv-gal:hover img { transform: scale(1.04); }
+.inv-gal:focus-visible { outline: 2px solid var(--inv-accent); outline-offset: 2px; }
+
+/* Function page extras */
+.inv-fn-photo { display: block; width: 100%; max-height: 14rem; object-fit: cover; margin-top: 1.2rem; border-radius: 1rem; border: 2px solid color-mix(in srgb, var(--fn-ink) 30%, transparent); }
+.inv-fn-about { margin: 1rem 0 0; font: italic 500 1.05rem/1.5 var(--font-serif); color: var(--inv-ink); }
+
+/* RSVP name + message */
+.inv-rsvp-send { margin: 1.4rem auto 0; max-width: 22rem; display: grid; gap: .8rem; text-align: left; }
+.inv-field { display: grid; gap: .35rem; font: 600 .8rem var(--font-sans); color: var(--inv-ink); }
+.inv-field small { font-weight: 400; color: var(--inv-muted); }
+.inv-field input, .inv-field textarea { width: 100%; min-height: 44px; padding: .6rem .8rem; border-radius: .7rem; border: 1px solid color-mix(in srgb, var(--inv-gold) 55%, transparent); background: var(--inv-paper); color: var(--inv-ink); font: 500 .95rem var(--font-sans); }
+.inv-field input:focus, .inv-field textarea:focus { outline: 2px solid var(--inv-accent); outline-offset: 1px; }
+.inv-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-mono .draw, .inv-mono .d3 { stroke-dashoffset: 0; }
+  .inv-mono .ink { opacity: 1; }
+  .inv-palace-scene .dust { display: none; }
+  .inv-cover--palace.is-open { opacity: 0; visibility: hidden; }
+}
+
+/* Palace cover layout: names in the maroon sky, the monogram on the arch's keystone, the button on the doors. */
+.inv-cover--palace .inv-palace-scene .gate { height: 64%; }
+.inv-cover--palace .inv-cover-in { position: absolute; inset: 0; margin: 0; padding: 4.2rem 1rem 1.6rem; border-radius: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+.inv--full .inv-cover--palace .inv-cover-in { padding-top: 5.4rem; }
+.inv-cover--palace .inv-cover-names { font-size: clamp(2.6rem, 11vw, 3.4rem); }
+.inv-cover--palace .inv-cover-names i { display: inline-block; margin: 0 .6rem; vertical-align: middle; }
+.inv-cover--palace .inv-palace-open { margin: 0; flex: 1; width: 100%; position: static; display: block; }
+.inv-cover--palace .inv-mono { position: absolute; left: 50%; top: calc(36% - 3.6rem); transform: translateX(-50%); width: 7.2rem; height: 7.2rem; border-radius: 50%;
+  background: radial-gradient(circle, #651f32 0 58%, #3a1420 70%); box-shadow: 0 0 0 2px #c5a15b, 0 10px 30px rgba(0,0,0,.45); }
+.inv-cover--palace .inv-royal-btn { position: absolute; left: 50%; bottom: 5.2rem; transform: translateX(-50%); white-space: nowrap; }
+.inv-cover--palace .inv-hint { position: absolute; left: 50%; bottom: 1.4rem; transform: translateX(-50%); width: max-content; max-width: 90%; padding: .45rem 1rem; border-radius: 99px; background: rgba(36,27,32,.82); color: #e8d6ac; }
+.inv-cover--palace .inv-hint small { color: #e8d6ac; }
+.inv-cover--palace.is-open .inv-mono, .inv-cover--palace.is-open .inv-royal-btn, .inv-cover--palace.is-open .inv-hint { opacity: 0; transition: opacity .5s; }
+.inv-ph svg { width: 2rem; height: 2rem; margin: 0 auto; opacity: .55; }
+.inv-cover--palace .inv-hint { animation-name: inv-fade; }
+@keyframes inv-fade { from { opacity: 0; } to { opacity: 1; } }
+.inv-cover--palace .inv-hint { display: none; }
+.inv-cover--palace .inv-royal-btn { bottom: 4.6rem; }

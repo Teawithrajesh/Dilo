@@ -1,5 +1,5 @@
 import type { MusicId } from "./music";
-import type { Invitation, OccasionId, SectionId } from "./types";
+import type { CoverId, Invitation, OccasionId, SectionId } from "./types";
 
 // The template library. A template is CONFIGURATION, not a page: colours, cover style, reveal style
 // and which sections it shows. The one renderer (components/invite/InvitationRenderer.tsx) draws them all,
@@ -32,7 +32,9 @@ export type Template = {
   blurb: string;
   palette: Palette;
   /** How the invitation opens. Each is a different experience, not a recolour. */
-  cover: "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox";
+  cover: CoverId;
+  /** Extra approved colour palettes the organiser may choose (Premium). The first is `palette` itself. */
+  palettes?: { id: string; name: string; palette: Palette; coverInk?: string }[];
   /** "thread": pull a mauli/ribbon to unroll the date. */
   reveal: "thread" | "none";
   threadColors: [string, string];
@@ -51,22 +53,37 @@ export const TEMPLATES: Template[] = [
     community: "hindu",
     name: "Royal Heritage",
     hi: "राजसी परंपरा",
-    blurb: "Ivory, antique gold and maroon. A sealed envelope and a mauli thread that unrolls the date.",
+    blurb: "A palace entrance: a gold monogram draws itself, marble doors with jaali open, and the invitation glows in.",
     palette: {
-      bg: "#fbf5e9", paper: "#fffaf0", ink: "#2a1a14", muted: "#6b5442", accent: "#6e1424", gold: "#8a6427",
-      coverBg: "radial-gradient(90% 60% at 50% 35%, #9a2238 0, #6e1424 45%, #3a0a14 100%)", coverInk: "#f6e7c4",
-      button: "linear-gradient(180deg, #8f1d30, #6e1424)", buttonInk: "#fbeed0",
+      bg: "#f8f1e5", paper: "#fffbf3", ink: "#241b20", muted: "#5b4842", accent: "#651f32", gold: "#80612a",
+      coverBg: "radial-gradient(120% 80% at 50% 20%, #7a2a3f 0, #651f32 35%, #3a1420 70%, #241b20 100%)", coverInk: "#e8d6ac",
+      button: "linear-gradient(180deg, #7a2a3f, #651f32)", buttonInk: "#f8f1e5",
     },
-    cover: "envelope",
+    palettes: [
+      { id: "ivory-maroon", name: "Royal ivory & maroon", palette: {
+        bg: "#f8f1e5", paper: "#fffbf3", ink: "#241b20", muted: "#5b4842", accent: "#651f32", gold: "#80612a",
+        coverBg: "radial-gradient(120% 80% at 50% 20%, #7a2a3f 0, #651f32 35%, #3a1420 70%, #241b20 100%)", coverInk: "#e8d6ac",
+        button: "linear-gradient(180deg, #7a2a3f, #651f32)", buttonInk: "#f8f1e5" } },
+      { id: "marble-emerald", name: "Marble & emerald", palette: {
+        bg: "#f3f1ea", paper: "#fffdf8", ink: "#1c2320", muted: "#4b5650", accent: "#1d4b39", gold: "#75602a",
+        coverBg: "radial-gradient(120% 80% at 50% 20%, #2a6a52 0, #1d4b39 38%, #12302a 72%, #0d1f1b 100%)", coverInk: "#ead9ae",
+        button: "linear-gradient(180deg, #276049, #1d4b39)", buttonInk: "#f7f3e8" } },
+      { id: "midnight-gold", name: "Midnight & champagne", palette: {
+        bg: "#1a1418", paper: "#241c22", ink: "#f4ead6", muted: "#cbbca0", accent: "#e8d6ac", gold: "#c5a15b",
+        coverBg: "radial-gradient(120% 80% at 50% 20%, #3b2a33 0, #241b20 45%, #120d10 100%)", coverInk: "#e8d6ac",
+        button: "linear-gradient(180deg, #d9bd7c, #c5a15b)", buttonInk: "#241b20" } },
+    ],
+    cover: "palace",
     music: "wedding",
     reveal: "thread",
-    threadColors: ["#c4162f", "#e8a33a"],
+    threadColors: ["#9b1b30", "#c5a15b"],
     blessing: "॥ श्री गणेशाय नमः ॥",
     eyebrow: "Together with their families",
-    sections: ["main", "reveal", "events", "venue", "rsvp", "closing"],
-    petals: ["#f6b93b", "#e2c07a", "#c4162f", "#f08a9c", "#ff9f1a"],
+    sections: ["main", "couple", "reveal", "countdown", "events", "venue", "gallery", "rsvp", "closing"],
+    petals: ["#c5a15b", "#e8d6ac", "#651f32", "#f2c6c9", "#d9b26a"],
     sample: {
       nameA: "Riya", nameB: "Kabir",
+      parentsA: "Daughter of Mrs. Sunita & Mr. Rajesh Mehta", parentsB: "Son of Mrs. Anita & Mr. Vikram Sharma",
       hosts: "सुपुत्री श्रीमती सुनीता एवं श्री राजेश मेहता\nसुपुत्र श्रीमती अनीता एवं श्री विक्रम शर्मा",
       message: "request the pleasure of your company as they begin their forever",
       date: "2027-02-12", time: "20:30", venueName: "Ummed Garden, Jodhpur",
@@ -432,3 +449,8 @@ export const TEMPLATES: Template[] = [
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
 export const templatesFor = (occasion: string) => TEMPLATES.filter((t) => t.occasion === occasion);
 export const COMMUNITY_LABEL: Record<Community, string> = { all: "All", hindu: "Hindu", muslim: "Muslim", sikh: "Sikh", christian: "Christian" };
+
+/** The palette an invitation uses: its chosen approved palette, or the design's own. */
+export function paletteFor(t: Template, id?: string): Palette {
+  return t.palettes?.find((p) => p.id === id)?.palette ?? t.palette;
+}

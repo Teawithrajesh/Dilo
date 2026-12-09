@@ -16,6 +16,23 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Royal Heritage + customer dashboard (PR `royal-heritage-studio`, built on #63):**
+  - **Design:** new palace opening (gold monogram, marble doors, Skip, reduced motion), the brief's colours plus 3 approved
+    palettes, bride & groom portraits with parents, countdown, gallery, function end time / description / photo.
+  - **Dashboard:**
+    - packages Basic / Premium / Luxury with locks; autosave with debounce plus Save;
+    - language hi / en / both; phone / tablet / desktop preview;
+    - **Publish → permanent link `/i/?s=…`** (draft private until published), versions plus Restore;
+    - Share (WhatsApp, copy, QR); RSVP with name and message, replies list.
+    - Demo: all on this phone.
+  - **`0007_invitations.sql` is LIVE on Supabase (9 Dec, founder's "हाँ").** Checks after applying:
+    - RLS is on for all 6 tables; no write grants; visitors can't read invitations or RSVPs, create, or run internal functions;
+    - an unknown link returns nothing;
+    - the `invite-media` bucket is private, 200 KB, images only;
+    - the advisor shows only the expected notes;
+    - feedback and early-access data are untouched (1/2 rows).
+    The app still uses demo data; Phase C wires the dashboard to these tables.
+  - Audit: `docs/qa/royal-heritage-audit.md`. The brief asked for password login; decision 10 (email code) was kept.
 - **9 Dec — Family + Wish Box (PR `family-wishbox`; #61, #62 merged):** builder step 8 Family (bride's side / groom's
   side, or one family for a birthday; name + relation, up to 12 each) → invitation accordion "हमारा परिवार".
   Step 9 Wish Box: note + up to 12 gift ideas (things/experiences). Guest: "I'll bring this · मैं लाऊँगा" → "I gave ·

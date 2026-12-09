@@ -14,7 +14,7 @@
     "lint:types": "tsc --noEmit",
     "test:contrast": "node scripts/check-contrast.mjs",
     "test:secrets": "node scripts/check-secrets.mjs",
-    "test:db": "bash scripts/db-test.sh && MIGRATIONS=\"supabase/migrations/0001_feedback_and_early_access.sql supabase/migrations/0003_survey.sql supabase/migrations/0002_core_schema.sql supabase/migrations/0004_invites.sql supabase/migrations/0005_photos.sql supabase/migrations/0006_payment_check_grant.sql\" bash scripts/db-test.sh",
+    "test:db": "bash scripts/db-test.sh && MIGRATIONS=\"supabase/migrations/0001_feedback_and_early_access.sql supabase/migrations/0003_survey.sql supabase/migrations/0002_core_schema.sql supabase/migrations/0004_invites.sql supabase/migrations/0005_photos.sql supabase/migrations/0006_payment_check_grant.sql supabase/migrations/0007_invitations.sql\" bash scripts/db-test.sh",
     "brand:build": "echo \"See scripts/brand/build_logos.py (needs Python fonttools)\"",
     "test": "playwright test --trace off"
   },
@@ -26,6 +26,7 @@
     "@fontsource/great-vibes": "5.3.0",
     "@fontsource/noto-serif-gurmukhi": "5.3.1",
     "next": "16.4.6",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

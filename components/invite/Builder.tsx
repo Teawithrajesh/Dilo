@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
-import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_STORY, MAX_WISHES, mentionsMoney, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { SharePanel } from "./SharePanel";
+import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_GALLERY, MAX_STORY, MAX_WISHES, mentionsMoney, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { PACKAGE_IDS, PACKAGES, packageLosses, type PackageId } from "@/lib/invite/packages";
+import { getPackage, hasUnpublished, publish, publishedFor, setPackage, type Published } from "@/lib/invite/publish";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
-import { templateById, templatesFor } from "@/lib/invite/templates";
-import type { FamilyMember, Invitation, InviteEvent, StoryItem, Wish } from "@/lib/invite/types";
+import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
+import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem, Wish } from "@/lib/invite/types";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -27,14 +30,46 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function Card({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+/** One step of the form. `locked` = the package doesn't include it: the step is shown, greyed out and read-only. */
+function Card({ n, title, children, locked }: { n: number; title: string; children: React.ReactNode; locked?: PackageId }) {
   return (
-    <fieldset className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+    <fieldset className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5" disabled={!!locked} data-locked={locked ? "true" : undefined}>
       <legend className="sr-only">{title}</legend>
       <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#ffb36b]">Step {n}</p>
       <h2 className="mb-4 mt-0.5 font-display text-heading font-bold">{title}</h2>
-      <div className="space-y-4">{children}</div>
+      {locked && <p className="-mt-2 mb-4 rounded-2xl border border-[#e8d6ac]/40 bg-[#e8d6ac]/10 px-3 py-2 text-small text-[#f3e2b3]" data-testid="builder-locked">🔒 Included in {PACKAGES[locked].name} and above. Change the package above to use it.</p>}
+      <div className={`space-y-4 ${locked ? "opacity-50" : ""}`}>{children}</div>
     </fieldset>
+  );
+}
+
+const OPENINGS: [CoverId, string][] = [["palace", "Palace doors"], ["envelope", "Sealed envelope"], ["curtain", "Velvet curtain"], ["doors", "Carved haveli doors"], ["lotus", "Lotus bloom"], ["lanterns", "Rising lanterns"], ["book", "Storybook"]];
+const DEVICES = { phone: { w: 375, label: "📱 Phone" }, tablet: { w: 768, label: "Tablet" }, desktop: { w: 1280, label: "🖥 Desktop" } } as const;
+type Device = keyof typeof DEVICES;
+
+/** The preview at the real width of a phone, tablet or desktop, scaled down to fit. */
+function DeviceFrame({ device, children }: { device: Device; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(380);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    ro.observe(el);
+    setAvail(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  const w = DEVICES[device].w;
+  const scale = Math.min(1, (avail - 12) / w);
+  const h = 680; // shown height; the page inside is taller when it is scaled down
+  return (
+    <div ref={box} className="w-full" data-testid="builder-device" data-device={device}>
+      <div className="mx-auto overflow-hidden rounded-[1.6rem] border-[6px] border-[#1d2550] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]" style={{ width: w * scale + 12, height: `min(${h}px, calc(100dvh - 13rem))` }}>
+        <div style={{ width: w, height: `calc(100% / ${scale})`, transform: `scale(${scale})`, transformOrigin: "0 0" }} data-testid="builder-preview">
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -42,21 +77,53 @@ export function Builder({ id }: { id: string }) {
   const router = useRouter();
   const [inv, setInv] = useState<Invitation | null | undefined>(undefined);
   const [past, setPast] = useState<Invitation[]>([]);
-  const [saved, setSaved] = useState<"idle" | "saved" | "error">("idle");
+  const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [pkg, setPkg] = useState<PackageId>("premium");
+  const [pub, setPub] = useState<Published | undefined>();
+  const [panel, setPanel] = useState(false);
+  const [pubMsg, setPubMsg] = useState("");
+  const [confirmLoss, setConfirmLoss] = useState<string[] | null>(null);
+  const [device, setDevice] = useState<Device>("phone");
+  const pending = useRef<Invitation | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const fresh = useRef(true); // the first value after loading is not a change
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [replay, setReplay] = useState(0);
   const lastPush = useRef(0);
   const [photoMsg, setPhotoMsg] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
 
-  useEffect(() => { setInv(getDraft(id) ?? null); setPast([]); }, [id]);
+  useEffect(() => { fresh.current = true; setInv(getDraft(id) ?? null); setPast([]); setPkg(getPackage(id)); setPub(publishedFor(id)); }, [id]);
 
-  // Autosave after every change.
+  /** Writes the waiting change now (manual Save, leaving the page, publishing). */
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    const next = pending.current;
+    if (!next) return true;
+    pending.current = null;
+    const ok = saveDraft(next);
+    setSaved(ok ? "saved" : "error");
+    return ok;
+  };
+  // Autosave: waits until typing pauses (0.8 s), so every key press isn't a write.
   useEffect(() => {
     if (!inv) return;
-    // Saved straight away (it's a small local write), so leaving the page never loses the last change.
-    setSaved(saveDraft(inv) ? "saved" : "error");
+    if (fresh.current) { fresh.current = false; return; }
+    pending.current = inv;
+    setSaved("saving");
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, 800);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inv]);
+  // Leaving with a change not written yet: save it, and let the browser warn if that failed.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (pending.current && !flush()) { e.preventDefault(); e.returnValue = ""; } };
+    const hide = () => { flush(); };
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("pagehide", hide);
+    return () => { window.removeEventListener("beforeunload", warn); window.removeEventListener("pagehide", hide); flush(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (inv === undefined) return <div className="min-h-[calc(100dvh-2rem)] bg-navy" aria-busy="true" />;
   if (!inv) {
@@ -72,6 +139,21 @@ export function Builder({ id }: { id: string }) {
   const cur = inv;
   const t = templateById(cur.template)!;
   const wedding = cur.occasion === "wedding";
+  const can = PACKAGES[pkg].can;
+  const minPkg = (ok: (c: typeof can) => boolean) => PACKAGE_IDS.find((p) => ok(PACKAGES[p].can)) ?? "luxury";
+  const lockFor = (ok: (c: typeof can) => boolean) => (ok(can) ? undefined : minPkg(ok));
+  const unpublished = hasUnpublished(cur, pkg);
+  const gallery = cur.gallery ?? [];
+  const choosePkg = (p: PackageId) => { setPkg(p); setPackage(cur.id, p); };
+  function doPublish(force = false) {
+    const losses = packageLosses(cur, pkg);
+    if (losses.length && !force) { setConfirmLoss(losses); return; }
+    setConfirmLoss(null);
+    flush();
+    const p = publish(cur, pkg);
+    if (!p) { setPubMsg("This phone is out of space. Remove a photo and try again."); return; }
+    setPub(p); setPubMsg("Published. Your link shows the new version now."); setPanel(true);
+  }
 
   /** Every change goes through here. Typing in the same field within a second counts as one undo step. */
   function change(next: Partial<Invitation>, group = false) {
@@ -120,7 +202,10 @@ export function Builder({ id }: { id: string }) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
           <Link href="/studio/" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold">← Studio</Link>
           <p className="truncate font-display text-small font-bold" data-testid="builder-title">{inviteTitle(cur)}</p>
-          <span className="text-tiny text-white/60" role="status" data-testid="builder-saved">{saved === "saved" ? "✓ Saved on this phone" : saved === "error" ? "Couldn't save" : ""}</span>
+          <span className="text-right text-tiny leading-tight text-white/70" role="status" data-testid="builder-saved">
+            {saved === "saving" ? "Saving…" : saved === "saved" ? "✓ Saved on this phone" : saved === "error" ? "Couldn't save" : "Draft"}
+            <span className="block" data-testid="builder-pub-state">{!pub ? "Not published yet" : unpublished ? "● Changes not published" : "✓ Live version is up to date"}</span>
+          </span>
         </div>
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-2 px-4 pb-2 lg:hidden" role="tablist" aria-label="Builder view">
           {(["edit", "preview"] as const).map((v) => (
@@ -131,12 +216,57 @@ export function Builder({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 lg:grid-cols-[1fr_400px]">
+      <div className={`mx-auto grid gap-6 px-4 pt-6 ${device === "phone" ? "max-w-6xl lg:grid-cols-[1fr_400px]" : "max-w-[96rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"}`}>
         <form className={`space-y-5 ${tab === "edit" ? "" : "hidden lg:block"}`} onSubmit={(e) => e.preventDefault()} data-testid="builder-form">
+          <section className="rounded-3xl border border-[#e8d6ac]/30 bg-gradient-to-br from-[#e8d6ac]/10 to-transparent p-4 sm:p-5" aria-labelledby="pkg-h">
+            <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#f3e2b3]">Package · पैकेज</p>
+            <h2 id="pkg-h" className="mb-1 mt-0.5 font-display text-heading font-bold">What your invitation includes</h2>
+            <p className="mb-3 text-tiny text-white/65">Demo: no payment yet, so you can switch to try each one. The real check happens when you publish.</p>
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Package">
+              {PACKAGE_IDS.map((p) => (
+                <button key={p} type="button" role="radio" aria-checked={pkg === p} onClick={() => choosePkg(p)} data-testid={`pkg-${p}`}
+                  className={`rounded-2xl border p-3 text-left ${pkg === p ? "border-[#e8d6ac] bg-[#e8d6ac]/15" : "border-white/15 bg-white/[0.03]"}`}>
+                  <span className="block font-display font-bold">{PACKAGES[p].name} <span className="font-normal text-white/60">· {PACKAGES[p].hi}</span></span>
+                  <span className="mt-1 block text-tiny text-white/70">{PACKAGES[p].blurb}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <Card n={1} title="Design">
             <Field label="Design · डिज़ाइन">
               <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.template} onChange={(e) => change({ template: e.target.value })}>
                 {templatesFor(cur.occasion).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.hi}</option>)}
+              </select>
+            </Field>
+            {t.palettes && t.palettes.length > 1 && (
+              <div>
+                <p className="text-small font-semibold">Colours · रंग {!can.palettes && <span className="font-normal text-[#f3e2b3]">🔒 more colours in Premium</span>}</p>
+                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Colours">
+                  {t.palettes.map((x, i) => {
+                    const on = (cur.palette ?? t.palettes![0].id) === x.id;
+                    return (
+                      <button key={x.id} type="button" role="radio" aria-checked={on} disabled={i > 0 && !can.palettes} onClick={() => change({ palette: i === 0 ? undefined : x.id })} data-testid="builder-palette"
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-small disabled:opacity-40 ${on ? "border-white bg-white/15" : "border-white/15"}`}>
+                        <span aria-hidden className="flex">{[x.palette.bg, x.palette.accent, x.palette.gold].map((c) => <i key={c} className="-ml-1 block size-4 rounded-full border border-white/40 first:ml-0" style={{ background: c }} />)}</span>
+                        {x.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <Field label="Language · भाषा">
+              <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.lang ?? "both"} onChange={(e) => change({ lang: e.target.value as Invitation["lang"] })} data-testid="builder-lang">
+                <option value="both">Hindi + English (bilingual)</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </Field>
+            <Field label="Opening animation" hint={can.openings ? "" : "(🔒 Luxury)"}>
+              <select className={`${box} min-h-12 [&>option]:bg-navy`} disabled={!can.openings} value={cur.opening ?? ""} onChange={(e) => change({ opening: (e.target.value || undefined) as CoverId | undefined })} data-testid="builder-opening">
+                <option value="">The design&apos;s own ({OPENINGS.find(([c]) => c === t.cover)?.[1] ?? t.cover})</option>
+                {OPENINGS.filter(([c]) => c !== t.cover && TEMPLATES.some((x) => x.cover === c && x.occasion === cur.occasion)).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
               </select>
             </Field>
           </Card>
@@ -150,6 +280,27 @@ export function Builder({ id }: { id: string }) {
                 <Field label="Turning (age)" hint="(optional)"><input className={`${box} min-h-12`} inputMode="numeric" {...text("age", LIMITS.age)} onChange={(e) => change({ age: e.target.value.replace(/\D/g, "") }, true)} /></Field>
               )}
             </div>
+            {wedding && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {([["A", "Bride's parents", "parentsA", "photoA"], ["B", "Groom's parents", "parentsB", "photoB"]] as const).map(([k, l, pk, ph]) => (
+                  <div key={k} className="space-y-2">
+                    <Field label={l} hint="(shown under the portrait)"><input className={`${box} min-h-12`} {...text(pk, LIMITS.parents)} data-testid={`builder-${pk}`} /></Field>
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-t-full border border-white/20 bg-white/[0.05]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {cur[ph] ? <img src={cur[ph]} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>📷</span>}
+                      </div>
+                      <label className={`${small} ${can.photos ? "cursor-pointer" : "pointer-events-none opacity-40"} bg-white/10`}>
+                        {cur[ph] ? "Change" : can.photos ? `${k === "A" ? "Bride" : "Groom"} photo` : "🔒 Photo (Premium)"}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={photoBusy || !can.photos} data-testid={`builder-${ph}`}
+                          onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ [ph]: url }) as Partial<Invitation>); e.target.value = ""; }} />
+                      </label>
+                      {cur[ph] && <button type="button" className={small} onClick={() => change({ [ph]: "" } as Partial<Invitation>)}>Remove</button>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <Field label="Families / hosts · परिवार" hint="(one per line)"><textarea rows={3} className={`${box} py-3`} {...text("hosts", LIMITS.hosts)} /></Field>
             <Field label="Invitation message · संदेश"><textarea rows={3} className={`${box} py-3`} {...text("message", LIMITS.message)} /></Field>
           </Card>
@@ -172,8 +323,22 @@ export function Builder({ id }: { id: string }) {
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <input aria-label={`Function ${i + 1} date`} type="date" className={`${box} min-h-11 [color-scheme:dark]`} value={e.date} onChange={(ev) => setEvent(i, { date: ev.target.value }, false)} />
                     <input aria-label={`Function ${i + 1} time`} type="time" className={`${box} min-h-11 [color-scheme:dark]`} value={e.time} onChange={(ev) => setEvent(i, { time: ev.target.value }, false)} />
+                    <span className="col-span-2 -mb-1 text-tiny text-white/60">Ends at (optional)</span>
+                    <input aria-label={`Function ${i + 1} end time`} type="time" className={`${box} col-span-2 min-h-11 [color-scheme:dark] sm:col-span-1`} value={e.endTime ?? ""} onChange={(ev) => setEvent(i, { endTime: ev.target.value }, false)} />
+                    <span className="hidden sm:block" />
                     <input aria-label={`Function ${i + 1} place`} className={`${box} min-h-11`} value={e.place} maxLength={LIMITS.place} onChange={(ev) => setEvent(i, { place: ev.target.value })} placeholder="Place" />
                     <input aria-label={`Function ${i + 1} dress code`} className={`${box} min-h-11`} value={e.dress} maxLength={LIMITS.dress} onChange={(ev) => setEvent(i, { dress: ev.target.value })} placeholder="Dress code" />
+                    <textarea aria-label={`Function ${i + 1} description`} rows={2} className={`${box} col-span-2 py-2`} value={e.about ?? ""} maxLength={LIMITS.about} onChange={(ev) => setEvent(i, { about: ev.target.value })} placeholder="A short description (optional)" />
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {e.photo && <img src={e.photo} alt="" className="h-11 w-16 rounded-lg object-cover" />}
+                    <label className={`${small} ${can.photos ? "cursor-pointer" : "pointer-events-none opacity-40"}`}>
+                      {e.photo ? "Change photo" : can.photos ? "📷 Function photo" : "🔒 Photo (Premium)"}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Function ${i + 1} photo`} disabled={photoBusy || !can.photos}
+                        onChange={(ev) => { void pickPhoto(ev.target.files?.[0], (url) => ({ events: cur.events.map((x, j) => (j === i ? { ...x, photo: url } : x)) })); ev.target.value = ""; }} />
+                    </label>
+                    {e.photo && <button type="button" className={small} onClick={() => setEvent(i, { photo: "" }, false)}>Remove photo</button>}
                   </div>
                   <div className="mt-2 flex justify-end gap-2">
                     <button type="button" className={small} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${e.name || "function"} up`}>↑</button>
@@ -183,7 +348,9 @@ export function Builder({ id }: { id: string }) {
                 </li>
               ))}
             </ol>
-            {cur.events.length < MAX_EVENTS ? (
+            {cur.events.length >= can.maxEvents && cur.events.length < MAX_EVENTS ? (
+              <p className="text-small text-[#f3e2b3]" data-testid="builder-events-locked">🔒 {PACKAGES[pkg].name} includes {can.maxEvents} function. Premium includes up to {MAX_EVENTS}.</p>
+            ) : cur.events.length < MAX_EVENTS ? (
               <div className="flex flex-wrap gap-2">
                 {presets.map((n) => (
                   <button key={n} type="button" className={small} onClick={() => change({ events: [...cur.events, blankEvent(n)] })}>+ {n}</button>
@@ -210,13 +377,21 @@ export function Builder({ id }: { id: string }) {
             <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
               <span>
                 <span className="block font-semibold">🎵 Background music · संगीत</span>
-                <span className="block text-tiny text-white/65">{MUSIC[t.music].en} · <span lang="hi">{MUSIC[t.music].hi}</span> — plays when a guest opens the invitation</span>
+                <span className="block text-tiny text-white/65">{MUSIC[cur.music ?? t.music].en} · <span lang="hi">{MUSIC[cur.music ?? t.music].hi}</span> — plays when a guest opens the invitation</span>
               </span>
-              <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={!cur.musicOff} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
+              <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={can.music && !cur.musicOff} disabled={!can.music} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
             </label>
+            {!can.music && <p className="text-tiny text-[#f3e2b3]">🔒 Music is included in Premium.</p>}
+            {can.music && !cur.musicOff && (
+              <Field label="Tune · धुन" hint="(licensed tracks only)">
+                <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.music ?? t.music} onChange={(e) => change({ music: e.target.value as Invitation["music"] })} data-testid="builder-tune">
+                  {(Object.keys(MUSIC) as (keyof typeof MUSIC)[]).map((m) => <option key={m} value={m}>{MUSIC[m].en} · {MUSIC[m].hi}</option>)}
+                </select>
+              </Field>
+            )}
           </Card>
 
-          <Card n={7} title={wedding ? "Photos & our story · तस्वीरें" : "Photos & memories · तस्वीरें"}>
+          <Card n={7} title={wedding ? "Photos & our story · तस्वीरें" : "Photos & memories · तस्वीरें"} locked={lockFor((c) => c.photos)}>
             <p className="-mt-2 mb-4 text-tiny text-white/65">Photos are made small (under 200 KB) on this phone. In the demo they stay on this phone only.</p>
             <Field label={wedding ? "Couple photo · जोड़ी की तस्वीर" : "Main photo · मुख्य तस्वीर"} hint="(shown in the arch)">
               <div className="flex items-center gap-3">
@@ -260,7 +435,7 @@ export function Builder({ id }: { id: string }) {
             <p className="mt-2 min-h-5 text-small text-[#ffd0da]" role="status" data-testid="builder-photo-msg">{photoBusy ? "Making the photo small…" : photoMsg}</p>
           </Card>
 
-          <Card n={8} title="Family · परिवार">
+          <Card n={8} title="Family · परिवार" locked={lockFor((c) => c.extras)}>
             <p className="-mt-2 mb-4 text-tiny text-white/65">Guests tap a side to see who is who. Leave a list empty to hide it.</p>
             {(wedding ? (["familyA", "familyB"] as const) : (["familyA"] as const)).map((k) => {
               const list: FamilyMember[] = cur[k] ?? [];
@@ -288,7 +463,7 @@ export function Builder({ id }: { id: string }) {
             })}
           </Card>
 
-          <Card n={9} title="Wish Box · इच्छा-पेटी">
+          <Card n={9} title="Wish Box · इच्छा-पेटी" locked={lockFor((c) => c.extras)}>
             <p className="-mt-2 mb-4 text-tiny text-white/65">Gift ideas: things or experiences. Guests can say &ldquo;I&apos;ll bring this&rdquo; so gifts don&apos;t repeat, then mark &ldquo;I gave · मैंने दिया&rdquo;. Record only: <b>no money, cash or UPI</b>. DILO never handles money.</p>
             <Field label="A short note on top"><textarea rows={2} className={`${box} py-3`} {...text("wishNote", LIMITS.wishNote)} /></Field>
             <ul className="mt-3 space-y-2" data-testid="builder-wishes">
@@ -314,16 +489,38 @@ export function Builder({ id }: { id: string }) {
             )}
           </Card>
 
-          <div className="rounded-3xl border border-dashed border-white/20 p-4 text-small text-white/70">
-            🔗 Publishing a link to share comes with real accounts.
-          </div>
+          <Card n={10} title="Photo gallery · तस्वीरें" locked={lockFor((c) => c.gallery > 0)}>
+            <p className="-mt-2 mb-2 text-tiny text-white/65">Up to {Math.max(can.gallery, 6)} photos{can.gallery < MAX_GALLERY ? ` (Luxury: up to ${MAX_GALLERY})` : ""}. Each is made under 200 KB.</p>
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="builder-gallery">
+              {gallery.map((x, i) => (
+                <li key={x.id} className="relative" data-testid="builder-gallery-item">
+                  <label className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-white/25 bg-white/[0.05] text-center text-tiny text-white/70">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" /> : <span>📷<br />{x.caption || "Add"}</span>}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Gallery photo ${i + 1}`} disabled={photoBusy}
+                      onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ gallery: gallery.map((y, j) => (j === i ? { ...y, photo: url } : y)) })); e.target.value = ""; }} />
+                  </label>
+                  <button type="button" className="absolute right-1 top-1 grid size-11 place-items-center rounded-full bg-black/70 text-tiny" onClick={() => change({ gallery: gallery.filter((_, j) => j !== i) })} aria-label={`Remove gallery photo ${i + 1}`}>✕</button>
+                </li>
+              ))}
+            </ul>
+            {gallery.length < Math.max(can.gallery, 1) && (
+              <button type="button" className={small} onClick={() => change({ gallery: [...gallery, { id: newId("gl"), photo: "", year: "", caption: "" }] })} data-testid="builder-gallery-add">+ Add a photo</button>
+            )}
+          </Card>
         </form>
 
         <aside className={`${tab === "preview" ? "" : "hidden lg:block"}`} aria-label="Live preview">
           <div className="lg:sticky lg:top-28">
-            <div className="mx-auto h-[min(720px,calc(100dvh-13rem))] w-full max-w-[380px] overflow-hidden rounded-[2.2rem] border-[6px] border-[#1d2550] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]" data-testid="builder-preview">
-              <InvitationRenderer key={`${cur.template}-${replay}`} inv={cur} mode="embedded" />
+            <div className="mx-auto mb-3 flex max-w-[380px] gap-1 rounded-full bg-white/[0.06] p-1" role="tablist" aria-label="Preview size">
+              {(Object.keys(DEVICES) as Device[]).map((d) => (
+                <button key={d} type="button" role="tab" aria-selected={device === d} onClick={() => setDevice(d)} data-testid={`device-${d}`}
+                  className={`min-h-11 flex-1 rounded-full text-tiny font-bold ${device === d ? "bg-white text-navy" : "text-white/75"}`}>{DEVICES[d].label}</button>
+              ))}
             </div>
+            <DeviceFrame device={device}>
+              <InvitationRenderer key={`${cur.template}-${cur.opening ?? ""}-${replay}`} inv={cur} mode="embedded" />
+            </DeviceFrame>
             <div className="mx-auto mt-3 flex max-w-[380px] gap-2">
               <button type="button" className={`${small} flex-1`} onClick={() => setReplay((r) => r + 1)}>↺ Replay opening</button>
               <Link href={`/studio/view/?id=${cur.id}`} className={`${small} flex-1`}>Full screen</Link>
@@ -336,10 +533,31 @@ export function Builder({ id }: { id: string }) {
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           <button type="button" className={`${small} whitespace-nowrap`} onClick={undo} disabled={past.length === 0} data-testid="undo">↶ Undo</button>
           <button type="button" className={`${small} hidden whitespace-nowrap sm:inline-flex`} onClick={() => { const c = duplicateDraft(cur.id); if (c) router.push(`/studio/edit/?id=${c.id}`); }}>Duplicate</button>
-          <button type="button" disabled className="ml-auto inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-white/10 px-4 text-small font-bold text-white/60" title="Coming with real accounts">Publish · जल्द</button>
-          <Link href={`/studio/view/?id=${cur.id}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy">Preview ▶</Link>
+          <button type="button" className={`${small} whitespace-nowrap`} onClick={() => flush()} data-testid="builder-save">Save</button>
+          <Link href={`/studio/view/?id=${cur.id}`} onClick={() => flush()} className={`${small} ml-auto whitespace-nowrap`} data-testid="builder-preview-link">Preview ▶</Link>
+          {pub && <button type="button" className={`${small} whitespace-nowrap`} onClick={() => setPanel(true)} data-testid="builder-share">Share</button>}
+          <button type="button" onClick={() => doPublish()} data-testid="builder-publish"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy">
+            {pub ? (unpublished ? "Publish changes" : "Published ✓") : "Publish"}
+          </button>
         </div>
       </div>
+      {confirmLoss && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="loss-h" data-testid="builder-loss">
+          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-navy p-5">
+            <h2 id="loss-h" className="font-display text-heading font-bold">Not in {PACKAGES[pkg].name}</h2>
+            <p className="mt-2 text-small text-white/80">These will be left out of the published invitation: <b>{confirmLoss.join(", ")}</b>. They stay in your draft.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className={`${small} flex-1`} onClick={() => setConfirmLoss(null)}>Cancel</button>
+              <button type="button" className="min-h-11 flex-1 rounded-full bg-orange px-4 text-small font-extrabold text-navy" onClick={() => doPublish(true)} data-testid="builder-loss-ok">Publish anyway</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {panel && pub && (
+        <SharePanel inv={cur} pub={pub} message={pubMsg} onClose={() => { setPanel(false); setPubMsg(""); }}
+          onRestored={(p, content) => { setPub(p); setInv(content); setPubMsg(`Version restored. The link now shows it, and your draft matches it.`); }} />
+      )}
     </div>
   );
 }
