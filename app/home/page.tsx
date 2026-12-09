@@ -91,6 +91,14 @@ export default function Home() {
         <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffd56a] to-gold text-[0.95rem]">💌</span>
         <span className="font-semibold">Invitation Studio <span className="font-normal text-white/60">· सुंदर निमंत्रण बनाएँ</span></span>
       </Link>
+      <Link
+        href="/templates/"
+        data-testid="templates-card"
+        className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 text-small transition hover:bg-white/[0.08]"
+      >
+        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff4f8f] to-orange text-[0.95rem]">🎴</span>
+        <span className="font-semibold">Templates <span className="font-normal text-white/60">· शादी और जन्मदिन के कार्ड</span></span>
+      </Link>
 
       <DreamsSpotlight />
 
