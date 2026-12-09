@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
+import { ImagePick } from "@/components/app/ImagePick";
 import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, safeMapLink, saveDraft } from "@/lib/invite/drafts";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
@@ -128,6 +129,22 @@ export function Builder({ id }: { id: string }) {
                 <Field label="Turning (age)" hint="(optional)"><input className={`${box} min-h-12`} inputMode="numeric" {...text("age", LIMITS.age)} onChange={(e) => change({ age: e.target.value.replace(/\D/g, "") }, true)} /></Field>
               )}
             </div>
+            <div>
+              <p className="text-small font-semibold">{wedding ? "Couple photo · जोड़े की फ़ोटो" : "Photo · जन्मदिन वाले की फ़ोटो"} <span className="font-normal text-white/60">(optional)</span></p>
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-dashed border-white/30 bg-white/[0.05]" data-testid="builder-photo-thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {cur.photo ? <img src={cur.photo} alt="" className="h-full w-full object-cover" /> : <span aria-hidden className="text-[1.6rem]">📷</span>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <ImagePick label={cur.photo ? "Change photo" : "Add photo"} onPick={(url) => change({ photo: url })} className={`${small} border-[#ff7a59] text-[#ffb36b]`} testId="builder-photo">
+                    {cur.photo ? "Change photo · बदलें" : "＋ Add photo · फ़ोटो लगाएँ"}
+                  </ImagePick>
+                  {cur.photo && <button type="button" className={`${small} text-[#ffd0da]`} onClick={() => change({ photo: "" })}>Remove</button>}
+                </div>
+              </div>
+              <p className="mt-1.5 text-tiny text-white/60">The photo is made smaller on this phone (under 200 KB). Nothing is uploaded in the demo.</p>
+            </div>
             <Field label="Families / hosts · परिवार" hint="(one per line)"><textarea rows={3} className={`${box} py-3`} {...text("hosts", LIMITS.hosts)} /></Field>
             <Field label="Invitation message · संदेश"><textarea rows={3} className={`${box} py-3`} {...text("message", LIMITS.message)} /></Field>
           </Card>
@@ -195,7 +212,7 @@ export function Builder({ id }: { id: string }) {
           </Card>
 
           <div className="rounded-3xl border border-dashed border-white/20 p-4 text-small text-white/70">
-            📷 Photos and &ldquo;Our Story&rdquo; come in the next step. 🔗 Publishing a link to share comes with real accounts.
+            📖 &ldquo;Our Story&rdquo; comes in the next step. 🔗 Publishing a link to share comes with real accounts.
           </div>
         </form>
 

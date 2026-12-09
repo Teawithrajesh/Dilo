@@ -16,6 +16,15 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — birthday invitation: photo + opens at the top (PR `fix-birthday-photo-scroll`, NOT yet built/tested):**
+  founder: the birthday sample had no way to add a photo, and the invitation opened at the bottom. Cause of the
+  second: the full-screen cover is `position: fixed`, so a swipe on the cover scrolled the hidden page underneath
+  (and a page reached from a scrolled-down screen kept that position). Fix: page starts at the top, can't scroll
+  while the cover is shown, opening always lands at the top. Photo: optional `photo` on the invitation (made on the
+  phone, ≤ 200 KB, `lib/image.ts`), picker in builder Step 2, round gold frame on the invitation, photo on the
+  birthday medal; sample + live preview show an empty "यहाँ आपकी फ़ोटो" slot. 2 new Playwright tests.
+  **This session had no internet for npm, so `preview/` + `site/` were NOT rebuilt and tests/tsc were NOT run.**
+  Next session: `npm ci && npm run preview:update && npm test && npm run test:contrast`, commit `preview/` + `site/`.
 - **9 Dec — invitation bug fixed (PR `fix-invite-date`):** founder saw the date vanish right after opening the mauli
   and come back only after scrolling. Cause: the fade-in mark was a CSS class added by hand; React rewrote the section's
   className on reveal and wiped it. Now the mark is a `data-in` attribute React never touches. Test reproduces the bug

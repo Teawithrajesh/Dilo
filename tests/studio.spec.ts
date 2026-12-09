@@ -89,6 +89,45 @@ test("birthday: black & gold design with name and age", async ({ page }) => {
   await expect(preview(page).getByTestId("inv-names")).toContainText("Kabirturns 7");
 });
 
+test("birthday photo: add it in the builder; it shows on the cover and the invitation; remove it", async ({ page }) => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+  await page.goto("/studio/");
+  await page.getByRole("radio", { name: /Birthday/ }).click();
+  await page.getByTestId("use-black-gold").click();
+  await showPreview(page);
+  await expect(preview(page).getByTestId("inv-photo-slot")).toBeAttached(); // shows where the photo goes
+  await showEdit(page);
+  await page.getByTestId("builder-photo").setInputFiles({ name: "star.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByTestId("builder-photo-thumb").locator("img")).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  await expect(page.getByTestId("builder-saved")).toHaveText("✓ Saved on this phone");
+  await page.getByRole("link", { name: "Preview ▶" }).click();
+  await expect(page.getByTestId("inv-open").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await page.getByTestId("inv-open").click();
+  await expect(page.getByTestId("inv-photo").locator("img")).toBeVisible();
+  await expect(page.getByTestId("inv-photo-slot")).toHaveCount(0);
+  await page.getByTestId("view-back").click();
+  await showEdit(page);
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByTestId("builder-photo-thumb").locator("img")).toHaveCount(0);
+});
+
+test("the invitation opens at the top, even after a swipe on the cover (bug of 9 Dec)", async ({ page }) => {
+  await page.goto("/studio/view/?template=black-gold");
+  await expect(page.getByTestId("inv-open")).toBeVisible();
+  // a swipe / wheel on the cover must not move the hidden page
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByTestId("inv-open").click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByTestId("inv-names")).toBeInViewport();
+  // after opening the page scrolls normally again
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
 test("full invitation: open, reveal the date by tap, calendar, directions from the typed address", async ({ page }) => {
   await newWedding(page);
   await page.getByLabel("Map link (optional, from Google Maps → Share)").fill("javascript:alert(1)");
