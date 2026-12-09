@@ -24,23 +24,25 @@ export type Entitlements = {
   gallery: number;
   /** Choose a different opening animation from other designs. */
   openings: boolean;
+  /** Guest Pass: a personal link per family (demo only; not in the database yet, needs a migration). */
+  passes: boolean;
 };
 
 export const PACKAGES: Record<PackageId, { name: string; hi: string; blurb: string; can: Entitlements }> = {
   basic: {
     name: "Basic", hi: "बेसिक",
     blurb: "One design, names, text, date, venue and a permanent link.",
-    can: { photos: false, maxEvents: 1, music: false, palettes: false, rsvp: false, extras: false, gallery: 0, openings: false },
+    can: { photos: false, maxEvents: 1, music: false, palettes: false, rsvp: false, extras: false, gallery: 0, openings: false, passes: false },
   },
   premium: {
     name: "Premium", hi: "प्रीमियम",
-    blurb: "Basic + photos, every function, music, colour choices, family and RSVP.",
-    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 6, openings: false },
+    blurb: "Basic + photos, every function, music, colour choices, family, RSVP and Guest Pass.",
+    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 6, openings: false, passes: true },
   },
   luxury: {
     name: "Luxury", hi: "लग्ज़री",
     blurb: "Premium + a 24-photo gallery and a choice of opening animations.",
-    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 24, openings: true },
+    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 24, openings: true, passes: true },
   },
 };
 

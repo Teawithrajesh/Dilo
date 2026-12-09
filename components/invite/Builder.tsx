@@ -529,7 +529,7 @@ export function Builder({ id }: { id: string }) {
         </div>
       )}
       {panel && pub && (
-        <SharePanel inv={cur} pub={pub} message={pubMsg} onClose={() => { setPanel(false); setPubMsg(""); }}
+        <SharePanel inv={cur} pub={pub} pkg={pkg} message={pubMsg} onClose={() => { setPanel(false); setPubMsg(""); }}
           onRestored={(p, content) => { setPub(p); setInv(content); setPubMsg(`Version restored. The link now shows it, and your draft matches it.`); }} />
       )}
     </div>

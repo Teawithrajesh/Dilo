@@ -39,6 +39,8 @@ Not suggested now: a shared photo album after the wedding (storage cost, decisio
   function. **This needs a migration, so it needs approval first.**
 - Package: Premium and Luxury. Basic has one general link.
 
+**Status (9 Dec 2026):** step 1 (demo) and step 2 (tests) are done. The host side is in the Share panel after publishing.
+
 **Build order:**
 1. Demo (on this phone).
 2. Tests.
