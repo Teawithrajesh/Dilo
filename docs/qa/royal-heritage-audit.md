@@ -9,7 +9,7 @@ Branch `royal-heritage-studio`. This file reports only what actually ran.
 | Sections | **Done:**<br>• welcome<br>• announcement<br>• bride and groom (portraits and parents)<br>• Our Story<br>• date reveal<br>• countdown<br>• family<br>• every function with its own page: Haldi / Mehndi / Sangeet / Wedding / Reception, with end time, description, photo, directions, calendar and per-function RSVP<br>• venue and map<br>• gallery<br>• wish box<br>• RSVP<br>• thank you |
 | Dashboard (demo, on this phone) | **Done:**<br>• packages Basic / Premium / Luxury with locks<br>• autosave (0.8 s debounce), manual Save, save on leaving the page<br>• language Hindi / English / both<br>• palettes; opening choice (Luxury)<br>• events: add, edit, delete, reorder<br>• photos ≤ 200 KB<br>• live preview at Phone / Tablet / Desktop size<br>• draft preview badge<br>• Publish to a permanent link; "changes not published" state<br>• versions with Restore<br>• Share: WhatsApp, copy, native share, QR code with download<br>• RSVP replies list for the owner |
 | Public link `/i/?s=…` | **Done (demo).** Shows only the published version, never the draft. |
-| Database `0007_invitations.sql` | **Written and tested locally. NOT applied to the live project** (needs the founder's approval). |
+| Database `0007_invitations.sql` | **Tested locally (52 tests), then applied to the live project on 9 Dec 2026** after the founder's approval. Live checks: RLS on for all 6 tables; no write grants; visitors blocked; private 200 KB bucket; existing data untouched. |
 | Real accounts wired to the dashboard | **Not yet (Phase C).** The demo keeps invitations on the phone that made them. |
 
 ## Tests that ran (all on this branch)
@@ -66,6 +66,6 @@ Branch `royal-heritage-studio`. This file reports only what actually ran.
 - **Not run:** a real iPhone or Safari (only Chromium phone emulation); a real WhatsApp send; backups/restore of the live database; live Supabase (nothing was written to it).
 
 ## Config / approvals still needed
-1. Founder approval to apply `0007_invitations.sql` to the live Supabase project (DB migration rule).
-2. Then Phase C (wiring). No new paid service is needed: Supabase Free; the private bucket is ≤ 200 KB per photo.
+1. ~~Apply `0007_invitations.sql`~~ Done 9 Dec 2026.
+2. Phase C (wiring). No new paid service is needed: Supabase Free; the private bucket is ≤ 200 KB per photo.
 3. Founder decisions: price (T15), payment method (T7), affiliate commission (T8).

@@ -25,8 +25,13 @@ another session. This file is the shared memory: **read it at the start, update 
     - **Publish → permanent link `/i/?s=…`** (draft private until published), versions plus Restore;
     - Share (WhatsApp, copy, QR); RSVP with name and message, replies list.
     - Demo: all on this phone.
-  - **`supabase/migrations/0007_invitations.sql` is written and tested locally (52 tests), NOT applied.** It needs the
-    founder's approval. Then Phase C wires the dashboard to it.
+  - **`0007_invitations.sql` is LIVE on Supabase (9 Dec, founder's "हाँ").** Checks after applying:
+    - RLS is on for all 6 tables; no write grants; visitors can't read invitations or RSVPs, create, or run internal functions;
+    - an unknown link returns nothing;
+    - the `invite-media` bucket is private, 200 KB, images only;
+    - the advisor shows only the expected notes;
+    - feedback and early-access data are untouched (1/2 rows).
+    The app still uses demo data; Phase C wires the dashboard to these tables.
   - Audit: `docs/qa/royal-heritage-audit.md`. The brief asked for password login; decision 10 (email code) was kept.
 - **9 Dec — Family + Wish Box (PR `family-wishbox`; #61, #62 merged):** builder step 8 Family (bride's side / groom's
   side, or one family for a birthday; name + relation, up to 12 each) → invitation accordion "हमारा परिवार".

@@ -1,4 +1,4 @@
--- Invitations (9 Dec 2026, Phase B of the Royal Heritage brief). NOT APPLIED to the live project until the founder approves.
+-- Invitations (9 Dec 2026, Phase B of the Royal Heritage brief). APPLIED to the live project on 9 Dec 2026 (founder's approval).
 -- The paid product (T15): an interactive invitation that the owner edits in a private dashboard and shares by a permanent link.
 --
 -- How it fits together:
