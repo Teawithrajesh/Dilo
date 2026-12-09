@@ -8,6 +8,7 @@ import {
   COMMUNITY_LABEL, LANG_LABEL, OCCASION_LABEL, STATIC_TEMPLATES, templateLangs,
   type Community, type Lang, type StaticTemplate, type TemplateOccasion,
 } from "@/lib/templates/catalog";
+import { PriceBox } from "@/components/templates/PriceBox";
 import { STATIC_PRICE_PAISE, rupees, withGst } from "@/lib/templates/price";
 
 // Templates page (founder's rules T2–T14, 9 Dec 2026). Step 1: three categories.
@@ -57,23 +58,11 @@ function Preview({ t, startLang, onClose }: { t: StaticTemplate; startLang: Lang
         )}
         <p className="mt-3 text-center text-tiny text-white/60">Sample names and dates. You will add your own. The &ldquo;SAMPLE&rdquo; mark is only on the preview.</p>
 
-        <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.05] p-5" data-testid="price-box">
-          <h2 className="font-display font-bold">Price · कीमत</h2>
-          <dl className="mt-3 space-y-1.5 text-small">
-            <div className="flex justify-between"><dt>Card (1 card, 1 occasion)</dt><dd>{rupees(price.base)}</dd></div>
-            <div className="flex justify-between text-white/75"><dt>GST 18%</dt><dd>{rupees(price.gst)}</dd></div>
-            <div className="flex justify-between border-t border-white/10 pt-2 font-display font-bold"><dt>Total you pay</dt><dd data-testid="price-total">{rupees(price.total)}</dd></div>
-          </dl>
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-small text-white/75">
-            <li>Your names, date and place; no &ldquo;SAMPLE&rdquo; mark.</li>
-            <li>When you download or share, the card is locked. One correction is allowed within 24 hours.</li>
-            <li>No refund after download or share. A refund only if the card fails to open, or a technical fault isn&apos;t fixed within 48 hours.</li>
-          </ul>
-          <button type="button" disabled className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-white/15 font-display font-bold text-white/70" data-testid="buy-soon">
-            Buying opens soon · ख़रीदारी जल्द
-          </button>
-          <p className="mt-2 text-center text-tiny text-white/60">No payment is taken in this version. A GST invoice will come with every purchase.</p>
-        </section>
+        <Link href={`/templates/edit/?id=${t.id}&lang=${lang}`} data-testid="make-it-yours"
+          className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange font-display font-bold text-navy">
+          Make it yours · अपना बनाएँ
+        </Link>
+        <PriceBox />
       </div>
     </div>
   );
@@ -121,7 +110,7 @@ export default function Templates() {
             <img src="/brand/dilo-logo.png" alt="DILO" width={666} height={705} className="h-9 w-auto" />
             <span className="font-display text-small font-bold tracking-wide text-white/80">Templates</span>
           </Link>
-          <Link href="/home/" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-small font-semibold">App</Link>
+          <Link href="/invitations/" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-small font-semibold">Invitations</Link>
         </header>
 
         <section className="pt-10 text-center" data-testid="templates-hero">
@@ -165,8 +154,8 @@ export default function Templates() {
                 <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3" data-testid="template-grid">
                   {list.map((t) => (
                     <li key={t.id}>
-                      <button type="button" onClick={() => setOpen(t)} className="block w-full text-left" data-testid={`template-${t.id}`} aria-label={`Preview ${t.name}`}>
-                        <StaticCard t={t} lang={showLang(t)} />
+                      <button type="button" onClick={() => setOpen(t)} className="block w-full text-left" data-testid={`template-${t.id}`}>
+                        <div aria-hidden><StaticCard t={t} lang={showLang(t)} /></div>
                         <p className="mt-2 font-display text-small font-bold">{t.name}</p>
                         <p className="text-tiny text-white/60">{COMMUNITY_LABEL[t.community]} · {templateLangs(t).map((l) => LANG_LABEL[l]).join(" · ")}</p>
                         <p className="mt-1 text-small font-semibold text-[#ffd27a]">{rupees(price.base)} <span className="font-normal text-white/60">+ GST</span></p>

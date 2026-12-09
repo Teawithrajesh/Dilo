@@ -6,6 +6,7 @@
 .tc[lang="hi"] { font-family: "Noto Serif Devanagari", serif; }
 .tc[lang="pa"] { font-family: "Noto Serif Gurmukhi", serif; }
 .tc-orn { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--tc-gold); }
+.tc-body p { overflow-wrap: anywhere; }
 .tc-body { position: absolute; inset: 9% 12% 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; }
 .tc-symbol { font-size: 5cqw; line-height: 1; color: var(--tc-gold); opacity: .9; margin-bottom: 1cqw; }
 .tc-title { font-size: 5.2cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--tc-accent); font-weight: 600; }
