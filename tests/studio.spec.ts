@@ -27,10 +27,10 @@ test("studio home: hero, occasions and designs; banner stays", async ({ page }) 
   await expect(page.getByRole("link", { name: "Create Your Invitation" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore Designs" })).toBeVisible();
   await expect(page.getByRole("radio", { name: /Anniversary/ })).toBeDisabled();
-  await expect(page.getByTestId("studio-design")).toHaveCount(1);
-  await expect(page.getByTestId("studio-design")).toContainText("Royal Heritage");
+  await expect(page.getByTestId("studio-design")).toHaveCount(4);
+  await expect(page.getByTestId("studio-design").first()).toContainText("Royal Heritage");
   await page.getByRole("radio", { name: /Birthday/ }).click();
-  await expect(page.getByTestId("studio-design")).toContainText("Luxury Black & Gold");
+  await expect(page.getByTestId("studio-design").first()).toContainText("Luxury Black & Gold");
 });
 
 test("home links to the studio", async ({ page }) => {

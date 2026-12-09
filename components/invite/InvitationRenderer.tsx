@@ -150,7 +150,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           <Corner className="c1" /><Corner className="c2" /><Corner className="c3" /><Corner className="c4" />
           {t.cover === "curtain" && (<><div className="inv-curtain l" /><div className="inv-curtain r" /></>)}
           <div className="inv-cover-in">
-            <p className="inv-pre">{wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
+            <p className="inv-pre">{t.coverPre ? <span className="inv-pre-own">{t.coverPre}</span> : wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
             <p className="inv-cover-names">{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
             {t.cover === "envelope" ? (
               <div className="inv-env">
@@ -183,7 +183,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
         {/* Stage 4: main invitation */}
         {has("main") && (
           <section className="inv-sec inv-rv">
-            {t.blessing && <p className="inv-blessing" lang="hi">{t.blessing}</p>}
+            {t.blessing && <p className="inv-blessing" lang={t.blessing.length > 2 ? "hi" : undefined}>{t.blessing}</p>}
             <Ornament />
             <p className="inv-eyebrow">{t.eyebrow}</p>
             {names}

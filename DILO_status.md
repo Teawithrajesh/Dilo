@@ -16,6 +16,13 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Static dropped; interactive invitations are the product (PR `interactive-invites`, decision T15):**
+  founder: one-page cards won't sell. Removed the Static catalogue, card, editor and ₹299 price (old `/templates/`
+  links redirect to `/invitations/`). `/invitations/` = the Studio (no sign-in) with a community filter and 4 new
+  original interactive designs: **Chandni Nikah** (Muslim), **Phulkari Karaj** (Sikh, ੴ), **Ivory Vows** (Christian,
+  curtain), **Confetti Party** (kids birthday), plus Royal Heritage and Black & Gold. Price note: "shown with GST before
+  any payment" (price open). Next: T13 premium features — per-function pages with own colour + add-to-calendar + per-event
+  RSVP, Our Story photos, Family (bride/groom side), Wish Box (record only), Blessings wall, short link + QR.
 - **9 Dec — Templates step 2 + public Invitations page (PR `templates-step2`):** founder: "people can't reach the
   invitation page directly". New public `/invitations/` (no sign-in): two doors — ready-made designs (`/templates/`) and
   the free Invitation Studio (`/studio/`). Welcome page has a big "Invitation cards · निमंत्रण कार्ड" button (phone) and a

@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import "@fontsource/noto-serif-devanagari/500.css";
-import "@fontsource/noto-serif-devanagari/600.css";
 import "@fontsource/noto-serif-gurmukhi/500.css";
-import "@fontsource/noto-serif-gurmukhi/600.css";
-import "../templates/templates.css";
+import "../studio/invite.css";
 
 export const metadata: Metadata = {
-  title: "Invitation cards · DILO Wish",
-  description: "Wedding and birthday invitations: ready-made card designs in Hindi, English and Punjabi, or a free digital invitation.",
+  title: "Invitations · DILO Wish",
+  description: "Premium interactive invitations for weddings and birthdays: open the envelope, pull the mauli, see every function, RSVP and directions.",
 };
 
 export default function InvitationsLayout({ children }: { children: React.ReactNode }) {

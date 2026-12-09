@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@fontsource/noto-serif-gurmukhi/500.css";
 import "./invite.css";
 
 export const metadata: Metadata = {
