@@ -15,6 +15,13 @@ export type InviteEvent = {
 /** One "Our Story" moment: a photo (≤ 200 KB, kept on this phone in the demo), a year and a short line. */
 export type StoryItem = { id: string; photo: string; year: string; caption: string };
 
+/** One person (or couple) in the Family section, e.g. "Mrs. Sunita & Mr. Rajesh Mehta" · "Parents". */
+export type FamilyMember = { id: string; name: string; relation: string };
+
+/** A gift idea in the Wish Box. Guests can say "I'll bring this" and later "I gave · मैंने दिया".
+ *  Record only: DILO never handles money, so wishes are things or experiences, never cash. */
+export type Wish = { id: string; title: string; note: string };
+
 export type Invitation = {
   id: string;
   occasion: OccasionId;
@@ -41,6 +48,12 @@ export type Invitation = {
   coverPhoto?: string;
   /** "Our Story" (wedding) or "Memories" (birthday): up to 6 photos with a year and a line. */
   story?: StoryItem[];
+  /** Family: wedding = bride's side (A) and groom's side (B); birthday = one list (A). */
+  familyA?: FamilyMember[];
+  familyB?: FamilyMember[];
+  /** Wish Box: a short note on top, and up to 12 gift ideas. */
+  wishNote?: string;
+  wishes?: Wish[];
   /** Background music is on unless the organiser turns it off. */
   musicOff?: boolean;
   createdAt: string;

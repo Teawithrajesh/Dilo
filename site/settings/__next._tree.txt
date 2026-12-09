@@ -1,6 +1,6 @@
-:HL["/_next/static/chunks/22bgh1yzbiip5.css","style"]
+:HL["/_next/static/chunks/1qr6ujscs_rqi.css","style"]
 :HC["/",""]
 :HL["/brand/dilo-logo.png","image"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"settings","h":96,"c":"$Q2"}]]
-0:{"b":"60NrcQTwWfSomM0xPGwM_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"2mdwROfUkBvHeCcWNF_0Y","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

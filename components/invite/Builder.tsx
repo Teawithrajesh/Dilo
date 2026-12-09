@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
-import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_STORY, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
+import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_STORY, MAX_WISHES, mentionsMoney, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
 import { templateById, templatesFor } from "@/lib/invite/templates";
-import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
+import type { FamilyMember, Invitation, InviteEvent, StoryItem, Wish } from "@/lib/invite/types";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -81,7 +81,7 @@ export function Builder({ id }: { id: string }) {
     setInv({ ...cur, ...next });
   }
   const text = (k: keyof Invitation, max: number) => ({
-    value: cur[k] as string,
+    value: (cur[k] as string | undefined) ?? "",
     maxLength: max,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change({ [k]: e.target.value } as Partial<Invitation>, true),
   });
@@ -258,6 +258,60 @@ export function Builder({ id }: { id: string }) {
               <button type="button" className={`${small} mt-3`} onClick={() => setStory([...story, { id: newId("st"), photo: "", year: "", caption: "" }])} data-testid="builder-story-add">+ Add a moment</button>
             )}
             <p className="mt-2 min-h-5 text-small text-[#ffd0da]" role="status" data-testid="builder-photo-msg">{photoBusy ? "Making the photo small…" : photoMsg}</p>
+          </Card>
+
+          <Card n={8} title="Family · परिवार">
+            <p className="-mt-2 mb-4 text-tiny text-white/65">Guests tap a side to see who is who. Leave a list empty to hide it.</p>
+            {(wedding ? (["familyA", "familyB"] as const) : (["familyA"] as const)).map((k) => {
+              const list: FamilyMember[] = cur[k] ?? [];
+              const set = (next: FamilyMember[], group = false) => change({ [k]: next } as Partial<Invitation>, group);
+              const label = !wedding ? "Family" : k === "familyA" ? `${cur.nameA || "Bride"}'s side · लड़की वाले` : `${cur.nameB || "Groom"}'s side · लड़के वाले`;
+              return (
+                <div key={k} className="mb-5" data-testid={`builder-${k}`}>
+                  <p className="mb-2 text-small font-semibold text-white/85">{label}</p>
+                  <ul className="space-y-2">
+                    {list.map((m, i) => (
+                      <li key={m.id} className="grid grid-cols-[1fr_auto] gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2 sm:grid-cols-[1fr_10rem_auto]">
+                        <input aria-label={`${label} person ${i + 1} name`} className={`${box} min-h-11`} placeholder="Name(s)" value={m.name} maxLength={LIMITS.member}
+                          onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)), true)} />
+                        <button type="button" className={`${small} text-[#ffd0da] sm:order-last`} onClick={() => set(list.filter((_, j) => j !== i))} aria-label={`Remove ${m.name || `person ${i + 1}`}`}>✕</button>
+                        <input aria-label={`${label} person ${i + 1} relation`} className={`${box} col-span-2 min-h-11 sm:col-span-1`} placeholder="Relation, e.g. Parents" value={m.relation} maxLength={LIMITS.relation}
+                          onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, relation: e.target.value } : y)), true)} />
+                      </li>
+                    ))}
+                  </ul>
+                  {list.length < MAX_FAMILY && (
+                    <button type="button" className={`${small} mt-2`} onClick={() => set([...list, { id: newId("fm"), name: "", relation: "" }])} data-testid={`builder-${k}-add`}>+ Add a person</button>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+
+          <Card n={9} title="Wish Box · इच्छा-पेटी">
+            <p className="-mt-2 mb-4 text-tiny text-white/65">Gift ideas: things or experiences. Guests can say &ldquo;I&apos;ll bring this&rdquo; so gifts don&apos;t repeat, then mark &ldquo;I gave · मैंने दिया&rdquo;. Record only: <b>no money, cash or UPI</b>. DILO never handles money.</p>
+            <Field label="A short note on top"><textarea rows={2} className={`${box} py-3`} {...text("wishNote", LIMITS.wishNote)} /></Field>
+            <ul className="mt-3 space-y-2" data-testid="builder-wishes">
+              {(cur.wishes ?? []).map((w, i) => {
+                const list: Wish[] = cur.wishes ?? [];
+                const bad = mentionsMoney(`${w.title} ${w.note}`);
+                return (
+                  <li key={w.id} className={`space-y-2 rounded-2xl border p-2 ${bad ? "border-[#ff8fa3]" : "border-white/10"} bg-white/[0.03]`} data-testid="builder-wish">
+                    <div className="flex gap-2">
+                      <input aria-label={`Wish ${i + 1}`} className={`${box} min-h-11 flex-1`} placeholder="e.g. 🌿 Indoor plants" value={w.title} maxLength={LIMITS.wish}
+                        onChange={(e) => change({ wishes: list.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)) }, true)} />
+                      <button type="button" className={`${small} text-[#ffd0da]`} onClick={() => change({ wishes: list.filter((_, j) => j !== i) })} aria-label={`Remove wish ${i + 1}`}>✕</button>
+                    </div>
+                    <input aria-label={`Wish ${i + 1} note`} className={`${box} min-h-11`} placeholder="A little note (optional)" value={w.note} maxLength={LIMITS.wishText}
+                      onChange={(e) => change({ wishes: list.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)) }, true)} />
+                    {bad && <p role="alert" className="text-small text-[#ffd0da]" data-testid="builder-wish-money">Wishes can&apos;t ask for money, cash or UPI. This one won&apos;t be shown to guests.</p>}
+                  </li>
+                );
+              })}
+            </ul>
+            {(cur.wishes ?? []).length < MAX_WISHES && (
+              <button type="button" className={`${small} mt-2`} onClick={() => change({ wishes: [...(cur.wishes ?? []), { id: newId("ws"), title: "", note: "" }] })} data-testid="builder-wish-add">+ Add a wish</button>
+            )}
           </Card>
 
           <div className="rounded-3xl border border-dashed border-white/20 p-4 text-small text-white/70">
