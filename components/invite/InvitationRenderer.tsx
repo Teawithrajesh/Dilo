@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
+import { calendarFile, directionsLink, inviteTitle, mentionsMoney, readWishMarks, saveWishMarks, type WishMark } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
 import { templateById } from "@/lib/invite/templates";
@@ -171,6 +171,15 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const [guests, setGuests] = useState(1);
   const [going, setGoingAll] = useState<Going>({});
   const [shot, setShot] = useState<number | null>(null);
+  const [side, setSide] = useState<"a" | "b" | null>("a");
+  const [marks, setMarks] = useState<Record<string, WishMark>>({});
+  useEffect(() => { setMarks(readWishMarks(inv.id)); }, [inv.id]);
+  const mark = (id: string, m: WishMark | null) => setMarks((cur) => {
+    const next = { ...cur };
+    if (m) next[id] = m; else delete next[id];
+    saveWishMarks(inv.id, next);
+    return next;
+  });
   const [fn, setFnRaw] = useState<number | null>(null);
   const [fnBox, setFnBox] = useState<{ top: number; height: number } | undefined>();
   // Inside the builder's phone frame the invitation scrolls by itself, so the function page covers
@@ -217,6 +226,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const initials = wedding ? `${(inv.nameA[0] || "").toUpperCase()}${(inv.nameB[0] || "").toUpperCase()}` : (inv.nameA[0] || "").toUpperCase();
   const has = (s: string) => t.sections.includes(s as never);
   const story = (inv.story ?? []).filter((x) => x.photo || x.caption || x.year);
+  const famA = (inv.familyA ?? []).filter((m) => m.name.trim());
+  const famB = wedding ? (inv.familyB ?? []).filter((m) => m.name.trim()) : [];
+  // Money is never part of a wish (decision 3), so a wish that mentions money is simply not shown.
+  const wishes = (inv.wishes ?? []).filter((w) => w.title.trim() && !mentionsMoney(`${w.title} ${w.note}`));
   const dir = directionsLink(inv);
   const cal = calendarFile(inv, title);
 
@@ -437,6 +450,31 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
 
+        {/* Family: bride's side and groom's side (or one family for a birthday), opening like an accordion. */}
+        {(famA.length > 0 || famB.length > 0) && (
+          <section className="inv-sec inv-rv" data-testid="inv-family">
+            <p className="inv-eyebrow">{wedding ? "Two families, one celebration" : "With love from"}</p>
+            <h2 className="inv-h2" lang="hi">{wedding ? "हमारा परिवार" : "परिवार"}</h2>
+            <Ornament />
+            <div className="inv-fam">
+              {([["a", famA, wedding ? `${inv.nameA || "Bride"}'s family` : "Family", wedding ? "लड़की वाले" : "परिवार"], ["b", famB, `${inv.nameB || "Groom"}'s family`, "लड़के वाले"]] as const)
+                .filter(([, list]) => list.length > 0)
+                .map(([k, list, en, hi]) => (
+                  <div key={k} className={`inv-fam-side ${side === k ? "open" : ""}`}>
+                    <button type="button" aria-expanded={side === k} aria-controls={`fam-${k}`} onClick={() => setSide(side === k ? null : k)} data-testid={`inv-family-${k}`}>
+                      <span><b>{en}</b><small lang="hi">{hi}</small></span><i aria-hidden>{side === k ? "−" : "+"}</i>
+                    </button>
+                    <ul id={`fam-${k}`} hidden={side !== k}>
+                      {list.map((m) => (
+                        <li key={m.id}><span className="mono" aria-hidden>{m.name.trim()[0]?.toUpperCase()}</span><span><b>{m.name}</b>{m.relation && <small>{m.relation}</small>}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
+
         {/* Stage 5: functions */}
         {has("events") && inv.events.length > 0 && (
           <section className="inv-sec inv-rv">
@@ -485,6 +523,37 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </div>
               </div>
             </div>
+          </section>
+        )}
+
+        {/* Wish Box: gift ideas. Guests say "I'll bring this", then "I gave". Record only: no money, ever. */}
+        {wishes.length > 0 && (
+          <section className="inv-sec inv-rv" data-testid="inv-wishbox">
+            <p className="inv-eyebrow">Wish box</p>
+            <h2 className="inv-h2" lang="hi">इच्छा-पेटी</h2>
+            <Ornament />
+            {inv.wishNote && <p className="inv-small inv-wish-note">{inv.wishNote}</p>}
+            <ul className="inv-wishes">
+              {wishes.map((w) => {
+                const m = marks[w.id];
+                return (
+                  <li key={w.id} className={`inv-wish ${m ? `is-${m}` : ""}`} data-testid="inv-wish">
+                    <p className="t">{w.title}</p>
+                    {w.note && <p className="n">{w.note}</p>}
+                    {!m && <button type="button" className="inv-btn ghost" onClick={() => mark(w.id, "bringing")} data-testid="inv-wish-bring">🎁 I&apos;ll bring this · मैं लाऊँगा</button>}
+                    {m === "bringing" && (
+                      <div className="inv-row">
+                        <button type="button" className="inv-btn" onClick={() => { mark(w.id, "gave"); setPetalKey((k) => k + 1); }} data-testid="inv-wish-gave">✓ I gave · मैंने दिया</button>
+                        <button type="button" className="inv-btn ghost" onClick={() => mark(w.id, null)} data-testid="inv-wish-undo">Undo</button>
+                      </div>
+                    )}
+                    {m === "gave" && <p className="inv-wish-done" role="status">💛 You gave this · आपने दिया <button type="button" onClick={() => mark(w.id, "bringing")}>Undo</button></p>}
+                    {m === "bringing" && <p className="inv-wish-state">You&apos;re bringing this · आप ला रहे हैं</p>}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="inv-small">Gifts and experiences only. DILO never takes or handles money. Your marks stay on your phone in this preview.</p>
           </section>
         )}
 

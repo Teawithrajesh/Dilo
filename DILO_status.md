@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Family + Wish Box (PR `family-wishbox`; #61, #62 merged):** builder step 8 Family (bride's side / groom's
+  side, or one family for a birthday; name + relation, up to 12 each) → invitation accordion "हमारा परिवार".
+  Step 9 Wish Box: note + up to 12 gift ideas (things/experiences). Guest: "I'll bring this · मैं लाऊँगा" → "I gave ·
+  मैंने दिया" (+ Undo), kept on the guest's phone in the demo. **Record only:** wishes mentioning money/cash/UPI/₹/shagun
+  are flagged in the builder and never shown to guests; page says DILO never takes or handles money. Next: Blessings
+  wall, short link + QR (both need publishing/real data).
 - **9 Dec — Photos in invitations (PR `invite-photos`, builds on #61):** builder step 7 "Photos & our story":
   couple/main photo (shown in the arch) + "Our Story" / "Memories" up to 6 photos with year + line; photos made ≤ 200 KB
   on the phone; if the phone runs out of space the photo is not kept and a message says so. Invitation shows tilted
