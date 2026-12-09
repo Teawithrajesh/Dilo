@@ -1,6 +1,6 @@
 "use client";
 
-import { applyPackage, isPackage, type PackageId } from "./packages";
+import { applyPackage, isPackage, PACKAGES, type PackageId } from "./packages";
 import type { Invitation } from "./types";
 
 // Draft → published (demo, on this phone). The real version (Phase B) does the same in the database:
@@ -101,3 +101,67 @@ export function saveReply(slug: string, r: Omit<GuestReply, "id" | "at">, device
   const list = readReplies(slug).filter((x) => x.id !== deviceKey);
   return write(RSVP + slug, [...list, { ...r, id: deviceKey, at: new Date().toISOString() }]);
 }
+
+// Guest Pass · मेहमान पास (demo, on this phone). Each family gets its own link: their name on the cover, only the
+// functions they are invited to, and their seats. The list is private to the host and is never part of the
+// published invitation. Phase C: a database table that only the owner can read, checked on the server.
+const PASSES = "dilo-invite-passes:";
+export const MAX_PASSES = 300;
+export const MAX_SEATS = 20;
+
+export type GuestPass = {
+  code: string;
+  /** e.g. "Sharma family" */
+  name: string;
+  seats: number;
+  /** Event ids this family is invited to; empty = every function. */
+  events: string[];
+  /** The host switched this link off. */
+  off?: boolean;
+  /** First time the link was opened. */
+  openedAt?: string;
+};
+
+export function readPasses(slug: string): GuestPass[] {
+  return read<GuestPass[]>(PASSES + slug, []);
+}
+export function savePasses(slug: string, list: GuestPass[]): boolean {
+  return write(PASSES + slug, list.slice(0, MAX_PASSES));
+}
+
+/** A link code like "sharma-k3x9qz7m": a readable part plus 8 random characters, so it can't be guessed. */
+export function makePassCode(name: string, taken: (c: string) => boolean) {
+  const base = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "").slice(0, 12) || "guest";
+  for (;;) {
+    const r = new Uint8Array(8);
+    crypto.getRandomValues(r);
+    const c = `${base}-${Array.from(r, (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("")}`;
+    if (!taken(c)) return c;
+  }
+}
+
+export function newPass(slug: string, name: string, seats: number, events: string[], list = readPasses(slug)): GuestPass {
+  const taken = new Set(list.map((p) => p.code));
+  return { code: makePassCode(name, (c) => taken.has(c)), name: name.trim().slice(0, 60), seats: Math.min(MAX_SEATS, Math.max(1, Math.round(seats) || 1)), events };
+}
+
+/** Opens a family's pass. Returns null for an unknown or switched-off code. Marks it opened the first time. */
+export function openPass(slug: string, code: string): GuestPass | null {
+  const pub = allPublished()[slug];
+  if (!pub || !PACKAGES[getPackage(pub.invId)].can.passes) return null;
+  const list = readPasses(slug);
+  const p = list.find((x) => x.code === code);
+  if (!p || p.off) return null;
+  if (!p.openedAt) { p.openedAt = new Date().toISOString(); savePasses(slug, list); }
+  return p;
+}
+
+/** The invitation as this family sees it: only their functions. The others are removed, not hidden. */
+export function passView(inv: Invitation, pass: GuestPass): Invitation {
+  if (!pass.events.length) return inv;
+  return { ...inv, events: inv.events.filter((e) => pass.events.includes(e.id)) };
+}
+
+/** The reply key for a family, so their reply shows next to their name in the host's list. */
+export const passReplyId = (code: string) => `pass:${code}`;
+export const passPath = (slug: string, code: string) => `${publicPath(slug)}&g=${encodeURIComponent(code)}`;

@@ -18,29 +18,31 @@ export type Entitlements = {
   palettes: boolean;
   /** Guests can RSVP (and the host sees the replies). */
   rsvp: boolean;
-  /** Family accordion and Wish Box. */
+  /** Family accordion (bride's side / groom's side). */
   extras: boolean;
   /** Photo gallery size (0 = no gallery). */
   gallery: number;
   /** Choose a different opening animation from other designs. */
   openings: boolean;
+  /** Guest Pass: a personal link per family (demo only; not in the database yet, needs a migration). */
+  passes: boolean;
 };
 
 export const PACKAGES: Record<PackageId, { name: string; hi: string; blurb: string; can: Entitlements }> = {
   basic: {
     name: "Basic", hi: "बेसिक",
     blurb: "One design, names, text, date, venue and a permanent link.",
-    can: { photos: false, maxEvents: 1, music: false, palettes: false, rsvp: false, extras: false, gallery: 0, openings: false },
+    can: { photos: false, maxEvents: 1, music: false, palettes: false, rsvp: false, extras: false, gallery: 0, openings: false, passes: false },
   },
   premium: {
     name: "Premium", hi: "प्रीमियम",
-    blurb: "Basic + photos, every function, music, colour choices, family, Wish Box and RSVP.",
-    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 6, openings: false },
+    blurb: "Basic + photos, every function, music, colour choices, family, RSVP and Guest Pass.",
+    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 6, openings: false, passes: true },
   },
   luxury: {
     name: "Luxury", hi: "लग्ज़री",
     blurb: "Premium + a 24-photo gallery and a choice of opening animations.",
-    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 24, openings: true },
+    can: { photos: true, maxEvents: 12, music: true, palettes: true, rsvp: true, extras: true, gallery: 24, openings: true, passes: true },
   },
 };
 
@@ -59,7 +61,7 @@ export function applyPackage(inv: Invitation, pkg: PackageId): Invitation {
   }
   if (!c.music) out.musicOff = true;
   if (!c.palettes) out.palette = undefined;
-  if (!c.extras) { out.familyA = []; out.familyB = []; out.wishes = []; out.wishNote = ""; }
+  if (!c.extras) { out.familyA = []; out.familyB = []; }
   out.gallery = (inv.gallery ?? []).slice(0, c.gallery);
   if (!c.openings) out.opening = undefined;
   out.rsvpOff = !c.rsvp;
@@ -75,7 +77,7 @@ export function packageLosses(inv: Invitation, pkg: PackageId): string[] {
   if (inv.events.length > c.maxEvents) out.push(`functions after the first ${c.maxEvents}`);
   if (!c.music && !inv.musicOff) out.push("music");
   if (!c.palettes && inv.palette) out.push("colour choice");
-  if (!c.extras && ((inv.familyA ?? []).length || (inv.familyB ?? []).length || (inv.wishes ?? []).length)) out.push("family and Wish Box");
+  if (!c.extras && ((inv.familyA ?? []).length || (inv.familyB ?? []).length)) out.push("family");
   if ((inv.gallery ?? []).length > c.gallery) out.push(c.gallery ? `gallery photos after ${c.gallery}` : "gallery");
   if (!c.openings && inv.opening) out.push("opening choice");
   return out;

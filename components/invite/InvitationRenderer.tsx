@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { calendarFile, directionsLink, inviteTitle, mentionsMoney, readWishMarks, saveWishMarks, type WishMark } from "@/lib/invite/drafts";
+import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
-import { saveReply } from "@/lib/invite/publish";
+import { passReplyId, saveReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
@@ -193,14 +193,16 @@ function deviceKey() {
   } catch { return `g-${Date.now().toString(36)}`; }
 }
 
-export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug }: {
+export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug, pass }: {
   inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean;
   /** Set on the public (published) page: RSVP replies are then sent to the host. */
   slug?: string;
+  /** Guest Pass: this family's personal link (their name, their seats). `inv` already has only their functions. */
+  pass?: { code: string; name: string; seats: number };
 }) {
   const t = templateById(inv.template);
   const [skipped, setSkipped] = useState(false);
-  const [guestName, setGuestName] = useState("");
+  const [guestName, setGuestName] = useState(pass?.name ?? "");
   const [guestMsg, setGuestMsg] = useState("");
   const [trap, setTrap] = useState("");
   const [sent, setSent] = useState<"" | "sent" | "preview" | "error" | "name">("");
@@ -208,17 +210,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   const [revealed, setRevealed] = useState(false);
   const [rsvp, setRsvp] = useState<number | null>(null);
   const [guests, setGuests] = useState(1);
+  const maxGuests = pass?.seats ?? 20;
   const [going, setGoingAll] = useState<Going>({});
   const [shot, setShotRaw] = useState<{ g: "story" | "gallery"; i: number } | null>(null);
   const [side, setSide] = useState<"a" | "b" | null>("a");
-  const [marks, setMarks] = useState<Record<string, WishMark>>({});
-  useEffect(() => { setMarks(readWishMarks(inv.id)); }, [inv.id]);
-  const mark = (id: string, m: WishMark | null) => setMarks((cur) => {
-    const next = { ...cur };
-    if (m) next[id] = m; else delete next[id];
-    saveWishMarks(inv.id, next);
-    return next;
-  });
   const [fn, setFnRaw] = useState<number | null>(null);
   const [fnBox, setFnBox] = useState<{ top: number; height: number } | undefined>();
   // Inside the builder's phone frame the invitation scrolls by itself, so the function page covers
@@ -287,13 +282,11 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
     const ok = saveReply(slug, {
       name: guestName.trim().slice(0, 60), answer: rsvp === 0 ? "yes" : rsvp === 1 ? "maybe" : "no", guests: rsvp === 2 ? 0 : guests,
       events: inv.events.filter((e) => going[e.id] === "yes").map((e) => e.name), message: guestMsg.trim().slice(0, 200),
-    }, deviceKey());
+    }, pass ? passReplyId(pass.code) : deviceKey());
     setSent(ok ? "sent" : "error");
   };
   const famA = (inv.familyA ?? []).filter((m) => m.name.trim());
   const famB = wedding ? (inv.familyB ?? []).filter((m) => m.name.trim()) : [];
-  // Money is never part of a wish (decision 3), so a wish that mentions money is simply not shown.
-  const wishes = (inv.wishes ?? []).filter((w) => w.title.trim() && !mentionsMoney(`${w.title} ${w.note}`));
   const dir = directionsLink(inv);
   const cal = calendarFile(inv, title);
 
@@ -367,6 +360,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
             </div>
           )}
           <div className="inv-cover-in">
+            {pass && <p className="inv-for" data-testid="inv-for-cover"><span lang="hi">{pass.name}, आप आमंत्रित हैं</span><small>{pass.name}, you are invited</small></p>}
             <p className="inv-pre">{t.coverPre ? <span className="inv-pre-own">{t.coverPre}</span> : wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
             <p className="inv-cover-names">{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
             {cover === "envelope" && (
@@ -456,6 +450,12 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
           <section className="inv-sec inv-rv">
             {t.blessing && <p className="inv-blessing" lang={t.blessing.length > 2 ? "hi" : undefined}>{t.blessing}</p>}
             <Ornament />
+            {pass && (
+              <p className="inv-for-main" data-testid="inv-for">
+                <span>Welcome, <b>{pass.name}</b></span>
+                <small>{pass.seats} {pass.seats === 1 ? "seat" : "seats"} reserved for you{inv.events.length > 0 && ` · ${inv.events.length} ${inv.events.length === 1 ? "function" : "functions"}`}</small>
+              </p>
+            )}
             <p className="inv-eyebrow">{t.eyebrow}</p>
             {names}
             {inv.hosts && <p className="inv-hosts">{lines(inv.hosts).map((l, i) => <span key={i}>{l}</span>)}</p>}
@@ -669,37 +669,6 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
           </section>
         )}
 
-        {/* Wish Box: gift ideas. Guests say "I'll bring this", then "I gave". Record only: no money, ever. */}
-        {wishes.length > 0 && (
-          <section className="inv-sec inv-rv" data-testid="inv-wishbox">
-            <p className="inv-eyebrow">Wish box</p>
-            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("इच्छा-पेटी", "Wish box")}</h2>
-            <Ornament />
-            {inv.wishNote && <p className="inv-small inv-wish-note">{inv.wishNote}</p>}
-            <ul className="inv-wishes">
-              {wishes.map((w) => {
-                const m = marks[w.id];
-                return (
-                  <li key={w.id} className={`inv-wish ${m ? `is-${m}` : ""}`} data-testid="inv-wish">
-                    <p className="t">{w.title}</p>
-                    {w.note && <p className="n">{w.note}</p>}
-                    {!m && <button type="button" className="inv-btn ghost" onClick={() => mark(w.id, "bringing")} data-testid="inv-wish-bring">🎁 I&apos;ll bring this · मैं लाऊँगा</button>}
-                    {m === "bringing" && (
-                      <div className="inv-row">
-                        <button type="button" className="inv-btn" onClick={() => { mark(w.id, "gave"); setPetalKey((k) => k + 1); }} data-testid="inv-wish-gave">✓ I gave · मैंने दिया</button>
-                        <button type="button" className="inv-btn ghost" onClick={() => mark(w.id, null)} data-testid="inv-wish-undo">Undo</button>
-                      </div>
-                    )}
-                    {m === "gave" && <p className="inv-wish-done" role="status">💛 You gave this · आपने दिया <button type="button" onClick={() => mark(w.id, "bringing")}>Undo</button></p>}
-                    {m === "bringing" && <p className="inv-wish-state">You&apos;re bringing this · आप ला रहे हैं</p>}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="inv-small">Gifts and experiences only. DILO never takes or handles money. Your marks stay on your phone in this preview.</p>
-          </section>
-        )}
-
         {/* RSVP (Phase 1: stays on this screen only) */}
         {showRsvp && (
           <section className="inv-sec inv-rv" data-testid="inv-rsvp">
@@ -717,8 +686,9 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
                 <div className="inv-stepper">
                   <button type="button" onClick={() => setGuests((g) => Math.max(1, g - 1))} aria-label="One less guest" disabled={guests <= 1}>−</button>
                   <output data-testid="inv-guests" aria-live="polite">{guests}</output>
-                  <button type="button" onClick={() => setGuests((g) => Math.min(20, g + 1))} aria-label="One more guest" disabled={guests >= 20}>+</button>
+                  <button type="button" onClick={() => setGuests((g) => Math.min(maxGuests, g + 1))} aria-label="One more guest" disabled={guests >= maxGuests}>+</button>
                 </div>
+                {pass && <p className="inv-small" data-testid="inv-seats">Seats for you: up to {pass.seats} · अधिकतम {pass.seats}</p>}
                 {has("events") && inv.events.length > 1 && (
                   <>
                     <p className="inv-fn-q">Which functions? · किन रस्मों में?</p>

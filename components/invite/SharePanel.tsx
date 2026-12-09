@@ -3,6 +3,8 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { inviteTitle } from "@/lib/invite/drafts";
+import type { PackageId } from "@/lib/invite/packages";
+import { GuestPasses } from "./GuestPasses";
 import { publicPath, readReplies, restoreVersion, type Published } from "@/lib/invite/publish";
 import type { Invitation } from "@/lib/invite/types";
 
@@ -11,8 +13,8 @@ import type { Invitation } from "@/lib/invite/types";
 
 const btn = "inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/15 px-4 text-small font-semibold";
 
-export function SharePanel({ inv, pub, message, onClose, onRestored }: {
-  inv: Invitation; pub: Published; message: string; onClose: () => void; onRestored: (p: Published, content: Invitation) => void;
+export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
+  inv: Invitation; pub: Published; pkg: PackageId; message: string; onClose: () => void; onRestored: (p: Published, content: Invitation) => void;
 }) {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
@@ -97,6 +99,8 @@ export function SharePanel({ inv, pub, message, onClose, onRestored }: {
           ))}
         </ul>
         {ask !== null && <p className="mt-2 text-tiny text-[#f3e2b3]">Restoring makes this version live again and replaces your draft with it.</p>}
+
+        <GuestPasses pub={pub} pkg={pkg} title={title} />
 
         <h3 className="mt-6 font-display font-bold">Guest replies · RSVP</h3>
         {replies.length === 0 ? (
