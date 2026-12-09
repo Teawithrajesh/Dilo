@@ -18,7 +18,7 @@ async function audit(page: Page, name: string) {
 }
 
 test("public screens", async ({ page }) => {
-  for (const path of ["/", "/welcome/", "/signin/", "/celebrate/wedding/", "/join/?code=SHARMA7Q", "/feedback/", "/early-access/", "/privacy/", "/login/", "/survey/", "/studio/", "/studio/view/?template=royal-heritage", "/studio/view/?template=black-gold", "/invitations/", "/studio/view/?template=chandni-nikah", "/studio/view/?template=phulkari-karaj", "/studio/view/?template=ivory-vows", "/studio/view/?template=confetti-party"]) {
+  for (const path of ["/", "/welcome/", "/signin/", "/celebrate/wedding/", "/join/?code=SHARMA7Q", "/feedback/", "/early-access/", "/privacy/", "/login/", "/survey/", "/studio/", "/studio/view/?template=royal-heritage", "/studio/view/?template=black-gold", "/invitations/", "/studio/view/?template=chandni-nikah", "/studio/view/?template=phulkari-karaj", "/studio/view/?template=ivory-vows", "/studio/view/?template=confetti-party", "/studio/view/?template=haveli-darwaza", "/studio/view/?template=kamal-bloom", "/studio/view/?template=sitaron-ki-raat", "/studio/view/?template=prem-kahani", "/studio/view/?template=velvet-gift"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await audit(page, path);

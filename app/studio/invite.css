@@ -167,3 +167,207 @@
 /* Chandni Nikah and Phulkari Karaj arches in their own colours. */
 .inv--chandni-nikah .inv-arch > div { background: linear-gradient(180deg, #f4efe2, #9cc9b6 55%, #0d4a3c); }
 .inv--phulkari-karaj .inv-arch > div { background: linear-gradient(180deg, #ffe2a8, #f59e0b 50%, #8a1450); }
+
+/* Function cards open their own page (T13). */
+.inv-card { display: block; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.inv-card .top { position: relative; }
+.inv-card .top span { font-size: 1.8rem; }
+.inv-card-going { position: absolute; top: .6rem; right: .6rem; padding: .2rem .6rem; border-radius: 99px; background: rgba(255,255,255,.92); color: #14532d; font: 700 .7rem var(--font-sans); }
+.inv-card-open { margin-top: .8rem; font: 700 .72rem var(--font-sans); letter-spacing: .08em; color: var(--inv-accent); }
+
+/* Function page */
+.inv--embedded.has-fn { overflow: hidden; }
+.inv-fn { position: absolute; inset: 0; z-index: 25; overflow-y: auto; overscroll-behavior: contain; background: var(--fn-soft); color: #1d1a17; animation: inv-fn-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.inv--full .inv-fn { position: fixed; }
+.inv-fn-hero { position: relative; padding: 4.2rem 1.6rem 2.4rem; text-align: center; color: var(--fn-ink); background: radial-gradient(120% 90% at 50% 0%, var(--fn-from), var(--fn-to)); border-radius: 0 0 2rem 2rem; box-shadow: 0 20px 40px -24px rgba(0,0,0,.5); }
+.inv-fn-close { position: absolute; top: 1rem; left: 1rem; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 1px solid currentColor; background: rgba(255,255,255,.15); color: inherit; font: 700 .8rem var(--font-sans); }
+.inv-fn-step { position: absolute; top: 1.6rem; right: 1.2rem; font: 700 .75rem var(--font-sans); opacity: .85; }
+.inv-fn-icon { font-size: 3.4rem; line-height: 1; animation: inv-bob 2.4s ease-in-out infinite; }
+.inv-fn-name { margin-top: .6rem; font: 500 2.7rem/1.05 var(--font-serif); }
+.inv-fn-line { margin-top: .6rem; font: italic 500 1.05rem/1.4 var(--font-serif); opacity: .95; }
+.inv-fn-body { max-width: 30rem; margin: 0 auto; padding: 1.6rem 1.4rem 3rem; }
+.inv-fn-facts { display: grid; gap: .7rem; }
+.inv-fn-facts div { padding: .8rem 1rem; border-radius: 1rem; background: #fff; box-shadow: 0 6px 18px -12px rgba(0,0,0,.35); }
+.inv-fn-facts dt { font: 700 .66rem var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: #5b534a; }
+.inv-fn-facts dd { display: flex; align-items: center; gap: .5rem; margin-top: .2rem; font: 600 1.05rem var(--font-sans); color: #1d1a17; }
+.inv-fn-swatch { width: 1.1rem; height: 1.1rem; border-radius: .35rem; background: linear-gradient(135deg, var(--fn-from), var(--fn-to)); }
+.inv-fn-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; border-radius: 99px; background: var(--fn-to); color: #fff; font: 700 .82rem var(--font-sans); text-decoration: none; }
+.inv-fn-btn.ghost { background: #fff; color: #1d1a17; border: 1px solid color-mix(in srgb, var(--fn-to) 50%, transparent); }
+.inv-fn-q { margin-top: 1.4rem; font: 600 .95rem var(--font-sans); text-align: center; }
+.inv-fn-rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .7rem; }
+.inv-fn-rsvp button { min-height: 3rem; border-radius: .9rem; border: 1px solid color-mix(in srgb, var(--fn-to) 40%, transparent); background: #fff; color: #1d1a17; font-weight: 600; font-size: .85rem; }
+.inv-fn-rsvp button[aria-pressed="true"] { background: var(--fn-to); color: #fff; border-color: transparent; }
+.inv-fn-thanks { min-height: 1.6rem; margin-top: .7rem; text-align: center; font: italic 500 1.05rem var(--font-serif); color: #3b342c; }
+.inv-fn-nav { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.4rem; }
+.inv-fn-nav button { min-height: 44px; padding: 0 1rem; border-radius: 99px; background: #fff; color: #1d1a17; font: 700 .8rem var(--font-sans); border: 1px solid rgba(0,0,0,.12); }
+.inv-fn-nav button:disabled { opacity: .35; }
+@keyframes inv-fn-in { from { opacity: 0; transform: translateY(30px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* RSVP: guests + which functions */
+.inv-rsvp-more { margin-top: .4rem; }
+.inv-stepper { display: inline-flex; align-items: center; gap: 1rem; margin-top: .6rem; }
+.inv-stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--inv-gold); background: var(--inv-paper); color: var(--inv-accent); font: 700 1.3rem var(--font-sans); }
+.inv-stepper button:disabled { opacity: .4; }
+.inv-stepper output { min-width: 2rem; font: 600 1.8rem var(--font-serif); color: var(--inv-accent); }
+.inv-which { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .7rem; }
+.inv-which label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .9rem; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--inv-gold) 45%, transparent); background: var(--inv-paper); font-size: .85rem; font-weight: 600; cursor: pointer; }
+.inv-which label.on { background: var(--inv-btn); color: var(--inv-btn-ink); border-color: transparent; }
+.inv-which input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.inv-which label:focus-within { outline: 2px solid var(--inv-accent); outline-offset: 2px; }
+
+/* ───────── Opening experiences (cover types) ───────── */
+.inv-cover-in { z-index: 5; }
+
+/* 1. Haveli doors: carved teak doors with brass, a courtyard glow and diyas behind. */
+.inv-doors { position: absolute; inset: 0; perspective: 1400px; z-index: 1; }
+.inv-doors .door { position: absolute; top: 0; bottom: 0; width: 50%; background:
+  radial-gradient(circle at 50% 50%, rgba(255,214,140,.10), transparent 60%),
+  repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 11px),
+  linear-gradient(180deg, #4a1f10, #2c1108 60%, #1c0a04);
+  box-shadow: inset 0 0 0 .7rem #3a170b, inset 0 0 0 .8rem #c99a45, inset 0 0 50px rgba(0,0,0,.7);
+  transition: transform 1.6s cubic-bezier(.5,0,.2,1) .25s; backface-visibility: hidden; }
+.inv-doors .door.l { left: 0; transform-origin: left center; border-right: 2px solid #c99a45; }
+.inv-doors .door.r { right: 0; transform-origin: right center; border-left: 2px solid #c99a45; }
+.inv-doors .panel { position: absolute; left: 18%; right: 18%; border: 2px solid #c99a45; border-radius: 3.5rem 3.5rem .4rem .4rem; background: radial-gradient(circle at 50% 30%, rgba(201,154,69,.25), transparent 65%); box-shadow: inset 0 0 0 4px rgba(0,0,0,.35); }
+.inv-doors .panel.a { top: 6%; height: 30%; } .inv-doors .panel.b { top: 40%; height: 22%; border-radius: .6rem; } .inv-doors .panel.c { top: 66%; height: 26%; border-radius: .6rem; }
+.inv-doors .panel::after { content: ""; position: absolute; inset: 22% 30%; border-radius: 50%; background: radial-gradient(circle, #e9c46a 0 18%, transparent 20%), radial-gradient(circle, transparent 40%, rgba(233,196,106,.6) 42% 46%, transparent 48%); }
+.inv-cover--doors.is-open .door.l { transform: rotateY(-105deg); }
+.inv-cover--doors.is-open .door.r { transform: rotateY(105deg); }
+.inv-cover--doors .inv-cover-in { background: radial-gradient(closest-side, rgba(28,10,4,.88), rgba(28,10,4,.55) 70%, transparent); padding: 3rem 2rem; border-radius: 50%; }
+.inv-cover--doors.is-open .inv-cover-in { opacity: 0; transition: opacity .4s; }
+.inv-diyas { position: absolute; left: 0; right: 0; bottom: 3.2rem; display: flex; justify-content: center; gap: 1.1rem; z-index: 2; }
+.inv-diyas i { position: relative; width: 1.6rem; height: .7rem; border-radius: 0 0 1rem 1rem; background: linear-gradient(180deg, #d98b3a, #8a4a16); }
+.inv-diyas i::before { content: ""; position: absolute; left: 50%; bottom: .55rem; width: .55rem; height: .95rem; margin-left: -.275rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff6c2, #ffb238 55%, #ff6a00); box-shadow: 0 0 14px 6px rgba(255,170,60,.55); transform-origin: bottom; animation: inv-flame 1.4s ease-in-out infinite alternate; opacity: 0; animation-fill-mode: both; }
+.inv-diyas i { animation: inv-up .6s ease both; }
+.inv-diyas i::before { animation: inv-light .5s ease forwards, inv-flame 1.4s ease-in-out .5s infinite alternate; animation-delay: inherit; }
+.inv-knock { position: relative; display: block; width: 5.4rem; height: 5.4rem; margin: 2rem auto 0; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: none; }
+.inv-knock .ring { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, transparent 0 46%, #f3d48a 48%, #b8862f 62%, #7a5518 72%, transparent 74%), radial-gradient(circle at 35% 30%, #fbe4a6, #c99a45 55%, #7a5518);
+  color: #3a1608; font: 600 1.2rem "Cinzel", var(--font-serif); box-shadow: 0 12px 30px rgba(0,0,0,.6); animation: inv-swing 3s ease-in-out infinite; transform-origin: 50% -1rem; }
+.inv-knock::after { content: ""; position: absolute; inset: -.6rem; border-radius: 50%; border: 1px solid rgba(243,212,138,.6); animation: inv-pulse 2.2s ease-out infinite; }
+.inv-cover--doors.is-open .inv-knock { opacity: 0; transition: opacity .3s; }
+
+/* 2. Lotus: a bud that blooms, ring by ring. */
+.inv-lotus { position: relative; display: block; width: 15rem; height: 15rem; margin: 1rem auto 0; border: 0; background: none; cursor: pointer; }
+.inv-lotus svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 24px rgba(156,47,91,.35)); }
+.inv-lotus .ring path { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.4s cubic-bezier(.2,.8,.2,1), opacity 1.4s; }
+.inv-lotus .r0 path { fill: #f6c3cf; stroke: #d98aa1; stroke-width: .8; }
+.inv-lotus .r1 path { fill: #f9d6de; stroke: #e2a3b5; stroke-width: .8; }
+.inv-lotus .r2 path { fill: #fde9ee; stroke: #e7b8c5; stroke-width: .8; }
+.inv-lotus .ring { transform-origin: 0 0; transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
+.inv-lotus .r0 { transform: scale(.55); } .inv-lotus .r1 { transform: scale(.5); } .inv-lotus .r2 { transform: scale(.42); }
+.inv-lotus:not(:disabled) .ring { animation: inv-breathe 3.2s ease-in-out infinite; }
+.inv-lotus .core { fill: #e9c46a; stroke: #b8862f; stroke-width: 1.5; }
+.inv-lotus-mono { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 .95rem "Cinzel", var(--font-serif); color: #5a1f3a; }
+.inv-cover--lotus.is-open .r0 { transform: scale(1.25) rotate(10deg); transition-delay: 0s; }
+.inv-cover--lotus.is-open .r1 { transform: scale(1.15) rotate(-8deg); transition-delay: .15s; }
+.inv-cover--lotus.is-open .r2 { transform: scale(1.05) rotate(6deg); transition-delay: .3s; }
+.inv-cover--lotus.is-open .ring { animation: none; }
+.inv-cover--lotus .inv-pre, .inv-cover--lotus .inv-cover-names i, .inv-cover--lotus .inv-hint small { color: #8b4a12; }
+.inv-cover--lotus .inv-cover-names { color: #5a1f3a; }
+.inv-cover--lotus .inv-corner { color: #c98a9c; }
+
+/* 3. Lanterns: a starry night; lanterns rise when released. */
+.inv-sky { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+.inv-sky .stars { position: absolute; inset: -50%; background-image: radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 80px 120px, #dfe6ff, transparent), radial-gradient(1.5px 1.5px at 160px 60px, #fff8dc, transparent), radial-gradient(1px 1px at 230px 180px, #fff, transparent), radial-gradient(1px 1px at 120px 220px, #c7d2fe, transparent); background-size: 260px 260px; animation: inv-twinkle 4s ease-in-out infinite alternate; }
+.inv-sky .s2 { background-size: 190px 190px; opacity: .6; animation-duration: 6s; animation-delay: 1s; }
+.inv-lantern { position: relative; display: block; width: 4.4rem; height: 5.6rem; margin: 2rem auto 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.inv-lantern i { animation: inv-float 3.4s ease-in-out infinite; }
+.inv-lantern i, .inv-lanterns i { display: block; width: 100%; height: 100%; border-radius: 42% 42% 30% 30% / 30% 30% 22% 22%; background: radial-gradient(circle at 50% 75%, #fff3c4, #ffc35a 35%, #e0781c 75%, #a0430c); box-shadow: 0 0 40px 14px rgba(255,170,70,.45), inset 0 -8px 14px rgba(160,60,0,.5); }
+.inv-lantern::after { content: ""; position: absolute; inset: -.8rem; border-radius: 50%; border: 1px solid rgba(255,207,110,.5); animation: inv-pulse 2.4s ease-out infinite; }
+.inv-lanterns { position: absolute; inset: 0; }
+.inv-lanterns i { position: absolute; bottom: -4rem; width: calc(2.2rem * var(--sz)); height: calc(2.8rem * var(--sz)); animation: inv-rise 3.6s cubic-bezier(.3,.1,.4,1) both; }
+.inv-cover--lanterns.is-open .inv-lantern { transform: translateY(-120vh); transition: transform 2.4s ease-in; }
+.inv-cover--lanterns .inv-pre, .inv-cover--lanterns .inv-cover-names i, .inv-cover--lanterns .inv-hint small { color: #ffcf6e; }
+.inv-cover--lanterns .inv-corner { color: #c7d2fe; opacity: .5; }
+.inv-cover--lanterns.is-open { transition-delay: 2.2s, 3.1s; }
+
+/* 4. Storybook: leather cover swings open on its spine. */
+.inv-book { position: relative; width: 13rem; height: 17rem; margin: 1.6rem auto 0; perspective: 1600px; }
+.inv-book .pages { position: absolute; inset: .3rem .3rem .3rem .6rem; border-radius: .2rem .5rem .5rem .2rem; background: repeating-linear-gradient(180deg, #fffaf1 0 3px, #f3e9d6 3px 4px); box-shadow: 4px 4px 0 #efe2c8, 8px 8px 0 #e6d6b6, 0 30px 50px -20px rgba(0,0,0,.7); display: grid; place-content: center; text-align: center; padding: 1rem; color: #2b1d17; }
+.inv-book .pages p { font: 600 .62rem "Cinzel", var(--font-serif); letter-spacing: .3em; color: #86631f; }
+.inv-book .pages b { font: 400 2rem/1.1 "Great Vibes", var(--font-serif); color: #6b1d2a; margin-top: .4rem; }
+.inv-book .front { position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer; border-radius: .3rem .7rem .7rem .3rem; transform-origin: left center; transform-style: preserve-3d; transition: transform 1.6s cubic-bezier(.5,0,.2,1);
+  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.08), transparent 50%), repeating-linear-gradient(45deg, rgba(0,0,0,.06) 0 2px, transparent 2px 5px), linear-gradient(135deg, #7a2232, #5a1422 60%, #3e0d17);
+  box-shadow: inset .6rem 0 .8rem -0.4rem rgba(0,0,0,.6), inset 0 0 0 .55rem #5a1422, inset 0 0 0 .62rem #c9a14a, 0 20px 40px -12px rgba(0,0,0,.8); }
+.inv-book .foil { display: grid; gap: .5rem; place-items: center; height: 100%; color: #e9c879; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.inv-book .foil small { font: 600 .6rem "Cinzel", var(--font-serif); letter-spacing: .3em; text-transform: uppercase; }
+.inv-book .foil b { display: grid; place-items: center; width: 5rem; height: 5rem; border: 1.5px solid #c9a14a; border-radius: 50%; font: 600 1.7rem "Cinzel", var(--font-serif); background: radial-gradient(circle, rgba(201,161,74,.18), transparent 70%); }
+.inv-cover--book.is-open .front { transform: rotateY(-165deg); }
+.inv-cover--book .inv-cover-names { display: none; }
+.inv-cover--book .inv-pre { font-family: "Cinzel", var(--font-serif); }
+
+/* 5. Velvet gift box: the bow is pulled, the lid lifts, the party bursts out. */
+.inv-gift { position: relative; width: 13rem; height: 13rem; margin: 2rem auto 0; }
+.inv-gift .box { position: absolute; left: .6rem; right: .6rem; bottom: 0; height: 9rem; border-radius: .3rem; border: 1px solid rgba(224,169,143,.35); background: radial-gradient(120% 80% at 30% 0, rgba(255,220,205,.14), transparent 60%), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), linear-gradient(180deg, #45302c, #1d1513); box-shadow: 0 30px 50px -18px rgba(0,0,0,.9), 0 0 60px -10px rgba(243,184,168,.25); }
+.inv-gift .lid { position: absolute; left: 0; right: 0; top: 2.4rem; height: 2.6rem; border-radius: .3rem; border: 1px solid rgba(224,169,143,.45); background: linear-gradient(180deg, #5a3f39, #2e2321 60%, #1f1715); box-shadow: 0 10px 18px -6px rgba(0,0,0,.8); transition: transform 1.2s cubic-bezier(.4,-0.3,.3,1) .35s, opacity .8s ease 1s; z-index: 2; }
+.inv-gift .rib-v { position: absolute; left: 50%; top: 0; bottom: 0; width: 1.3rem; margin-left: -.65rem; background: linear-gradient(90deg, #b9735e, #f6c8b8 45%, #e0a98f 55%, #a8604c); }
+.inv-gift .box::before { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 1.3rem; background: linear-gradient(180deg, #b9735e, #f6c8b8 45%, #e0a98f 55%, #a8604c); }
+.inv-gift .bow { position: absolute; left: 50%; top: .2rem; width: 7rem; height: 3.6rem; margin-left: -3.5rem; border: 0; background: none; cursor: pointer; z-index: 3; transition: transform .8s ease, opacity .6s ease; }
+.inv-gift .loop { position: absolute; top: .3rem; width: 3.2rem; height: 2.6rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 60% 40%, #fbe0d6, #e0a98f 50%, #a8604c); box-shadow: inset 0 -4px 8px rgba(120,50,30,.45); }
+.inv-gift .loop.l { left: .1rem; transform: rotate(-18deg); } .inv-gift .loop.r { right: .1rem; transform: rotate(18deg); }
+.inv-gift .knot { position: absolute; left: 50%; top: 1rem; width: 1.6rem; height: 1.6rem; margin-left: -.8rem; border-radius: .5rem; background: radial-gradient(circle at 40% 35%, #fbe0d6, #c98670); box-shadow: 0 3px 6px rgba(0,0,0,.5); }
+.inv-gift .bow::after { content: ""; position: absolute; inset: -.4rem; border-radius: 50%; border: 1px solid rgba(243,184,168,.5); animation: inv-pulse 2.2s ease-out infinite; }
+.inv-gift .box { animation: inv-wiggle 3s ease-in-out 1.5s infinite; }
+.inv-cover--giftbox.is-open .inv-gift .box { animation: none; }
+.inv-cover--giftbox.is-open .bow { transform: translateY(-1rem) scale(1.4); opacity: 0; }
+.inv-cover--giftbox.is-open .lid { transform: translateY(-14rem) rotate(-24deg); opacity: 0; }
+.inv-cover--giftbox .inv-pre, .inv-cover--giftbox .inv-cover-names i, .inv-cover--giftbox .inv-hint small { color: #f3b8a8; }
+.inv-cover--giftbox .inv-cover-names { font-family: "Great Vibes", var(--font-serif); font-size: 3.4rem; }
+.inv-cover--giftbox .inv-corner { color: #e0a98f; }
+
+@keyframes inv-flame { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.12, 1.2) rotate(3deg); } }
+@keyframes inv-light { from { opacity: 0; } to { opacity: 1; } }
+@keyframes inv-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes inv-breathe { 50% { transform: scale(.6); } }
+@keyframes inv-twinkle { from { opacity: .55; } to { opacity: 1; } }
+@keyframes inv-float { 50% { transform: translateY(-10px); } }
+@keyframes inv-rise { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--sway), -120vh); opacity: .2; } }
+@keyframes inv-wiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-3deg); } 94% { transform: rotate(3deg); } 97% { transform: rotate(-2deg); } }
+
+/* ───────── Each design's own page style (not just colours) ───────── */
+/* Haveli Darwaza: dark jewel tones, Cinzel headings, jharokha arches. */
+.inv--haveli-darwaza .inv-page { background-image: radial-gradient(rgba(242,198,109,.10) 1px, transparent 1px); }
+.inv--haveli-darwaza .inv-names, .inv--haveli-darwaza .inv-h2 { font-family: "Cinzel", var(--font-serif); letter-spacing: .04em; }
+.inv--haveli-darwaza .inv-names { font-size: 2.6rem; }
+.inv--haveli-darwaza .inv-arch > div { background: radial-gradient(circle at 50% 80%, #ffcf7a, #b8621c 45%, #3a1608); color: #fff1d6; }
+.inv--haveli-darwaza .inv-card, .inv--haveli-darwaza .inv-venue, .inv--haveli-darwaza .inv-rsvp button, .inv--haveli-darwaza .inv-which label, .inv--haveli-darwaza .inv-stepper button { border-color: rgba(242,198,109,.4); }
+.inv--haveli-darwaza .inv-venue .pic { background: linear-gradient(180deg, #b8621c, #3a1608); color: #f2c66d; }
+.inv--haveli-darwaza .inv-closing { background: radial-gradient(80% 60% at 50% 100%, rgba(255,170,60,.25), transparent); }
+
+/* Kamal Bloom: airy, soft blush, script accents. */
+.inv--kamal-bloom .inv-amp, .inv--kamal-bloom .inv-age { font-family: "Great Vibes", var(--font-serif); font-style: normal; font-size: 2.6rem; }
+.inv--kamal-bloom .inv-page { background-image: radial-gradient(circle at 50% 0, rgba(247,183,199,.35), transparent 40%); background-size: auto; }
+.inv--kamal-bloom .inv-arch > div { background: linear-gradient(180deg, #ffe3e8, #f7b7c7 55%, #9c2f5b); }
+.inv--kamal-bloom .inv-card { border-radius: 2rem 2rem 1.1rem 1.1rem; }
+.inv--kamal-bloom .inv-venue .pic { background: linear-gradient(180deg, #ffe3e8, #f7b7c7); }
+
+/* Sitaron ki Raat: night sky all the way down. */
+.inv--sitaron-ki-raat .inv-page { background-image: radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 120px 90px, rgba(199,210,254,.6), transparent), radial-gradient(1.5px 1.5px at 70px 160px, rgba(255,244,214,.7), transparent); background-size: 180px 180px; }
+.inv--sitaron-ki-raat .inv-names { text-shadow: 0 0 24px rgba(255,207,110,.45); }
+.inv--sitaron-ki-raat .inv-arch > div { background: radial-gradient(circle at 50% 30%, #fff4d6 0 6%, #24356f 30%, #0a1330); color: #ffcf6e; }
+.inv--sitaron-ki-raat .inv-venue .pic { background: linear-gradient(180deg, #24356f, #0a1330); color: #ffcf6e; }
+.inv--sitaron-ki-raat .inv-card, .inv--sitaron-ki-raat .inv-venue { border-color: rgba(255,207,110,.35); }
+
+/* Prem Kahani: an editorial storybook: Cinzel chapter heads, script names, paper texture. */
+.inv--prem-kahani .inv-page { background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(134,99,31,.08) 31px 32px); background-size: auto; }
+.inv--prem-kahani .inv-names { font-family: "Great Vibes", var(--font-serif); font-size: 3.8rem; font-weight: 400; }
+.inv--prem-kahani .inv-amp { font-family: "Cinzel", var(--font-serif); font-style: normal; font-size: 1.2rem; letter-spacing: .3em; }
+.inv--prem-kahani .inv-eyebrow, .inv--prem-kahani .inv-h2 { font-family: "Cinzel", var(--font-serif); }
+.inv--prem-kahani .inv-message::first-letter { float: left; font: 600 3.2rem/0.9 "Cinzel", var(--font-serif); color: var(--inv-accent); margin: .2rem .4rem 0 0; }
+.inv--prem-kahani .inv-message { text-align: left; font-style: normal; }
+.inv--prem-kahani .inv-arch { border-radius: .4rem; } .inv--prem-kahani .inv-arch > div { border-radius: .2rem; background: linear-gradient(180deg, #f3e3c3, #c9a14a 60%, #6b1d2a); }
+.inv--prem-kahani .inv-card { border-radius: .3rem; }
+.inv--prem-kahani .inv-venue .pic { background: linear-gradient(180deg, #f3e3c3, #c9a14a); }
+
+/* Velvet Gift: black velvet and rose gold, script names. */
+.inv--velvet-gift .inv-names { font-family: "Great Vibes", var(--font-serif); font-size: 4rem; font-weight: 400; }
+.inv--velvet-gift .inv-age { font-family: "Cinzel", var(--font-serif); font-style: normal; letter-spacing: .2em; font-size: 1.1rem; }
+.inv--velvet-gift .inv-page { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 2px, transparent 2px 5px); background-size: auto; }
+.inv--velvet-gift .inv-arch > div { background: linear-gradient(180deg, #f6c8b8, #c98670 55%, #2a1f1d); color: #1a1210; }
+.inv--velvet-gift .inv-venue .pic { background: linear-gradient(180deg, #3a2622, #14100f); color: #e0a98f; }
+.inv--velvet-gift .inv-card, .inv--velvet-gift .inv-venue { border-color: rgba(224,169,143,.4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-lanterns, .inv-sky .stars { animation: none !important; }
+}

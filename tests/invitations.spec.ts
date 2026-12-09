@@ -8,23 +8,28 @@ test("welcome → Invitations opens the designs, no sign-in", async ({ page }) =
   await page.getByTestId("welcome-invitations").click();
   await expect(page).toHaveURL(/\/invitations\/$/);
   await expect(page.getByTestId("studio-hero")).toContainText("Premium interactive invitations");
-  await expect(page.getByTestId("studio-design")).toHaveCount(4); // weddings: one per community
+  await expect(page.getByTestId("studio-design")).toHaveCount(8); // wedding designs
 });
 
 test("community filter: each community has its own design", async ({ page }) => {
   await page.goto("/invitations/");
-  const want: Record<string, string> = { hindu: "Royal Heritage", muslim: "Chandni Nikah", sikh: "Phulkari Karaj", christian: "Ivory Vows" };
-  for (const [c, name] of Object.entries(want)) {
+  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani).
+  const want: Record<string, string[]> = {
+    hindu: ["Royal Heritage", "Haveli Darwaza"], muslim: ["Chandni Nikah", "Sitaron ki Raat"],
+    sikh: ["Phulkari Karaj"], christian: ["Ivory Vows"],
+  };
+  for (const [c, names] of Object.entries(want)) {
     await page.getByTestId(`com-${c}`).click();
-    await expect(page.getByTestId("studio-design")).toHaveCount(1);
-    await expect(page.getByTestId("studio-design")).toContainText(name);
+    const cards = page.getByTestId("studio-design");
+    await expect(cards).toHaveCount(names.length + 2);
+    for (const n of [...names, "Kamal Bloom", "Prem Kahani"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
   await page.getByRole("radio", { name: /Birthday/ }).click();
-  await expect(page.getByTestId("studio-design")).toHaveCount(2);
+  await expect(page.getByTestId("studio-design")).toHaveCount(3);
   await expect(page.getByTestId("com-all")).toHaveCount(0);
 });
 
-for (const id of ["chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party"]) {
+for (const id of ["chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza", "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift"]) {
   test(`${id}: opens, shows the date, functions, venue and RSVP`, async ({ page }) => {
     await page.goto(`/studio/view/?template=${id}`);
     const inv = page.getByTestId("invitation");
@@ -52,4 +57,69 @@ test("old /templates/ links go to /invitations/; no one-page cards or prices rem
   await expect(page).toHaveURL(/\/invitations\/$/);
   await expect(page.getByTestId("price-note")).toContainText("before any payment");
   await expect(page.locator("body")).not.toContainText("₹299");
+});
+
+// T13: every function opens as its own page, with its own colour, calendar, directions and RSVP.
+test("a function opens its own page: colour, calendar, directions, RSVP, next/previous", async ({ page }) => {
+  await page.goto("/studio/view/?template=royal-heritage");
+  await page.getByTestId("inv-open").click();
+  await page.getByTestId("inv-event").filter({ hasText: "Haldi" }).click();
+  const fn = page.getByTestId("inv-fn");
+  await expect(fn).toBeVisible();
+  await expect(fn).toHaveAttribute("data-theme", "haldi");
+  await expect(page.getByTestId("inv-fn-name")).toHaveText("Haldi");
+  await expect(fn).toContainText("Shades of yellow");
+  const cal = await page.getByTestId("inv-fn-calendar").getAttribute("href");
+  expect(decodeURIComponent(cal ?? "")).toContain("DTSTART;TZID=Asia/Kolkata:20270211T100000");
+  expect(decodeURIComponent(cal ?? "")).toContain("SUMMARY:Haldi");
+  await expect(fn.getByRole("link", { name: /Directions/ })).toHaveAttribute("href", /google\.com\/maps/);
+  await page.getByTestId("inv-fn-yes").click();
+  await expect(page.getByTestId("inv-fn-yes")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("inv-fn-next").click();
+  await expect(page.getByTestId("inv-fn-name")).toHaveText("Mehndi");
+  await expect(fn).toHaveAttribute("data-theme", "mehndi");
+  await page.keyboard.press("Escape");
+  await expect(fn).toHaveCount(0);
+  await expect(page.getByTestId("inv-event").filter({ hasText: "Haldi" })).toContainText("Going");
+});
+
+test("RSVP: guests and which functions; the function choice carries over", async ({ page }) => {
+  await page.goto("/studio/view/?template=chandni-nikah");
+  await page.getByTestId("inv-open").click();
+  await page.getByTestId("inv-event").filter({ hasText: "Walima" }).click();
+  await page.getByTestId("inv-fn-yes").click();
+  await page.getByTestId("inv-fn-close").click();
+  await expect(page.getByTestId("inv-rsvp-more")).toBeVisible(); // saying yes to a function counts as attending
+  await page.getByRole("button", { name: "One more guest" }).click();
+  await page.getByRole("button", { name: "One more guest" }).click();
+  await expect(page.getByTestId("inv-guests")).toHaveText("3");
+  await page.getByTestId("inv-which").first().check({ force: true });
+  await expect(page.getByTestId("inv-rsvp-summary")).toHaveText("3 guests · 2 of 4 functions");
+});
+
+test("inside the builder, a function page covers the visible preview", async ({ page }) => {
+  await page.goto("/invitations/");
+  await page.getByTestId("use-royal-heritage").click();
+  await expect(page.getByTestId("builder-form")).toBeVisible();
+  const tab = page.getByRole("tab", { name: /Live preview/ });
+  if (await tab.isVisible()) await tab.click();
+  const prev = page.getByTestId("builder-preview");
+  await prev.getByTestId("inv-event").filter({ hasText: "Sangeet" }).click();
+  const fn = prev.getByTestId("inv-fn");
+  await expect(fn).toBeInViewport();
+  await expect(fn).toHaveAttribute("data-theme", "sangeet");
+  await fn.getByTestId("inv-fn-close").click();
+  await expect(fn).toHaveCount(0);
+});
+
+// Five opening experiences that don't look alike: each design opens in its own way.
+test("each new design has its own way to open", async ({ page }) => {
+  const kinds: Record<string, string> = { "haveli-darwaza": "doors", "kamal-bloom": "lotus", "sitaron-ki-raat": "lanterns", "prem-kahani": "book", "velvet-gift": "giftbox" };
+  for (const [id, kind] of Object.entries(kinds)) {
+    await page.goto(`/studio/view/?template=${id}`);
+    await expect(page.locator(`.inv-cover--${kind}`)).toBeVisible();
+    await page.getByTestId("inv-open").click();
+    await expect(page.locator(`.inv-cover--${kind}`)).toHaveClass(/is-open/);
+    await expect(page.locator(`.inv-cover--${kind}`)).toBeHidden({ timeout: 8000 });
+  }
 });

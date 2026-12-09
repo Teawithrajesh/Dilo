@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
+import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
 import { templateById } from "@/lib/invite/templates";
-import type { Invitation } from "@/lib/invite/types";
+import type { Invitation, InviteEvent } from "@/lib/invite/types";
 
 // One renderer for every template. The template config (lib/invite/templates.ts) picks colours,
 // the cover style, the reveal style and which sections appear. Styles: app/studio/invite.css.
@@ -18,7 +19,6 @@ const fmtTime = (t: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 const lines = (s: string) => s.split("\n").filter(Boolean);
-const EVENT_TINTS = ["#f6c431", "#6aa84f", "#7b5ce0", "#b3122d", "#1b2a6b", "#e07a2e", "#2f8f8a"];
 
 function Ornament() {
   return (
@@ -71,11 +71,92 @@ function Countdown({ date, time }: { date: string; time: string }) {
   );
 }
 
+type Going = Record<string, "yes" | "no">;
+
+const HINTS: Record<string, [string, string]> = {
+  envelope: ["मुहर दबाकर निमंत्रण खोलें", "Tap the seal to open"],
+  curtain: ["खोलने के लिए tap करें", "Tap to open"],
+  doors: ["कुंडी खटखटाइए, दरवाज़े खुलेंगे", "Knock to open the doors"],
+  lotus: ["कमल को छूइए, वह खिल उठेगा", "Touch the lotus to bloom"],
+  lanterns: ["लालटेन छोड़िए, आसमान रौशन होगा", "Release the lanterns"],
+  book: ["किताब खोलिए, कहानी शुरू होगी", "Open the book"],
+  giftbox: ["रिबन खींचिए, तोहफ़ा खोलिए", "Pull the ribbon"],
+};
+
+/** One function's own page (T13): its colour, mood line, time, place, dress code, directions, calendar and RSVP. */
+function FunctionPage({ inv, title, index, going, setGoing, onClose, onGo, box }: {
+  inv: Invitation; title: string; index: number; going: Going; setGoing: (id: string, v: "yes" | "no") => void;
+  onClose: () => void; onGo: (i: number) => void; box?: { top: number; height: number };
+}) {
+  const e: InviteEvent = inv.events[index];
+  const th = functionTheme(e.name, index);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { closeRef.current?.focus(); }, [index]);
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  const cal = functionCalendarFile(inv, e, title);
+  const dir = functionDirections(inv, e);
+  const n = inv.events.length;
+  const g = going[e.id];
+  const style = { "--fn-from": th.from, "--fn-to": th.to, "--fn-ink": th.ink, "--fn-soft": th.soft, ...(box ? { top: box.top, height: box.height, bottom: "auto" } : {}) } as React.CSSProperties;
+  return (
+    <div className="inv-fn" style={style} role="dialog" aria-modal="true" aria-label={`${e.name || "Function"} details`} data-testid="inv-fn" data-theme={th.key}>
+      <div className="inv-fn-hero">
+        <button ref={closeRef} type="button" className="inv-fn-close" onClick={onClose} data-testid="inv-fn-close">‹ All functions</button>
+        <p className="inv-fn-step">{index + 1} / {n}</p>
+        <p className="inv-fn-icon" aria-hidden>{th.icon}</p>
+        <h2 className="inv-fn-name" data-testid="inv-fn-name">{e.name || "Function"}</h2>
+        <p className="inv-fn-line" lang="hi">{th.line}</p>
+      </div>
+      <div className="inv-fn-body">
+        <dl className="inv-fn-facts">
+          {e.date && <div><dt>Date · तारीख़</dt><dd>{fmtDate(e.date)}</dd></div>}
+          {e.time && <div><dt>Time · समय</dt><dd>{fmtTime(e.time)}</dd></div>}
+          {e.place && <div><dt>Place · जगह</dt><dd>{e.place}</dd></div>}
+          {e.dress && <div><dt>Dress code · पहनावा</dt><dd><i className="inv-fn-swatch" aria-hidden />{e.dress}</dd></div>}
+        </dl>
+        <div className="inv-row">
+          {dir && <a className="inv-fn-btn" href={dir} target="_blank" rel="noopener noreferrer">📍 Directions</a>}
+          {cal && <a className="inv-fn-btn ghost" href={cal} download={`${(e.name || "function").replace(/[^\w-]+/g, "-")}.ics`} data-testid="inv-fn-calendar">📅 Add to calendar</a>}
+        </div>
+        <p className="inv-fn-q" lang="hi">क्या आप {e.name || "इस समारोह"} में आएँगे?</p>
+        <div className="inv-fn-rsvp" role="group" aria-label={`RSVP for ${e.name || "this function"}`}>
+          <button type="button" aria-pressed={g === "yes"} onClick={() => setGoing(e.id, "yes")} data-testid="inv-fn-yes">🎉 हाँ, आऊँगा · Yes</button>
+          <button type="button" aria-pressed={g === "no"} onClick={() => setGoing(e.id, "no")} data-testid="inv-fn-no">🙏 नहीं आ पाऊँगा · No</button>
+        </div>
+        <p className="inv-fn-thanks" role="status">{g === "yes" ? "धन्यवाद! आपका इंतज़ार रहेगा 💛" : g === "no" ? "कोई बात नहीं, आपकी शुभकामनाएँ साथ हैं 🙏" : ""}</p>
+        <div className="inv-fn-nav">
+          <button type="button" disabled={index === 0} onClick={() => onGo(index - 1)} data-testid="inv-fn-prev">‹ {index > 0 ? inv.events[index - 1].name || "Previous" : "Previous"}</button>
+          <button type="button" disabled={index === n - 1} onClick={() => onGo(index + 1)} data-testid="inv-fn-next">{index < n - 1 ? inv.events[index + 1].name || "Next" : "Next"} ›</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean }) {
   const t = templateById(inv.template);
   const [opened, setOpened] = useState(startOpen);
   const [revealed, setRevealed] = useState(false);
   const [rsvp, setRsvp] = useState<number | null>(null);
+  const [guests, setGuests] = useState(1);
+  const [going, setGoingAll] = useState<Going>({});
+  const [fn, setFnRaw] = useState<number | null>(null);
+  const [fnBox, setFnBox] = useState<{ top: number; height: number } | undefined>();
+  // Inside the builder's phone frame the invitation scrolls by itself, so the function page covers
+  // exactly the part that is on screen, and the frame stops scrolling while it is open.
+  const setFn = (i: number | null) => {
+    const el = root.current;
+    if (i !== null && mode === "embedded" && el) setFnBox({ top: el.scrollTop, height: el.clientHeight });
+    setFnRaw(i);
+  };
+  const setGoing = (id: string, v: "yes" | "no") => {
+    setGoingAll((g) => ({ ...g, [id]: v }));
+    if (v === "yes") { setRsvp((r) => (r === null || r === 2 ? 0 : r)); setPetalKey((k) => k + 1); }
+  };
   const [copied, setCopied] = useState(false);
   const [petalKey, setPetalKey] = useState(0);
   const [drag, setDrag] = useState(0);
@@ -133,7 +214,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   );
 
   return (
-    <div ref={root} className={`inv inv--${mode} inv--${t.id}`} style={style} data-testid="invitation" data-template={t.id}>
+    <div ref={root} className={`inv inv--${mode} inv--${t.id} ${fn !== null ? "has-fn" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
       {/* Falling petals / confetti (decorative). Re-keyed to replay. */}
       {petalKey > 0 && (
         <div key={petalKey} className="inv-petals" aria-hidden>
@@ -149,22 +230,83 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           <div className="inv-frame" />
           <Corner className="c1" /><Corner className="c2" /><Corner className="c3" /><Corner className="c4" />
           {t.cover === "curtain" && (<><div className="inv-curtain l" /><div className="inv-curtain r" /></>)}
+          {t.cover === "doors" && (
+            <div className="inv-doors" aria-hidden>
+              <div className="door l"><i className="panel a" /><i className="panel b" /><i className="panel c" /></div>
+              <div className="door r"><i className="panel a" /><i className="panel b" /><i className="panel c" /></div>
+              <div className="inv-diyas">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 0.18}s` }} />)}</div>
+            </div>
+          )}
+          {t.cover === "lanterns" && (
+            <div className="inv-sky" aria-hidden>
+              <div className="stars s1" /><div className="stars s2" />
+              {opened && <div className="inv-lanterns">{Array.from({ length: 16 }, (_, i) => (
+                <i key={i} style={{ left: `${(i * 61) % 96}%`, animationDelay: `${(i % 8) * 0.22}s`, ["--sway" as string]: `${((i * 37) % 60) - 30}px`, ["--sz" as string]: `${0.7 + ((i * 13) % 6) / 10}` }} />
+              ))}</div>}
+            </div>
+          )}
           <div className="inv-cover-in">
             <p className="inv-pre">{t.coverPre ? <span className="inv-pre-own">{t.coverPre}</span> : wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
             <p className="inv-cover-names">{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
-            {t.cover === "envelope" ? (
+            {t.cover === "envelope" && (
               <div className="inv-env">
                 <div className="back" /><div className="card">{initials}</div><div className="pocket" /><div className="flap" />
                 <button type="button" className="inv-seal" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                   <span aria-hidden>{initials}</span><span className="sr-only">Open the invitation</span>
                 </button>
               </div>
-            ) : (
+            )}
+            {t.cover === "curtain" && (
               <button type="button" className="inv-medal" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                 <span aria-hidden>{initials}</span><span className="sr-only">Open the invitation</span>
               </button>
             )}
-            <p className="inv-hint"><span lang="hi">{t.cover === "envelope" ? "मुहर दबाकर निमंत्रण खोलें" : "खोलने के लिए tap करें"}</span><small>{t.cover === "envelope" ? "Tap the seal to open" : "Tap to open"}</small></p>
+            {t.cover === "doors" && (
+              <button type="button" className="inv-knock" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                <span className="ring" aria-hidden>{initials}</span><span className="sr-only">Open the doors</span>
+              </button>
+            )}
+            {t.cover === "lotus" && (
+              <button type="button" className="inv-lotus" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                <svg viewBox="-100 -100 200 200" aria-hidden>
+                  {[0, 1, 2].map((ring) => (
+                    <g key={ring} className={`ring r${ring}`}>
+                      {Array.from({ length: 8 }, (_, k) => (
+                        <path key={k} transform={`rotate(${k * 45 + ring * 22.5})`} d={`M0 0 C ${18 - ring * 3} ${-25 + ring * 4}, ${14 - ring * 3} ${-70 + ring * 12}, 0 ${-86 + ring * 16} C ${-14 + ring * 3} ${-70 + ring * 12}, ${-18 + ring * 3} ${-25 + ring * 4}, 0 0 Z`} />
+                      ))}
+                    </g>
+                  ))}
+                  <circle r="16" className="core" />
+                </svg>
+                <span className="inv-lotus-mono" aria-hidden>{initials}</span>
+                <span className="sr-only">Open the invitation</span>
+              </button>
+            )}
+            {t.cover === "lanterns" && (
+              <button type="button" className="inv-lantern" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                <i aria-hidden /><span className="sr-only">Release the lanterns and open</span>
+              </button>
+            )}
+            {t.cover === "book" && (
+              <div className="inv-book">
+                <div className="pages" aria-hidden><p>Chapter One</p><b>{wedding ? `${inv.nameA} & ${inv.nameB}` : inv.nameA}</b></div>
+                <button type="button" className="front" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <span className="foil" aria-hidden><small>{wedding ? "The wedding of" : "Celebrating"}</small><b>{initials}</b><small>{inv.date ? new Date(inv.date + "T00:00:00").getFullYear() : ""}</small></span>
+                  <span className="sr-only">Open the book</span>
+                </button>
+              </div>
+            )}
+            {t.cover === "giftbox" && (
+              <div className="inv-gift">
+                <div className="box" aria-hidden><i className="rib-v" /></div>
+                <div className="lid" aria-hidden><i className="rib-v" /></div>
+                <button type="button" className="bow" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <i className="loop l" aria-hidden /><i className="loop r" aria-hidden /><i className="knot" aria-hidden />
+                  <span className="sr-only">Pull the ribbon to open the gift</span>
+                </button>
+              </div>
+            )}
+            <p className="inv-hint"><span lang="hi">{HINTS[t.cover][0]}</span><small>{HINTS[t.cover][1]}</small></p>
           </div>
         </div>
       )}
@@ -243,20 +385,25 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
             <h2 className="inv-h2" lang="hi">{wedding ? "शादी की रस्में" : "Celebration plan"}</h2>
             <Ornament />
             <div className="inv-cards" data-testid="inv-events" tabIndex={0} role="region" aria-label="Functions">
-              {inv.events.map((e, i) => (
-                <article key={e.id} className="inv-card" data-testid="inv-event">
-                  <div className="top" style={{ background: `linear-gradient(135deg, ${EVENT_TINTS[i % EVENT_TINTS.length]}33, ${EVENT_TINTS[i % EVENT_TINTS.length]})` }}>
-                    <span>{String(i + 1).padStart(2, "0")}</span>
-                  </div>
-                  <div className="body">
-                    <h3>{e.name || "Function"}</h3>
-                    <p className="meta">{[e.date && fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" }), fmtTime(e.time)].filter(Boolean).join(" · ")}{e.place && <><br />{e.place}</>}</p>
-                    {e.dress && <p className="dress"><i style={{ background: EVENT_TINTS[i % EVENT_TINTS.length] }} />Dress code: {e.dress}</p>}
-                  </div>
-                </article>
-              ))}
+              {inv.events.map((e, i) => {
+                const th = functionTheme(e.name, i);
+                return (
+                  <button key={e.id} type="button" className="inv-card" data-testid="inv-event" onClick={() => setFn(i)} aria-label={`${e.name || "Function"}: open details`}>
+                    <div className="top" style={{ background: `linear-gradient(135deg, ${th.from}, ${th.to})` }}>
+                      <span aria-hidden>{th.icon}</span>
+                      {going[e.id] === "yes" && <b className="inv-card-going">✓ Going</b>}
+                    </div>
+                    <div className="body">
+                      <h3>{e.name || "Function"}</h3>
+                      <p className="meta">{[e.date && fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" }), fmtTime(e.time)].filter(Boolean).join(" · ")}{e.place && <><br />{e.place}</>}</p>
+                      {e.dress && <p className="dress"><i style={{ background: th.from }} />Dress code: {e.dress}</p>}
+                      <p className="inv-card-open">Open · खोलें ›</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            {inv.events.length > 1 && <p className="inv-swipe">‹ Swipe to see every function ›</p>}
+            {inv.events.length > 1 && <p className="inv-swipe">‹ Swipe · tap a function to open it ›</p>}
           </section>
         )}
 
@@ -293,6 +440,32 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
               ))}
             </div>
             <p className="inv-thanks" role="status">{rsvp === null ? "" : ["धन्यवाद! आपका इंतज़ार रहेगा 💛", "ठीक है, बता दीजिएगा 🙂", "कोई बात नहीं, आपकी दुआएँ साथ हैं 🙏"][rsvp]}</p>
+            {rsvp !== null && rsvp < 2 && (
+              <div className="inv-rsvp-more" data-testid="inv-rsvp-more">
+                <p className="inv-fn-q">How many of you? · कितने लोग?</p>
+                <div className="inv-stepper">
+                  <button type="button" onClick={() => setGuests((g) => Math.max(1, g - 1))} aria-label="One less guest" disabled={guests <= 1}>−</button>
+                  <output data-testid="inv-guests" aria-live="polite">{guests}</output>
+                  <button type="button" onClick={() => setGuests((g) => Math.min(20, g + 1))} aria-label="One more guest" disabled={guests >= 20}>+</button>
+                </div>
+                {has("events") && inv.events.length > 1 && (
+                  <>
+                    <p className="inv-fn-q">Which functions? · किन रस्मों में?</p>
+                    <div className="inv-which">
+                      {inv.events.map((e, i) => (
+                        <label key={e.id} className={going[e.id] === "yes" ? "on" : ""}>
+                          <input type="checkbox" checked={going[e.id] === "yes"} onChange={(ev) => setGoingAll((g) => ({ ...g, [e.id]: ev.target.checked ? "yes" : "no" }))} data-testid="inv-which" />
+                          <span aria-hidden>{functionTheme(e.name, i).icon}</span> {e.name || "Function"}
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <p className="inv-small" data-testid="inv-rsvp-summary">
+                  {guests} {guests === 1 ? "guest" : "guests"}{has("events") && inv.events.length > 0 ? ` · ${inv.events.filter((e) => going[e.id] === "yes").length} of ${inv.events.length} functions` : ""}
+                </p>
+              </div>
+            )}
             <p className="inv-small">Preview only: RSVP replies are not sent yet.</p>
           </section>
         )}
@@ -310,6 +483,9 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
       </div>
+      {fn !== null && inv.events[fn] && (
+        <FunctionPage inv={inv} title={title} index={fn} going={going} setGoing={setGoing} onClose={() => setFn(null)} onGo={setFn} box={mode === "embedded" ? fnBox : undefined} />
+      )}
     </div>
   );
 }
