@@ -11,7 +11,8 @@ export const MAX_EVENTS = 12;
 export const MAX_STORY = 6;
 export const MAX_FAMILY = 12;
 export const MAX_WISHES = 12;
-export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3, caption: 60, year: 4, member: 60, relation: 40, wish: 50, wishText: 100, wishNote: 160 };
+export const MAX_GALLERY = 24;
+export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3, caption: 60, year: 4, member: 60, relation: 40, wish: 50, wishText: 100, wishNote: 160, parents: 90, about: 160 };
 
 export const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -20,6 +21,13 @@ export function sampleStory(occasion: OccasionId): StoryItem[] {
   const w: [string, string][] = [["2019", "Where it all began · पहली मुलाक़ात"], ["2023", "The proposal · जब हाँ कहा"], ["2027", "Forever begins · अब हमेशा साथ"]];
   const b: [string, string][] = [["", "The little one · बचपन"], ["", "Best friends · पक्के दोस्त"], ["", "This year · इस साल"]];
   return (occasion === "wedding" ? w : b).map(([year, caption], i) => ({ id: `st${i + 1}`, photo: "", year, caption }));
+}
+
+/** Sample gallery frames (no photos until the organiser adds them). */
+export function sampleGallery(occasion: OccasionId): StoryItem[] {
+  const w = ["Roka", "Engagement", "Pre-wedding", "Family"];
+  const b = ["Last year", "Friends", "Family", "Fun"];
+  return (occasion === "wedding" ? w : b).map((caption, i) => ({ id: `gl${i + 1}`, photo: "", year: "", caption }));
 }
 
 /** Money words are not allowed in the Wish Box (decision 3: DILO never handles money; wishes are things or experiences). */
@@ -85,6 +93,8 @@ export function createDraft(templateId: string): Invitation | null {
     familyB: sampleFamily(t.occasion).b.map((x) => ({ ...x, id: newId("fm") })),
     wishNote: sampleWishes(t.occasion).note,
     wishes: sampleWishes(t.occasion).list.map((x) => ({ ...x, id: newId("ws") })),
+    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "",
+    gallery: t.sections.includes("gallery") ? sampleGallery(t.occasion).map((x) => ({ ...x, id: newId("gl") })) : [],
   };
   write([inv, ...readDrafts()]);
   return inv;
@@ -102,6 +112,8 @@ export function sampleInvitation(templateId: string): Invitation | null {
     createdAt: "", updatedAt: "", story: sampleStory(t.occasion),
     familyA: sampleFamily(t.occasion).a, familyB: sampleFamily(t.occasion).b,
     wishNote: sampleWishes(t.occasion).note, wishes: sampleWishes(t.occasion).list,
+    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "",
+    gallery: t.sections.includes("gallery") ? sampleGallery(t.occasion) : [],
   };
 }
 
@@ -117,7 +129,7 @@ export function duplicateDraft(id: string) {
   const d = getDraft(id);
   if (!d) return null;
   const now = new Date().toISOString();
-  const copy: Invitation = { ...d, id: newId("inv"), events: d.events.map((e) => ({ ...e, id: newId("ev") })), story: d.story?.map((x) => ({ ...x, id: newId("st") })), familyA: d.familyA?.map((x) => ({ ...x, id: newId("fm") })), familyB: d.familyB?.map((x) => ({ ...x, id: newId("fm") })), wishes: d.wishes?.map((x) => ({ ...x, id: newId("ws") })), createdAt: now, updatedAt: now };
+  const copy: Invitation = { ...d, id: newId("inv"), events: d.events.map((e) => ({ ...e, id: newId("ev") })), story: d.story?.map((x) => ({ ...x, id: newId("st") })), familyA: d.familyA?.map((x) => ({ ...x, id: newId("fm") })), familyB: d.familyB?.map((x) => ({ ...x, id: newId("fm") })), wishes: d.wishes?.map((x) => ({ ...x, id: newId("ws") })), gallery: d.gallery?.map((x) => ({ ...x, id: newId("gl") })), createdAt: now, updatedAt: now };
   return write([copy, ...readDrafts()]) ? copy : null; // a phone can run out of space when photos are copied
 }
 

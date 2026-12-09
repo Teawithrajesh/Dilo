@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle, mentionsMoney, readWishMarks, saveWishMarks, type WishMark } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
-import { templateById } from "@/lib/invite/templates";
+import { saveReply } from "@/lib/invite/publish";
+import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
 // One renderer for every template. The template config (lib/invite/templates.ts) picks colours,
@@ -81,7 +82,22 @@ const HINTS: Record<string, [string, string]> = {
   lanterns: ["लालटेन छोड़िए, आसमान रौशन होगा", "Release the lanterns"],
   book: ["किताब खोलिए, कहानी शुरू होगी", "Open the book"],
   giftbox: ["रिबन खींचिए, तोहफ़ा खोलिए", "Pull the ribbon"],
+  palace: ["महल के द्वार खोलिए", "Open the palace doors"],
 };
+
+/** The Royal Heritage monogram: initials drawn in gold inside a jaali medallion. */
+function Monogram({ initials }: { initials: string }) {
+  return (
+    <svg className="inv-mono" viewBox="0 0 200 200" aria-hidden>
+      <circle className="draw" cx="100" cy="100" r="92" />
+      <circle className="draw d2" cx="100" cy="100" r="84" />
+      {Array.from({ length: 24 }, (_, i) => (
+        <path key={i} className="draw d3" transform={`rotate(${i * 15} 100 100)`} d="M100 8c4 6 4 10 0 14-4-4-4-8 0-14z" />
+      ))}
+      <text className="ink" x="100" y="102" textAnchor="middle" dominantBaseline="central">{initials}</text>
+    </svg>
+  );
+}
 
 /** One function's own page (T13): its colour, mood line, time, place, dress code, directions, calendar and RSVP. */
 function FunctionPage({ inv, title, index, going, setGoing, onClose, onGo, box }: {
@@ -110,14 +126,19 @@ function FunctionPage({ inv, title, index, going, setGoing, onClose, onGo, box }
         <p className="inv-fn-icon" aria-hidden>{th.icon}</p>
         <h2 className="inv-fn-name" data-testid="inv-fn-name">{e.name || "Function"}</h2>
         <p className="inv-fn-line" lang="hi">{th.line}</p>
+        {e.photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="inv-fn-photo" src={e.photo} alt="" />
+        )}
       </div>
       <div className="inv-fn-body">
         <dl className="inv-fn-facts">
           {e.date && <div><dt>Date · तारीख़</dt><dd>{fmtDate(e.date)}</dd></div>}
-          {e.time && <div><dt>Time · समय</dt><dd>{fmtTime(e.time)}</dd></div>}
+          {e.time && <div><dt>Time · समय</dt><dd>{fmtTime(e.time)}{e.endTime && ` – ${fmtTime(e.endTime)}`}</dd></div>}
           {e.place && <div><dt>Place · जगह</dt><dd>{e.place}</dd></div>}
           {e.dress && <div><dt>Dress code · पहनावा</dt><dd><i className="inv-fn-swatch" aria-hidden />{e.dress}</dd></div>}
         </dl>
+        {e.about && <p className="inv-fn-about" data-testid="inv-fn-about">{e.about}</p>}
         <div className="inv-row">
           {dir && <a className="inv-fn-btn" href={dir} target="_blank" rel="noopener noreferrer">📍 Directions</a>}
           {cal && <a className="inv-fn-btn ghost" href={cal} download={`${(e.name || "function").replace(/[^\w-]+/g, "-")}.ics`} data-testid="inv-fn-calendar">📅 Add to calendar</a>}
@@ -163,14 +184,32 @@ function PhotoView({ items, index, onGo, onClose, box }: { items: StoryItem[]; i
   );
 }
 
-export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean }) {
+/** A stable key for this guest's phone, so sending an RSVP twice updates it instead of adding a duplicate. */
+function deviceKey() {
+  try {
+    let k = localStorage.getItem("dilo-guest-key");
+    if (!k) { k = `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`; localStorage.setItem("dilo-guest-key", k); }
+    return k;
+  } catch { return `g-${Date.now().toString(36)}`; }
+}
+
+export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug }: {
+  inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean;
+  /** Set on the public (published) page: RSVP replies are then sent to the host. */
+  slug?: string;
+}) {
   const t = templateById(inv.template);
+  const [skipped, setSkipped] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [guestMsg, setGuestMsg] = useState("");
+  const [trap, setTrap] = useState("");
+  const [sent, setSent] = useState<"" | "sent" | "preview" | "error" | "name">("");
   const [opened, setOpened] = useState(startOpen);
   const [revealed, setRevealed] = useState(false);
   const [rsvp, setRsvp] = useState<number | null>(null);
   const [guests, setGuests] = useState(1);
   const [going, setGoingAll] = useState<Going>({});
-  const [shot, setShot] = useState<number | null>(null);
+  const [shot, setShotRaw] = useState<{ g: "story" | "gallery"; i: number } | null>(null);
   const [side, setSide] = useState<"a" | "b" | null>("a");
   const [marks, setMarks] = useState<Record<string, WishMark>>({});
   useEffect(() => { setMarks(readWishMarks(inv.id)); }, [inv.id]);
@@ -204,7 +243,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   // Music: stops when the design changes, music is turned off, or the guest leaves.
   useEffect(() => {
     return () => { player.current?.stop(); player.current = null; setMusic(false); };
-  }, [inv.template, inv.musicOff]);
+  }, [inv.template, inv.musicOff, inv.music]);
 
   // Sections fade in as they scroll into view (they are fully visible without JS / with reduced motion).
   // The mark is a data-in attribute, not a class: React rewrites className when a section changes
@@ -220,12 +259,37 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   }, [opened, inv.template]);
 
   if (!t) return null;
-  const p = t.palette;
+  const p = paletteFor(t, inv.palette);
+  const cover = inv.opening ?? t.cover;
+  const lang = inv.lang ?? "both";
+  /** Headings in the organiser's chosen language ("both" keeps the bilingual look: English eyebrow, Hindi heading). */
+  const T = (hi: string, en: string) => (lang === "en" ? en : hi);
+  const E = (hi: string, en: string) => (lang === "hi" ? hi : en);
   const wedding = inv.occasion === "wedding";
   const title = inviteTitle(inv);
   const initials = wedding ? `${(inv.nameA[0] || "").toUpperCase()}${(inv.nameB[0] || "").toUpperCase()}` : (inv.nameA[0] || "").toUpperCase();
   const has = (s: string) => t.sections.includes(s as never);
   const story = (inv.story ?? []).filter((x) => x.photo || x.caption || x.year);
+  const gallery = (inv.gallery ?? []).filter((x) => x.photo || x.caption);
+  const shotList = shot?.g === "gallery" ? gallery : story;
+  const setShot = (g: "story" | "gallery", i: number | null) => {
+    if (i === null) { setShotRaw(null); return; }
+    const el = root.current;
+    if (mode === "embedded" && el) setFnBox({ top: el.scrollTop, height: el.clientHeight });
+    setShotRaw({ g, i });
+  };
+  const couple = wedding && has("couple") && !!(inv.photoA || inv.photoB || inv.parentsA || inv.parentsB);
+  const showRsvp = has("rsvp") && !inv.rsvpOff;
+  const sendRsvp = () => {
+    if (trap) return; // a bot filled the hidden field
+    if (!guestName.trim()) { setSent("name"); return; }
+    if (!slug) { setSent("preview"); return; }
+    const ok = saveReply(slug, {
+      name: guestName.trim().slice(0, 60), answer: rsvp === 0 ? "yes" : rsvp === 1 ? "maybe" : "no", guests: rsvp === 2 ? 0 : guests,
+      events: inv.events.filter((e) => going[e.id] === "yes").map((e) => e.name), message: guestMsg.trim().slice(0, 200),
+    }, deviceKey());
+    setSent(ok ? "sent" : "error");
+  };
   const famA = (inv.familyA ?? []).filter((m) => m.name.trim());
   const famB = wedding ? (inv.familyB ?? []).filter((m) => m.name.trim()) : [];
   // Money is never part of a wish (decision 3), so a wish that mentions money is simply not shown.
@@ -234,7 +298,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   const cal = calendarFile(inv, title);
 
   const playMusic = (on: boolean) => {
-    if (on && !player.current) player.current = startMusic(t.music);
+    if (on && !player.current) player.current = startMusic(inv.music ?? t.music);
     else player.current?.setMuted(!on);
     setMusic(on && !!player.current);
   };
@@ -255,7 +319,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   );
 
   return (
-    <div ref={root} className={`inv inv--${mode} inv--${t.id} ${fn !== null || shot !== null ? "has-fn" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
+    <div ref={root} className={`inv inv--${mode} inv--${t.id} ${inv.palette ? `inv-pal--${inv.palette}` : ""} ${fn !== null || shot !== null ? "has-fn" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
       {/* Falling petals / confetti (decorative). Re-keyed to replay. */}
       {petalKey > 0 && (
         <div key={petalKey} className="inv-petals" aria-hidden>
@@ -267,18 +331,34 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
 
       {/* Stage 1–2: cover and opening */}
       {!startOpen && (
-        <div className={`inv-cover inv-cover--${t.cover} ${opened ? "is-open" : ""}`} aria-hidden={opened}>
+        <div className={`inv-cover inv-cover--${cover} ${opened ? "is-open" : ""} ${skipped ? "is-skip" : ""}`} aria-hidden={opened} data-testid="inv-cover" data-cover={cover}>
+          {!opened && (
+            <button type="button" className="inv-skip" onClick={() => { setSkipped(true); open(); }} data-testid="inv-skip">Skip ›<span className="sr-only"> the opening animation</span></button>
+          )}
+          {cover === "palace" && (
+            <div className="inv-palace-scene" aria-hidden>
+              <div className="jaali" />
+              <div className="gate">
+                <div className="leaf l"><i /><i /><i /></div>
+                <div className="leaf r"><i /><i /><i /></div>
+                <div className="glow" />
+              </div>
+              <div className="dust">{Array.from({ length: 22 }, (_, i) => (
+                <i key={i} style={{ left: `${(i * 47) % 100}%`, top: `${(i * 31) % 100}%`, animationDelay: `${(i % 11) * 0.45}s`, ["--d" as string]: `${6 + (i % 5)}s` }} />
+              ))}</div>
+            </div>
+          )}
           <div className="inv-frame" />
           <Corner className="c1" /><Corner className="c2" /><Corner className="c3" /><Corner className="c4" />
-          {t.cover === "curtain" && (<><div className="inv-curtain l" /><div className="inv-curtain r" /></>)}
-          {t.cover === "doors" && (
+          {cover === "curtain" && (<><div className="inv-curtain l" /><div className="inv-curtain r" /></>)}
+          {cover === "doors" && (
             <div className="inv-doors" aria-hidden>
               <div className="door l"><i className="panel a" /><i className="panel b" /><i className="panel c" /></div>
               <div className="door r"><i className="panel a" /><i className="panel b" /><i className="panel c" /></div>
               <div className="inv-diyas">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 0.18}s` }} />)}</div>
             </div>
           )}
-          {t.cover === "lanterns" && (
+          {cover === "lanterns" && (
             <div className="inv-sky" aria-hidden>
               <div className="stars s1" /><div className="stars s2" />
               {opened && <div className="inv-lanterns">{Array.from({ length: 16 }, (_, i) => (
@@ -289,7 +369,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           <div className="inv-cover-in">
             <p className="inv-pre">{t.coverPre ? <span className="inv-pre-own">{t.coverPre}</span> : wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
             <p className="inv-cover-names">{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
-            {t.cover === "envelope" && (
+            {cover === "envelope" && (
               <div className="inv-env">
                 <div className="back" /><div className="card">{initials}</div><div className="pocket" /><div className="flap" />
                 <button type="button" className="inv-seal" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
@@ -297,17 +377,17 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </button>
               </div>
             )}
-            {t.cover === "curtain" && (
+            {cover === "curtain" && (
               <button type="button" className="inv-medal" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                 <span aria-hidden>{initials}</span><span className="sr-only">Open the invitation</span>
               </button>
             )}
-            {t.cover === "doors" && (
+            {cover === "doors" && (
               <button type="button" className="inv-knock" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                 <span className="ring" aria-hidden>{initials}</span><span className="sr-only">Open the doors</span>
               </button>
             )}
-            {t.cover === "lotus" && (
+            {cover === "lotus" && (
               <button type="button" className="inv-lotus" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                 <svg viewBox="-100 -100 200 200" aria-hidden>
                   {[0, 1, 2].map((ring) => (
@@ -323,12 +403,12 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 <span className="sr-only">Open the invitation</span>
               </button>
             )}
-            {t.cover === "lanterns" && (
+            {cover === "lanterns" && (
               <button type="button" className="inv-lantern" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                 <i aria-hidden /><span className="sr-only">Release the lanterns and open</span>
               </button>
             )}
-            {t.cover === "book" && (
+            {cover === "book" && (
               <div className="inv-book">
                 <div className="pages" aria-hidden><p>Chapter One</p><b>{wedding ? `${inv.nameA} & ${inv.nameB}` : inv.nameA}</b></div>
                 <button type="button" className="front" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
@@ -337,7 +417,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </button>
               </div>
             )}
-            {t.cover === "giftbox" && (
+            {cover === "giftbox" && (
               <div className="inv-gift">
                 <div className="box" aria-hidden><i className="rib-v" /></div>
                 <div className="lid" aria-hidden><i className="rib-v" /></div>
@@ -347,7 +427,15 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </button>
               </div>
             )}
-            <p className="inv-hint"><span lang="hi">{HINTS[t.cover][0]}</span><small>{HINTS[t.cover][1]}</small></p>
+            {cover === "palace" && (
+              <div className="inv-palace-open">
+                <Monogram initials={initials} />
+                <button type="button" className="inv-royal-btn" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <span>Open Invitation</span><small lang="hi">निमंत्रण खोलें</small>
+                </button>
+              </div>
+            )}
+            <p className="inv-hint"><span lang="hi">{HINTS[cover][0]}</span><small>{HINTS[cover][1]}</small></p>
           </div>
         </div>
       )}
@@ -357,7 +445,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           <button type="button" className="inv-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">
             <span aria-hidden>{music ? "♫" : "♪"}</span>
             <span className="inv-music-l">{music ? "Music on" : "Play music"}</span>
-            <span className="sr-only">: {MUSIC[t.music].en}</span>
+            <span className="sr-only">: {MUSIC[inv.music ?? t.music].en}</span>
           </button>
         </div>
       )}
@@ -384,20 +472,46 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
 
+        {/* Bride and groom: two portraits under arches, with their parents. */}
+        {couple && (
+          <section className="inv-sec inv-rv" data-testid="inv-couple">
+            <p className="inv-eyebrow">{E("वर-वधू", "The bride & the groom")}</p>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("दो दिल, एक बंधन", "Two hearts, one promise")}</h2>
+            <Ornament />
+            <div className="inv-couple">
+              {([["a", inv.nameA, inv.photoA, inv.parentsA, E("दुल्हन", "The bride")], ["b", inv.nameB, inv.photoB, inv.parentsB, E("दूल्हा", "The groom")]] as const).map(([k, name, photo, parents, role]) => (
+                <figure key={k} className="inv-portrait">
+                  <div className="frame">
+                    {photo
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={photo} alt={name} data-testid={`inv-photo-${k}`} />
+                      : <span className="initial" aria-hidden>{(name || "—")[0]?.toUpperCase()}</span>}
+                  </div>
+                  <figcaption>
+                    <small>{role}</small>
+                    <b>{name || "—"}</b>
+                    {parents && <span>{parents}</span>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Our Story / Memories: swipe through photos; tap one to see it big. */}
         {story.length > 0 && (
           <section className="inv-sec inv-rv" data-testid="inv-story">
-            <p className="inv-eyebrow">{wedding ? "Our story" : "Memories"}</p>
-            <h2 className="inv-h2" lang="hi">{wedding ? "हमारी कहानी" : "यादों का सफ़र"}</h2>
+            <p className="inv-eyebrow">{wedding ? E("हमारी कहानी", "Our story") : E("यादें", "Memories")}</p>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{wedding ? T("हमारी कहानी", "Our story") : T("यादों का सफ़र", "A walk down memory lane")}</h2>
             <Ornament />
             <div className="inv-story" tabIndex={0} role="region" aria-label={wedding ? "Our story photos" : "Memories"}>
               {story.map((x, i) => (
                 <figure key={x.id} className="inv-polaroid" style={{ ["--tilt" as string]: `${[-3, 2, -1.5, 3, -2, 1.5][i % 6]}deg` }}>
-                  <button type="button" onClick={() => { if (!x.photo) return; const el = root.current; if (mode === "embedded" && el) setFnBox({ top: el.scrollTop, height: el.clientHeight }); setShot(i); }} disabled={!x.photo} data-testid="inv-story-item" aria-label={x.photo ? `Open photo: ${x.caption || x.year}` : "Photo coming soon"}>
+                  <button type="button" onClick={() => { if (x.photo) setShot("story", i); }} disabled={!x.photo} data-testid="inv-story-item" aria-label={x.photo ? `Open photo: ${x.caption || x.year}` : "Photo coming soon"}>
                     {x.photo
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={x.photo} alt="" />
-                      : <span className="inv-ph" aria-hidden><i>📷</i><small>Photo</small></span>}
+                      : <span className="inv-ph" aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-5 4 4 3-3 4 4" /></svg><small>Photo</small></span>}
                   </button>
                   <figcaption>{x.year && <b>{x.year}</b>}{x.caption}</figcaption>
                 </figure>
@@ -443,10 +557,20 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
             {revealed && (
               <div className="inv-after">
                 <p className="inv-small">See you on {fmtDate(inv.date)}</p>
-                <Countdown date={inv.date} time={inv.time} />
+                {!has("countdown") && <Countdown date={inv.date} time={inv.time} />}
                 {cal && <a className="inv-pill" href={cal} download={`${title}.ics`}>📅 Add to calendar</a>}
               </div>
             )}
+          </section>
+        )}
+
+        {/* Countdown to the big day. */}
+        {has("countdown") && inv.date && (
+          <section className="inv-sec inv-rv inv-countdown-sec" data-testid="inv-countdown-sec">
+            <p className="inv-eyebrow">{E("उल्टी गिनती", "Counting down to forever")}</p>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("शुभ घड़ी आने में", "Until the big day")}</h2>
+            <Countdown date={inv.date} time={inv.time} />
+            <p className="inv-small">{fmtDate(inv.date)}{inv.time && ` · ${fmtTime(inv.time)}`}</p>
           </section>
         )}
 
@@ -454,7 +578,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
         {(famA.length > 0 || famB.length > 0) && (
           <section className="inv-sec inv-rv" data-testid="inv-family">
             <p className="inv-eyebrow">{wedding ? "Two families, one celebration" : "With love from"}</p>
-            <h2 className="inv-h2" lang="hi">{wedding ? "हमारा परिवार" : "परिवार"}</h2>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{wedding ? T("हमारा परिवार", "Our families") : T("परिवार", "Family")}</h2>
             <Ornament />
             <div className="inv-fam">
               {([["a", famA, wedding ? `${inv.nameA || "Bride"}'s family` : "Family", wedding ? "लड़की वाले" : "परिवार"], ["b", famB, `${inv.nameB || "Groom"}'s family`, "लड़के वाले"]] as const)
@@ -478,8 +602,8 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
         {/* Stage 5: functions */}
         {has("events") && inv.events.length > 0 && (
           <section className="inv-sec inv-rv">
-            <p className="inv-eyebrow">Swipe through the celebrations</p>
-            <h2 className="inv-h2" lang="hi">{wedding ? "शादी की रस्में" : "Celebration plan"}</h2>
+            <p className="inv-eyebrow">{E("सभी समारोह", "Swipe through the celebrations")}</p>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{wedding ? T("शादी की रस्में", "The celebrations") : "Celebration plan"}</h2>
             <Ornament />
             <div className="inv-cards" data-testid="inv-events" tabIndex={0} role="region" aria-label="Functions">
               {inv.events.map((e, i) => {
@@ -492,7 +616,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                     </div>
                     <div className="body">
                       <h3>{e.name || "Function"}</h3>
-                      <p className="meta">{[e.date && fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" }), fmtTime(e.time)].filter(Boolean).join(" · ")}{e.place && <><br />{e.place}</>}</p>
+                      <p className="meta">{[e.date && fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" }), fmtTime(e.time) + (e.time && e.endTime ? ` – ${fmtTime(e.endTime)}` : "")].filter(Boolean).join(" · ")}{e.place && <><br />{e.place}</>}</p>
                       {e.dress && <p className="dress"><i style={{ background: th.from }} />Dress code: {e.dress}</p>}
                       <p className="inv-card-open">Open · खोलें ›</p>
                     </div>
@@ -526,11 +650,30 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
 
+        {/* Photo gallery: a premium grid; tap a photo to see it big. */}
+        {gallery.length > 0 && (
+          <section className="inv-sec inv-rv" data-testid="inv-gallery">
+            <p className="inv-eyebrow">{E("तस्वीरें", "Gallery")}</p>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("यादों के पल", "Moments to treasure")}</h2>
+            <Ornament />
+            <div className="inv-gallery">
+              {gallery.map((x, i) => (
+                <button key={x.id} type="button" className="inv-gal" disabled={!x.photo} onClick={() => setShot("gallery", i)} data-testid="inv-gallery-item" aria-label={x.photo ? `Open photo: ${x.caption || i + 1}` : "Photo coming soon"}>
+                  {x.photo
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={x.photo} alt="" loading="lazy" />
+                    : <span className="inv-ph" aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-5 4 4 3-3 4 4" /></svg><small>{x.caption || "Photo"}</small></span>}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Wish Box: gift ideas. Guests say "I'll bring this", then "I gave". Record only: no money, ever. */}
         {wishes.length > 0 && (
           <section className="inv-sec inv-rv" data-testid="inv-wishbox">
             <p className="inv-eyebrow">Wish box</p>
-            <h2 className="inv-h2" lang="hi">इच्छा-पेटी</h2>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("इच्छा-पेटी", "Wish box")}</h2>
             <Ornament />
             {inv.wishNote && <p className="inv-small inv-wish-note">{inv.wishNote}</p>}
             <ul className="inv-wishes">
@@ -558,10 +701,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
         )}
 
         {/* RSVP (Phase 1: stays on this screen only) */}
-        {has("rsvp") && (
-          <section className="inv-sec inv-rv">
+        {showRsvp && (
+          <section className="inv-sec inv-rv" data-testid="inv-rsvp">
             <p className="inv-eyebrow">RSVP</p>
-            <h2 className="inv-h2" lang="hi">क्या आप आएँगे?</h2>
+            <h2 className="inv-h2" lang={lang === "en" ? undefined : "hi"}>{T("क्या आप आएँगे?", "Will you join us?")}</h2>
             <div className="inv-rsvp" role="group" aria-label="RSVP">
               {["🎉 हाँ, ज़रूर आऊँगा · Attending", "🤔 शायद · Maybe", "🙏 नहीं आ पाऊँगा · Can't come"].map((l, i) => (
                 <button key={l} type="button" aria-pressed={rsvp === i} className={rsvp === i ? "sel" : ""} onClick={() => { setRsvp(i); if (i === 0) setPetalKey((k) => k + 1); }}>{l}</button>
@@ -594,7 +737,23 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
                 </p>
               </div>
             )}
-            <p className="inv-small">Preview only: RSVP replies are not sent yet.</p>
+            {rsvp !== null && (
+              <div className="inv-rsvp-send">
+                <label className="inv-field">Your name · आपका नाम
+                  <input value={guestName} maxLength={60} onChange={(e) => { setGuestName(e.target.value); setSent(""); }} autoComplete="name" data-testid="inv-rsvp-name" />
+                </label>
+                <label className="inv-field">A message for the family <small>(optional)</small>
+                  <textarea rows={2} value={guestMsg} maxLength={200} onChange={(e) => setGuestMsg(e.target.value)} data-testid="inv-rsvp-msg" />
+                </label>
+                {/* Hidden from people; bots that fill every field are ignored. */}
+                <input className="inv-trap" tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" />
+                <button type="button" className="inv-btn" onClick={sendRsvp} data-testid="inv-rsvp-send">{sent === "sent" ? "✓ Update my reply" : "Send my reply · भेजें"}</button>
+                <p className="inv-small" role="status" data-testid="inv-rsvp-status">
+                  {sent === "sent" ? "Sent to the family. धन्यवाद! Sending again updates your reply." : sent === "preview" ? "This is a preview, so nothing was sent." : sent === "error" ? "Couldn't send. Please try again." : sent === "name" ? "Please write your name." : ""}
+                </p>
+              </div>
+            )}
+            <p className="inv-small">{slug ? "Only the family sees your reply." : "Preview only: RSVP replies are not sent yet."}</p>
           </section>
         )}
 
@@ -611,8 +770,8 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
           </section>
         )}
       </div>
-      {shot !== null && story[shot]?.photo && (
-        <PhotoView items={story} index={shot} onGo={setShot} onClose={() => setShot(null)} box={mode === "embedded" ? fnBox : undefined} />
+      {shot !== null && shotList[shot.i]?.photo && (
+        <PhotoView items={shotList} index={shot.i} onGo={(i) => setShotRaw({ g: shot.g, i })} onClose={() => setShotRaw(null)} box={mode === "embedded" ? fnBox : undefined} />
       )}
       {fn !== null && inv.events[fn] && (
         <FunctionPage inv={inv} title={title} index={fn} going={going} setGoing={setGoing} onClose={() => setFn(null)} onGo={setFn} box={mode === "embedded" ? fnBox : undefined} />

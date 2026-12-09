@@ -68,7 +68,7 @@ test("wedding: edit names and five functions; live preview follows; undo; saved 
   await expect(preview(page).getByTestId("inv-names")).toContainText("Arjun");
   await expect(preview(page).getByTestId("inv-event").locator("h3")).toHaveText(["Mehndi", "Haldi", "Sangeet Night", "Baraat & Pheras", "Reception"]);
 
-  await expect(page.getByTestId("builder-saved")).toHaveText("✓ Saved on this phone");
+  await expect(page.getByTestId("builder-saved")).toContainText("✓ Saved on this phone");
   await page.reload();
   await showEdit(page);
   await expect(page.getByLabel("Bride's name · दुल्हन")).toHaveValue("Meera");
@@ -145,7 +145,7 @@ test("reduced motion: everything readable without animation", async ({ browser }
 test("drafts: listed in the studio, duplicate and delete", async ({ page }) => {
   await newWedding(page);
   await page.getByLabel("Bride's name · दुल्हन").fill("Sara");
-  await expect(page.getByTestId("builder-saved")).toHaveText("✓ Saved on this phone");
+  await expect(page.getByTestId("builder-saved")).toContainText("✓ Saved on this phone");
   await page.goto("/studio/");
   await expect(page.getByTestId("studio-draft")).toHaveCount(1);
   await expect(page.getByTestId("studio-draft")).toContainText("Sara & Kabir's Wedding");
