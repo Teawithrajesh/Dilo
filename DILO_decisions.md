@@ -96,6 +96,13 @@ T14. **Content and legal guardrails.** Never copy competitor designs — make or
      top, once. Mantras / Gurbani / Ayat only if the family chooses. Only licensed music. No cartoon or brand characters
      (Disney etc.). Photos ≤ 200 KB (decision 8).
 
+T15. **(9 Dec 2026, replaces T2, T6, T9, T11's Static parts) No one-page Static cards.** Founder: "a single page anyone
+     can make free with AI; nobody will pay ₹299 for it." The paid product is the **interactive invitation** (the
+     Invitation Studio: envelope/curtain cover, mauli reveal, every function, venue + directions, RSVP, music), made
+     premium, with designs for every community (T3). `/invitations/` is its public page (no sign-in), linked from the
+     welcome page. **Price: open** — the founder sets it; T12's Premium range (₹1,999–2,499 + GST for 3) is the reference.
+     T8 commission (40% of ₹299) must be re-set on the new price. T13 features are the build list.
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required
