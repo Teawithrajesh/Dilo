@@ -119,7 +119,13 @@ test("pulling the thread reveals the date", async ({ page }) => {
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) await page.mouse.move(b.x + b.width / 2, b.y + 20 + i * 10);
   await page.mouse.up();
-  await expect(page.getByTestId("inv-reveal")).toHaveClass(/is-revealed/);
+  const sec = page.getByTestId("inv-reveal");
+  await expect(sec).toHaveClass(/is-revealed/);
+  // Bug of 9 Dec: the date section went invisible right after the reveal and came back only after scrolling.
+  // Without any scrolling, the section must stay shown (opacity 1).
+  await page.waitForTimeout(1500);
+  await expect.poll(() => sec.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await expect(sec).toHaveAttribute("data-in", "");
 });
 
 test("reduced motion: everything readable without animation", async ({ browser }) => {

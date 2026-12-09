@@ -90,12 +90,14 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false }: { 
   }, [inv.template, inv.musicOff]);
 
   // Sections fade in as they scroll into view (they are fully visible without JS / with reduced motion).
+  // The mark is a data-in attribute, not a class: React rewrites className when a section changes
+  // (e.g. "is-revealed" after the mauli is pulled), which used to wipe the mark and hide the date again.
   useEffect(() => {
     const el = root.current;
     if (!el || !opened) return;
     const items = el.querySelectorAll(".inv-rv");
-    if (!("IntersectionObserver" in window)) { items.forEach((i) => i.classList.add("in")); return; }
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.15 });
+    if (!("IntersectionObserver" in window)) { items.forEach((i) => i.setAttribute("data-in", "")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.setAttribute("data-in", "")), { threshold: 0.15 });
     items.forEach((i) => io.observe(i));
     return () => io.disconnect();
   }, [opened, inv.template]);

@@ -16,6 +16,10 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — invitation bug fixed (PR `fix-invite-date`):** founder saw the date vanish right after opening the mauli
+  and come back only after scrolling. Cause: the fade-in mark was a CSS class added by hand; React rewrote the section's
+  className on reveal and wiped it. Now the mark is a `data-in` attribute React never touches. Test reproduces the bug
+  (opacity 0 before the fix) and passes after; Playwright 434, contrast pass.
 - **7 Dec — first real login worked** (founder's own email; code email arrived via Resend). Saving the name then
   failed ("Something went wrong"): live log showed `permission denied for function has_payment_details` — the payment
   check inside table rules wasn't allowed for signed-in people, so ALL direct saves (profile, wishes, community/event
