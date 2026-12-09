@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Templates step 2 + public Invitations page (PR `templates-step2`):** founder: "people can't reach the
+  invitation page directly". New public `/invitations/` (no sign-in): two doors — ready-made designs (`/templates/`) and
+  the free Invitation Studio (`/studio/`). Welcome page has a big "Invitation cards · निमंत्रण कार्ड" button (phone) and a
+  nav link (desktop). Step 2: preview → "Make it yours" → `/templates/edit/?id=…` — type names, date, place etc. and the
+  card changes live (card stays on top on phone); draft kept on this phone per language; Reset to sample; SAMPLE mark
+  stays; price box + buy disabled (T7). Next: step 3 = payment (needs T7 decision), then download/share + lock (T9).
 - **9 Dec — Templates step 1 (PR `templates-page`):** `/templates/` with 3 tabs: **Static (live)**, Animated and Premium
   ("Coming Soon", no price). 6 original static designs (Hindu, Muslim, Sikh, Christian weddings; kids + adult birthday)
   in हिन्दी / English / ਪੰਜਾਬੀ, filters (occasion, community, language), watermarked "SAMPLE · DILOWISH" previews,

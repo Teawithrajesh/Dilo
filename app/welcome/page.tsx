@@ -9,6 +9,7 @@ import { AccountDeleted } from "@/components/app/AccountDeleted";
 export const metadata = { title: "DILO · Together, We Make Dreams Come True" };
 
 const nav = [
+  { href: "/invitations/", label: "Invitation cards" },
   { href: "#how", label: "How it works" },
   { href: "#celebrations", label: "Celebrations" },
   { href: "#trust", label: "Trust" },
@@ -142,6 +143,10 @@ export default function Welcome() {
                 </Link>
                 <GhostButton href="#how">कैसे काम करता है? · How it works</GhostButton>
               </div>
+              <Link href="/invitations/" data-testid="welcome-invitations"
+                className="mt-4 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-5 font-display font-bold text-[#ffd27a] transition hover:bg-gold/15 md:inline-flex">
+                <span aria-hidden>💌</span> Invitation cards · निमंत्रण कार्ड <span aria-hidden>→</span>
+              </Link>
               <ul className="mt-5 flex flex-wrap justify-center gap-2 text-tiny font-semibold md:justify-start" aria-label="Why you can trust DILO">
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">🔒 Private group</li>
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">✅ आप approve करें</li>

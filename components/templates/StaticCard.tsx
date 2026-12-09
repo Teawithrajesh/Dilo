@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Lang, Motif, StaticTemplate } from "@/lib/templates/catalog";
+import type { CardText, Lang, Motif, StaticTemplate } from "@/lib/templates/catalog";
 
 // One Static card (founder's rules T5, T9, T14). Drawn with HTML + SVG so it is sharp on every phone.
 // Every card ends with the DiloWish logo + "dilowish.com" (T5). Previews carry a "SAMPLE" watermark (T9).
@@ -72,8 +72,8 @@ function Ornament({ motif }: { motif: Motif }) {
   }
 }
 
-export function StaticCard({ t, lang, watermark = true, className = "" }: { t: StaticTemplate; lang: Lang; watermark?: boolean; className?: string }) {
-  const x = t.text[lang] ?? Object.values(t.text)[0]!;
+export function StaticCard({ t, lang, text, watermark = true, className = "" }: { t: StaticTemplate; lang: Lang; text?: CardText; watermark?: boolean; className?: string }) {
+  const x = text ?? t.text[lang] ?? Object.values(t.text)[0]!;
   const style = {
     "--tc-bg": t.palette.bg, "--tc-bg2": t.palette.bg2, "--tc-ink": t.palette.ink,
     "--tc-accent": t.palette.accent, "--tc-gold": t.palette.gold,
