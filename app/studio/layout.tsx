@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import "@fontsource/noto-serif-gurmukhi/500.css";
+import "@fontsource/cinzel/500.css";
+import "@fontsource/cinzel/600.css";
+import "@fontsource/great-vibes/400.css";
 import "./invite.css";
 
 export const metadata: Metadata = {

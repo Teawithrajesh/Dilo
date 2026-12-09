@@ -16,6 +16,13 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Premium step 1 (PR `function-pages`):** every function opens its own page (own colour + icon + mood line,
+  date/time/place/dress code, Directions, Add to calendar .ics, Yes/No RSVP, previous/next). Main RSVP now asks how many
+  guests and which functions. **5 new designs, each opens differently:** Haveli Darwaza (carved doors + diyas, Hindu),
+  Kamal Bloom (lotus blooms, every family), Sitaron ki Raat (lanterns rise in a starry sky, Muslim), Prem Kahani
+  (leather storybook opens, every family), Velvet Gift (gift box: ribbon + lid, adult birthday). Fonts Cinzel and
+  Great Vibes (OFL). Total: 8 wedding + 3 birthday designs. Next: photos (couple photo + Our Story), then Family,
+  Wish Box, Blessings wall, short link + QR.
 - **9 Dec — Static dropped; interactive invitations are the product (PR `interactive-invites`, decision T15):**
   founder: one-page cards won't sell. Removed the Static catalogue, card, editor and ₹299 price (old `/templates/`
   links redirect to `/invitations/`). `/invitations/` = the Studio (no sign-in) with a community filter and 4 new

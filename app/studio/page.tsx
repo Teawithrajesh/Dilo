@@ -26,7 +26,7 @@ export default function Studio() {
     router.push(`/studio/edit/?id=${d.id}`);
   }
 
-  const designs = templatesFor(occasion).filter((t) => occasion !== "wedding" || community === "all" || t.community === community);
+  const designs = templatesFor(occasion).filter((t) => occasion !== "wedding" || community === "all" || t.community === community || t.community === "all");
 
   return (
     <main className="relative min-h-[calc(100dvh-2rem)] overflow-hidden bg-navy px-4 pb-20 text-white">
