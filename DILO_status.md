@@ -16,6 +16,12 @@ another session. This file is the shared memory: **read it at the start, update 
   `lib/auth.ts` (Supabase Auth over plain fetch, no new dependency), Turnstile ready (needs the site key),
   privacy notice updated. Founder setup: `docs/step2-setup-checklist.md` (Resend + DNS, Supabase SMTP + 2 templates,
   Turnstile, rate limits). **PR #47 merged 7 Dec.**
+- **9 Dec — Templates step 1 (PR `templates-page`):** `/templates/` with 3 tabs: **Static (live)**, Animated and Premium
+  ("Coming Soon", no price). 6 original static designs (Hindu, Muslim, Sikh, Christian weddings; kids + adult birthday)
+  in हिन्दी / English / ਪੰਜਾਬੀ, filters (occasion, community, language), watermarked "SAMPLE · DILOWISH" previews,
+  dilowish.com footer, price ₹299 + GST 18% ₹53.82 = ₹352.82 shown before payment, buy button disabled (T7 open).
+  Home has a Templates link. Demo data only. **Punjabi text needs a native speaker's check.** Next: step 2 (fill your
+  own names + live preview), then payment once T7 is decided.
 - **9 Dec — Templates business rules recorded (PR `templates-rules`):** founder's 14 rules (T1–T14) added to
   `DILO_decisions.md` ("Templates business"), full handoff (8 premium cards, build order, research links) in
   `docs/templates-business-handoff.md`. Static ₹299 + GST; Animated/Premium "Coming Soon"; payment method pending (T7) —
