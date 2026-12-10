@@ -8,7 +8,7 @@ import { ImagePick } from "@/components/app/ImagePick";
 import { Icon } from "@/components/Icon";
 import { CIRCLES, coverChoices, type Circle, type CommunityType } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
-import { CITIES } from "@/lib/cities";
+import { CityPicker } from "@/components/app/CityPicker";
 
 const types: CommunityType[] = ["Family", "Friends", "Community"];
 const MAX_NAME = 40;
@@ -128,11 +128,7 @@ export default function NewCommunity() {
         </div>
 
         <div>
-          <label htmlFor="ccity" className="text-small font-semibold">शहर · City <span className="text-white/60">(optional)</span></label>
-          <select id="ccity" value={city} onChange={(e) => setCity(e.target.value)} className={`${input} mt-2 min-h-12 appearance-none bg-[#121a4a]`}>
-            <option value="">चुनें · Choose a city</option>
-            {CITIES.map((c) => <option key={c.id} value={c.id}>{c.en} · {c.hi}</option>)}
-          </select>
+          <CityPicker value={city} onChange={setCity} optional selectClass={`${input} mt-2 min-h-12 appearance-none bg-[#121a4a]`} />
           <p className="mt-1.5 text-tiny text-white/60">सिर्फ़ DILO की गिनती के लिए। ये group किसी search में नहीं दिखेगा · Only for DILO&apos;s city totals. Never used to find your group.</p>
         </div>
 
