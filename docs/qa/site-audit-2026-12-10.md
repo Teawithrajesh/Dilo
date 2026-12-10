@@ -150,3 +150,5 @@ never touch the real database.
 Tests: `tests/studio-cloud.spec.ts` (9 tests × phone + desktop, faked Supabase). Steps 6–9 are still open and each
 needs the founder's approval (6 = a migration, 7 = a deploy, 9 = payment). Also open: delete / unpublish for account
 invitations (needs a small migration, because 0007 has no delete function).
+Step 6 + delete/unpublish: migration `0008_invitation_delete_passes.sql` and the website changes are in PR `invite-0008`
+(38 new DB tests, 3 new Playwright tests). The migration is applied to the live project only after the founder approves.

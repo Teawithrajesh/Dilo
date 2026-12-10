@@ -30,6 +30,8 @@ export default function Studio() {
   const [mine, setMine] = useState<cloud.CloudInvitation[] | null>(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
+  const [askDel, setAskDel] = useState("");
+  const [delErr, setDelErr] = useState("");
   const refresh = () => { const d = readDrafts(); setDrafts(d); setPubs(Object.fromEntries(d.map((x) => [x.id, publishedFor(x.id)]))); };
   useEffect(() => {
     refresh();
@@ -109,10 +111,31 @@ export default function Studio() {
                     <Link href={`/studio/edit/?id=${c.inv.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Edit</Link>
                     <Link href={`/studio/view/?id=${c.inv.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Preview</Link>
                     {c.current && <Link href={publicPath(c.slug)} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Open link</Link>}
+                    {askDel !== c.inv.id && (
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4" onClick={() => setAskDel(c.inv.id)} data-testid="studio-mine-delete">Delete</button>
+                    )}
                   </div>
+                  {askDel === c.inv.id && (
+                    <div className="mt-3 rounded-2xl border border-[#ff9b8a]/40 bg-[#ff9b8a]/10 p-3 text-small" role="alertdialog" aria-label="Delete this invitation?" data-testid="studio-mine-delete-ask">
+                      <p>Delete <b>{inviteTitle(c.inv)}</b> for good? {c.current ? "Its link and every family's link will stop working. " : ""}Its versions, photos, RSVP replies and guest list will be deleted too. This can&apos;t be undone.</p>
+                      <div className="mt-2 flex flex-wrap gap-2 font-semibold">
+                        <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4" onClick={() => setAskDel("")}>No, keep it</button>
+                        <button type="button" disabled={busy === c.inv.id} className="inline-flex min-h-11 items-center rounded-full bg-[#ffb3a6] px-4 font-bold text-navy" data-testid="studio-mine-delete-ok"
+                          onClick={async () => {
+                            setBusy(c.inv.id); setDelErr(""); setNote("");
+                            const r = await cloud.deleteInvitation(c.inv.id);
+                            setBusy(""); setAskDel("");
+                            if (!r.ok) { setDelErr(r.error); return; }
+                            setNote(`Deleted ${inviteTitle(c.inv)}.`);
+                            const l = await cloud.listMine(); if (l.ok) setMine(l.value);
+                          }}>{busy === c.inv.id ? "Deleting…" : "Yes, delete"}</button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
+            {delErr && <p role="alert" className="mt-2 text-small text-[#ffd0da]" data-testid="studio-mine-error">{delErr}</p>}
             <p className="mt-2 text-tiny text-white/55">Saved in your DILO account, so you can edit them from any phone. The link stays the same after every change.</p>
           </section>
         )}

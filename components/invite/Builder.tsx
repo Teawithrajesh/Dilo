@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { InvitationRenderer } from "./InvitationRenderer";
 import { SharePanel } from "./SharePanel";
 import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_GALLERY, MAX_STORY, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
@@ -108,6 +108,7 @@ export function Builder({ id }: { id: string }) {
   const [photoMsg, setPhotoMsg] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
 
+  const passes = useMemo(() => cloud.passStore(id), [id]);
   const shown = useMedia(inv);
   const urls = useMediaUrls(inv);
   const img = (v?: string) => mediaSrc(urls, v);
@@ -662,6 +663,13 @@ export function Builder({ id }: { id: string }) {
               setInv(row.value.inv); setDirty(false);
               if (info.ok && info.value) setPub(info.value);
               setPubMsg("Version restored. The link now shows it, and your draft matches it.");
+              return "";
+            },
+            passes,
+            unpublish: async () => {
+              const r = await cloud.unpublishInvitation(cur.id);
+              if (!r.ok) return r.error;
+              setPub(undefined); setPanel(false); setPubMsg(""); setDirty(true);
               return "";
             },
           } : undefined}

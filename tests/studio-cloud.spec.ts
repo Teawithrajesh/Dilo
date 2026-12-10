@@ -10,12 +10,13 @@ const OTHER = "99999999-9999-9999-9999-999999999999";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
 
 type Inv = { id: string; owner_id: string; slug: string; template_id: string; package_id: string; draft: Record<string, unknown>; draft_updated_at: string; current_version: number | null; published_at: string | null };
-type Db = { invitations: Inv[]; versions: { invitation_id: string; version: number; content: Record<string, unknown>; published_at: string }[]; rsvps: Record<string, unknown>[]; storage: string[]; media: string[]; admin: boolean };
+type Pass = { invitation_id: string; code: string; name: string; seats: number; events: string[]; off: boolean; opened_at: string | null; created_at: string };
+type Db = { invitations: Inv[]; versions: { invitation_id: string; version: number; content: Record<string, unknown>; published_at: string }[]; rsvps: Record<string, unknown>[]; storage: string[]; media: string[]; passes: Pass[]; admin: boolean };
 
 let clock = Date.parse("2026-12-10T10:00:00Z");
 const tick = () => new Date((clock += 1000)).toISOString();
 
-export function newDb(): Db { return { invitations: [], versions: [], rsvps: [], storage: [], media: [], admin: false }; }
+export function newDb(): Db { return { invitations: [], versions: [], rsvps: [], storage: [], media: [], passes: [], admin: false }; }
 
 /** Fakes Supabase for one page (or context). `db` can be shared between pages to act as the one real database. */
 async function fake(page: Page, db: Db) {
@@ -45,6 +46,29 @@ async function fake(page: Page, db: Db) {
       if (!/^[A-Za-z0-9-]{16,64}$/.test(a.p_guest_key)) return err("Bad request.");
       const prev = db.rsvps.find((x) => x.invitation_id === i.id && x.key === a.p_guest_key);
       const row = { invitation_id: i.id, key: a.p_guest_key, id: prev?.id ?? `r${db.rsvps.length + 1}`, name: a.p_name, answer: a.p_answer, guests: a.p_guests, events: a.p_events, message: a.p_message, updated_at: tick() };
+      if (prev) Object.assign(prev, row); else db.rsvps.push(row);
+      return route.fulfill({ status: 204, body: "" });
+    }
+    const hasPasses = (i: Inv) => i.package_id !== "basic";
+    if (rpc === "open_guest_pass") {
+      const a = args();
+      const i = db.invitations.find((x) => x.slug === a.p_slug && x.current_version);
+      const g = i && hasPasses(i) && db.passes.find((x) => x.invitation_id === i.id && x.code === a.p_code && !x.off);
+      if (!i || !g) return json(null);
+      const v = db.versions.find((x) => x.invitation_id === i.id && x.version === i.current_version)!;
+      const events = (v.content.events as { id: string }[]).filter((e) => !g.events.length || g.events.includes(e.id));
+      g.opened_at ??= tick();
+      return json({ ...v.content, events, slug: i.slug, version: v.version, pass: { code: g.code, name: g.name, seats: g.seats } });
+    }
+    if (rpc === "submit_guest_pass_rsvp") {
+      const a = args();
+      const i = db.invitations.find((x) => x.slug === a.p_slug && x.current_version);
+      const g = i && db.passes.find((x) => x.invitation_id === i.id && x.code === a.p_code && !x.off);
+      if (!i || !g) return err("This personal link isn't active.");
+      if (a.p_guests > g.seats) return err(`Up to ${g.seats} seats for you.`);
+      const key = `pass:${g.code}`;
+      const prev = db.rsvps.find((x) => x.invitation_id === i.id && x.key === key);
+      const row = { invitation_id: i.id, key, pass_code: g.code, id: prev?.id ?? `r${db.rsvps.length + 1}`, name: a.p_name, answer: a.p_answer, guests: a.p_guests, events: a.p_events, message: a.p_message, updated_at: tick() };
       if (prev) Object.assign(prev, row); else db.rsvps.push(row);
       return route.fulfill({ status: 204, body: "" });
     }
@@ -104,6 +128,41 @@ async function fake(page: Page, db: Db) {
       if (!i || i.package_id === "basic") return err("Photos are not included in this invitation's package.");
       db.media.push(a.p_path); return route.fulfill({ status: 204, body: "" });
     }
+    if (rpc === "unpublish_invitation") {
+      const i = mine(args().p_id); if (!i) return err("Invitation not found.");
+      i.current_version = null; i.published_at = null;
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (rpc === "delete_invitation") {
+      const i = mine(args().p_id); if (!i) return err("Invitation not found.");
+      if (db.storage.some((x) => x.startsWith(`inv/${i.id}/`))) return err("test: photos must be removed through Storage first");
+      db.invitations = db.invitations.filter((x) => x !== i);
+      db.versions = db.versions.filter((x) => x.invitation_id !== i.id);
+      db.rsvps = db.rsvps.filter((x) => x.invitation_id !== i.id);
+      db.passes = db.passes.filter((x) => x.invitation_id !== i.id);
+      db.media = db.media.filter((x) => !x.startsWith(`inv/${i.id}/`));
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (rpc === "add_guest_passes") {
+      const a = args(); const i = mine(a.p_id);
+      if (!i || !hasPasses(i)) return err("Guest Pass is included in Premium and above.");
+      const made = (a.p_names as string[]).map((n) => ({ invitation_id: i.id, code: `${n.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12) || "guest"}-${String(db.passes.length + 1).padStart(8, "k")}`.slice(0, 21), name: n.trim(), seats: a.p_seats, events: a.p_events, off: false, opened_at: null, created_at: tick() }));
+      db.passes.push(...made);
+      return json(made);
+    }
+    if (rpc === "set_guest_pass_off" || rpc === "remove_guest_pass") {
+      const a = args(); const i = mine(a.p_id);
+      const g = i && db.passes.find((x) => x.invitation_id === i.id && x.code === a.p_code);
+      if (!g) return err("Guest Pass not found.");
+      if (rpc === "set_guest_pass_off") g.off = a.p_off; else db.passes = db.passes.filter((x) => x !== g);
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (path === "/storage/v1/object/invite-media" && r.method() === "DELETE") {
+      const gone = args().prefixes as string[];
+      if (!gone.every((x) => db.invitations.some((i) => i.owner_id === uid && x.startsWith(`inv/${i.id}/`)))) return json([]);
+      db.storage = db.storage.filter((x) => !gone.includes(x));
+      return json(gone.map((name) => ({ name })));
+    }
     const up = path.match(/^\/storage\/v1\/object\/invite-media\/(inv\/([0-9a-f-]{36})\/.+)$/);
     if (up && r.method() === "POST") {
       const i = mine(up[2]);
@@ -123,6 +182,14 @@ async function fake(page: Page, db: Db) {
     if (r.method() === "GET" && table === "invitation_rsvps") {
       const i = mine(eq("invitation_id"));
       return json(i ? db.rsvps.filter((x) => x.invitation_id === i.id) : []);
+    }
+    if (r.method() === "GET" && table === "invitation_guest_passes") {
+      const i = mine(eq("invitation_id"));
+      return json(i ? db.passes.filter((x) => x.invitation_id === i.id) : []);
+    }
+    if (r.method() === "GET" && table === "invitation_media") {
+      const i = mine(eq("invitation_id"));
+      return json(i ? db.media.filter((x) => x.startsWith(`inv/${i.id}/`)).map((path) => ({ path })) : []);
     }
     if (r.method() === "GET") return json([]);
     return json({ message: "not faked" }, 404);
@@ -209,7 +276,7 @@ test("publish once, edit, publish again: the SAME link shows the new version on 
   const url = await shareUrl(page);
   expect(url).toMatch(/\/i\/\?s=riya-kabir-000001$/);
   await expect(page.getByTestId("share-note")).toContainText("opens on every phone");
-  await expect(page.getByTestId("guest-pass-soon")).toBeVisible();
+  await expect(page.getByTestId("pass-locked")).toBeVisible(); // Guest Pass needs Premium
   await page.getByTestId("share-close").click();
   await expect(page.getByTestId("builder-pub-state")).toContainText("Live version is up to date");
 
@@ -352,4 +419,111 @@ test("an invitation made on this phone before signing in can be saved to the acc
   expect(db.invitations[0].draft).toMatchObject({ nameA: "Tara", nameB: "Dev", venueName: "Umaid Bhawan", coverPhoto: "" });
   expect(JSON.stringify(db.invitations[0].draft)).not.toContain("data:");
   await expect(page.getByTestId("studio-draft")).toHaveCount(1); // the phone copy is untouched
+});
+
+// ── 0008: Guest Pass, unpublish, delete ──
+
+async function premiumPublished(page: Page, db: Db, withEvents = false) {
+  db.admin = true;
+  const calls = await makeRoyal(page, db);
+  await page.getByTestId("pkg-premium").click();
+  await expect(page.getByTestId("pkg-premium")).toHaveAttribute("aria-checked", "true");
+  if (withEvents) await expect.poll(() => (db.invitations[0].draft.events as unknown[] | undefined)?.length ?? 0).toBeGreaterThan(1);
+  await page.getByTestId("builder-publish").click();
+  return { calls, url: await shareUrl(page) };
+}
+
+test("Guest Pass in the account: a family's link shows their name and only their functions; their reply shows next to them", async ({ page, browser }) => {
+  const db = newDb();
+  const { calls } = await premiumPublished(page, db, true);
+  const pass = page.getByTestId("guest-pass");
+  const events = db.versions[0].content.events as { id: string; name: string }[];
+  expect(events.length).toBeGreaterThan(1);
+  await pass.getByTestId("pass-name").fill("Sharma family");
+  await pass.getByTestId("pass-fn").first().uncheck({ force: true }); // not invited to the first function
+  await pass.getByTestId("pass-add").click();
+  await expect(pass.getByTestId("pass-item")).toHaveCount(1);
+  await expect(pass.getByTestId("pass-status")).toHaveText("Not opened");
+  const add = rpcCalls(calls, "add_guest_passes")[0].postDataJSON();
+  expect(add).toMatchObject({ p_names: ["Sharma family"], p_seats: 2 });
+  expect(add.p_events).toEqual(events.slice(1).map((e) => e.id));
+  expect(add.p_code).toBeUndefined(); // the code is made on the server
+  const href = (await pass.getByTestId("pass-open").getAttribute("href"))!;
+  expect(href).toMatch(/\/i\/\?s=riya-kabir-000001&g=sharmafamily-[a-z0-9]{8}$/);
+
+  const { g, calls: gc, ctx } = await guestPhone(browser, db);
+  await g.goto(href);
+  await expect(g.getByTestId("inv-for-cover")).toContainText("Sharma family");
+  await g.getByTestId("inv-skip").click();
+  await expect(g.getByText(events[0].name, { exact: true })).toHaveCount(0);
+  const rsvp = g.getByTestId("inv-rsvp");
+  await rsvp.getByRole("button", { name: /Attending/ }).click();
+  await expect(rsvp.getByTestId("inv-seats")).toContainText("up to 2");
+  await rsvp.getByTestId("inv-rsvp-send").click();
+  await expect(rsvp.getByTestId("inv-rsvp-status")).toContainText("Sent to the family");
+  const sent = rpcCalls(gc, "submit_guest_pass_rsvp")[0];
+  expect(sent.headers()["authorization"]).toBeUndefined();
+  expect(sent.postDataJSON()).toMatchObject({ p_code: href.split("g=")[1], p_name: "Sharma family" });
+
+  // A guessed code opens nothing.
+  await g.goto(href.replace(/g=.*$/, "g=sharmafamily-aaaaaaaa"));
+  await expect(g.getByTestId("public-missing")).toContainText("personal link isn't active");
+
+  await page.getByTestId("share-close").click();
+  await page.getByTestId("builder-share").click();
+  await expect(page.getByTestId("guest-pass").getByTestId("pass-status")).toContainText("Replied: coming (1)");
+  await expect(page.getByTestId("pass-summary")).toContainText("1 family · 1 opened · 1 replied");
+
+  // Switch the link off: the family's page shows nothing.
+  await page.getByTestId("pass-toggle").click();
+  await expect(page.getByTestId("pass-status")).toHaveText("Link off");
+  await g.goto(href);
+  await expect(g.getByTestId("public-missing")).toContainText("personal link isn't active");
+  await ctx.close();
+});
+
+test("take the link down: guests see nothing; publishing again brings back the same link", async ({ page, browser }) => {
+  const db = newDb();
+  const { url } = await premiumPublished(page, db);
+  const path = new URL(url).pathname + new URL(url).search;
+  await page.getByTestId("share-down-ask").click();
+  await page.getByTestId("share-down-ok").click();
+  await expect(page.getByTestId("share-panel")).toHaveCount(0);
+  await expect(page.getByTestId("builder-pub-state")).toContainText("Not published yet");
+  expect(db.invitations[0].current_version).toBeNull();
+  const { g, ctx } = await guestPhone(browser, db);
+  await g.goto(path);
+  await expect(g.getByTestId("public-missing")).toBeVisible();
+  await page.getByTestId("builder-publish").click();
+  await expect(page.getByTestId("share-url")).toHaveText(url);
+  await g.reload();
+  await g.getByTestId("inv-skip").click();
+  await expect(g.getByTestId("inv-names")).toContainText("Riya");
+  await ctx.close();
+});
+
+test("delete from My invitations: asks first, removes photos through Storage, then the invitation", async ({ page }) => {
+  const db = newDb();
+  db.admin = true;
+  const calls = await makeRoyal(page, db);
+  await page.getByTestId("pkg-premium").click();
+  await expect(page.getByTestId("pkg-premium")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("builder-cover-photo").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PNG });
+  await expect.poll(() => db.storage.length).toBe(1);
+  await page.getByTestId("builder-publish").click();
+  await shareUrl(page);
+  await page.goto("/invitations/");
+  await expect(page.getByTestId("studio-mine-item")).toHaveCount(1);
+  await page.getByTestId("studio-mine-delete").click();
+  await expect(page.getByTestId("studio-mine-delete-ask")).toContainText("every family's link will stop working");
+  await page.getByRole("button", { name: "No, keep it" }).click();
+  expect(db.invitations).toHaveLength(1);
+  await page.getByTestId("studio-mine-delete").click();
+  await page.getByTestId("studio-mine-delete-ok").click();
+  await expect(page.getByTestId("studio-note")).toContainText("Deleted Riya & Kabir");
+  await expect(page.getByTestId("studio-mine-item")).toHaveCount(0);
+  expect(db.invitations).toHaveLength(0);
+  expect(db.storage).toHaveLength(0);
+  const del = calls.find((c) => c.method() === "DELETE" && c.url().endsWith("/storage/v1/object/invite-media"))!;
+  expect(del.headers()["authorization"]).toBe("Bearer test-access");
 });

@@ -24,7 +24,7 @@ export type Entitlements = {
   gallery: number;
   /** Choose a different opening animation from other designs. */
   openings: boolean;
-  /** Guest Pass: a personal link per family (demo only; not in the database yet, needs a migration). */
+  /** Guest Pass: a personal link per family (on this phone in the demo; in the database on the live site, migration 0008). */
   passes: boolean;
 };
 

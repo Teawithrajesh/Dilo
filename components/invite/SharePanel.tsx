@@ -4,7 +4,7 @@ import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { inviteTitle } from "@/lib/invite/drafts";
 import type { PackageId } from "@/lib/invite/packages";
-import { GuestPasses } from "./GuestPasses";
+import { GuestPasses, localPassStore, type PassStore } from "./GuestPasses";
 import { publicPath, readReplies, restoreVersion, type GuestReply, type Published } from "@/lib/invite/publish";
 import type { Invitation } from "@/lib/invite/types";
 
@@ -16,13 +16,17 @@ const btn = "inline-flex min-h-11 items-center justify-center gap-1 rounded-full
 export function SharePanel({ inv, pub, pkg, message, onClose, onRestored, cloud }: {
   inv: Invitation; pub: Published; pkg: PackageId; message: string; onClose: () => void; onRestored: (p: Published, content: Invitation) => void;
   /** Account invitation (live site): replies come from the database, restore runs there. Returns an error or "". */
-  cloud?: { replies: GuestReply[]; restore: (v: number) => Promise<string> };
+  cloud?: { replies: GuestReply[]; restore: (v: number) => Promise<string>; passes: PassStore; unpublish: () => Promise<string> };
 }) {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [ask, setAsk] = useState<number | null>(null);
   const [restoreErr, setRestoreErr] = useState("");
+  const [askDown, setAskDown] = useState(false);
+  const [downBusy, setDownBusy] = useState(false);
+  const [downErr, setDownErr] = useState("");
+  const localStore = useMemo(() => localPassStore(pub.slug), [pub.slug]);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setUrl(`${window.location.origin}${publicPath(pub.slug)}`);
@@ -109,12 +113,7 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored, cloud 
         {ask !== null && <p className="mt-2 text-tiny text-[#f3e2b3]">Restoring makes this version live again and replaces your draft with it.</p>}
         {restoreErr && <p className="mt-2 text-small text-[#ffd0da]" role="alert">{restoreErr}</p>}
 
-        {cloud ? (
-          <section className="mt-6" data-testid="guest-pass-soon">
-            <h3 className="font-display font-bold">Guest Pass · मेहमान पास</h3>
-            <p className="mt-1 text-small text-white/65">Personal links for each family are coming to accounts soon.</p>
-          </section>
-        ) : <GuestPasses pub={pub} pkg={pkg} title={title} />}
+        <GuestPasses pub={pub} pkg={pkg} title={title} store={cloud ? cloud.passes : localStore} replies={replies} />
 
         <h3 className="mt-6 font-display font-bold">Guest replies · RSVP</h3>
         {replies.length === 0 ? (
@@ -134,6 +133,25 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored, cloud 
           </>
         )}
         <p className="mt-2 text-tiny text-white/55">Only you see replies. Guests never see each other&apos;s answers.</p>
+
+        {cloud && (
+          <section className="mt-6 rounded-2xl border border-white/10 p-3" data-testid="share-down">
+            <h3 className="font-display font-bold">Stop sharing</h3>
+            <p className="mt-1 text-tiny text-white/65">Takes the link down: the general link and every family&apos;s link show nothing. Your invitation, versions and replies stay in your account, and publishing again brings the same link back.</p>
+            {askDown ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={btn} onClick={() => setAskDown(false)}>No</button>
+                <button type="button" className={`${btn} border-[#ff9b8a] text-[#ffb3a6]`} disabled={downBusy} data-testid="share-down-ok"
+                  onClick={async () => { setDownBusy(true); const e = await cloud.unpublish(); setDownBusy(false); setAskDown(false); setDownErr(e); }}>
+                  {downBusy ? "Taking down…" : "Yes, take the link down"}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className={`${btn} mt-2`} onClick={() => setAskDown(true)} data-testid="share-down-ask">Take the link down</button>
+            )}
+            {downErr && <p className="mt-2 text-small text-[#ffd0da]" role="alert">{downErr}</p>}
+          </section>
+        )}
       </div>
     </div>
   );

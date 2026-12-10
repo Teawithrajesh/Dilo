@@ -6,6 +6,15 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Migration 0008 + website (PR `invite-0008`). 0008 is NOT live yet: it needs the founder's approval, and
+  it must be applied BEFORE this PR is merged** (otherwise the new buttons on dilowish.com get "function not found").
+  - `unpublish_invitation`: "Take the link down" in the Share panel; versions stay, publishing again brings the same link back.
+  - `delete_invitation`: Delete in My invitations (asks first); photos are removed through Storage first, then the row
+    with its versions, replies and guest passes (cascade).
+  - Guest Pass in the database: table `invitation_guest_passes` (owner-only read, RLS on), codes made on the server
+    (8 random letters), `open_guest_pass` sends only the family's functions, `submit_guest_pass_rsvp` caps seats.
+    Premium/Luxury only (new `passes` column on packages); a downgrade switches the links off.
+  - Tests: DB 160 + 52 + 38 (new) passed, both migration orders. Playwright: see the PR.
 - **10 Dec — Phase C part 1: invitations saved in the account (PR `studio-cloud`).** Live site only; `preview/` unchanged.
   - Making an invitation on dilowish.com needs sign-in (email code). Exploring designs stays free.
   - Autosave goes to the account (`save_invitation_draft`, with the "changed on another device" check + Reload).
