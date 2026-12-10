@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Glows } from "@/components/landing/Glows";
-import { db, nextPath, sessionFromLink, verifyEmailLink } from "@/lib/auth";
+import { AuthShell, Spinner, primaryBtn } from "@/components/auth/AuthShell";
+import { db, sessionFromLink, takeNext, verifyEmailLink } from "@/lib/auth";
 
 // Where the links in DILO's emails land: "verify your email" (once, after making an account) and "reset your password".
 // Two link styles work: ?token_hash=…&type=… (DILO's own email templates; checked only when the person taps Continue,
 // so an email scanner opening the link can't use it up) and Supabase's default #access_token=… style.
 type State = { s: "loading" } | { s: "ask"; hash: string; type: "email" | "signup" | "recovery" } | { s: "error"; text: string };
-const primary = "flex min-h-14 w-full items-center justify-center rounded-full bg-white px-6 font-bold text-navy transition active:scale-[0.98] disabled:opacity-50";
 
 export default function Confirm() {
   const router = useRouter();
@@ -21,7 +20,8 @@ export default function Confirm() {
     if (type === "recovery") return router.replace("/login/?mode=new-password");
     const p = await db<{ display_name: string }[]>(`profiles?id=eq.${uid}&select=display_name`);
     if (p.ok && p.value[0]?.display_name === "New member") return router.replace("/login/?mode=name");
-    router.replace(nextPath());
+    // Email just verified = a new account: the short welcome tour first (unless an invite link is waiting).
+    router.replace(takeNext("/onboarding/"));
   }
 
   useEffect(() => {
@@ -50,28 +50,24 @@ export default function Confirm() {
     await done(r.value.user.id, state.type);
   }
 
+  const title = state.s === "error" ? "Link not working" : state.s === "ask" && state.type === "recovery" ? "Choose a new password" : "Verify your email";
   return (
-    <main className="relative min-h-[calc(100dvh-2rem)] overflow-hidden bg-navy px-4 py-10 text-white" data-testid="auth-confirm">
-      <Glows variant="soft" />
-      <div className="relative mx-auto max-w-md text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/dilo-logo.png" alt="DILO" width={666} height={705} className="mx-auto h-auto w-20" />
+    <AuthShell title={title}>
+      <div className="text-center" data-testid="auth-confirm">
         {state.s === "loading" ? (
-          <p className="mt-8 text-white/70" aria-busy="true">One moment…</p>
+          <p className="flex items-center justify-center gap-2 text-white/70" aria-busy="true">One moment…</p>
         ) : state.s === "ask" ? (
-          <section className="mt-8 space-y-4">
-            <h1 className="text-title font-extrabold">{state.type === "recovery" ? "Choose a new password" : "Verify your email"}</h1>
-            <p className="text-white/70">{state.type === "recovery" ? "Tap Continue to set a new password for your DILO account." : "Tap Continue to finish making your DILO account. You only do this once."}</p>
-            <button type="button" className={primary} disabled={busy} onClick={go} data-testid="confirm-continue">{busy ? "Checking…" : "Continue · आगे बढ़ें"}</button>
+          <section className="space-y-4">
+            <p className="text-white/75">{state.type === "recovery" ? "Tap Continue to set a new password for your DILO account." : "Tap Continue to finish making your DILO account. You only do this once."}</p>
+            <button type="button" className={primaryBtn} disabled={busy} onClick={go} data-testid="confirm-continue">{busy ? <><Spinner /> Checking…</> : "Continue · आगे बढ़ें"}</button>
           </section>
         ) : (
-          <section className="mt-8 space-y-4">
-            <h1 className="text-title font-extrabold">Link not working</h1>
-            <p role="alert" className="text-white/70" data-testid="confirm-error">{state.text}</p>
-            <Link href="/login/" className={primary}>Go to sign in</Link>
+          <section className="space-y-4">
+            <p role="alert" className="text-white/75" data-testid="confirm-error">{state.text}</p>
+            <Link href="/login/" className={primaryBtn}>Go to sign in</Link>
           </section>
         )}
       </div>
-    </main>
+    </AuthShell>
   );
 }

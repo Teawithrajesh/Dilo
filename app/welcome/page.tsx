@@ -114,7 +114,7 @@ export default function Welcome() {
             ))}
           </nav>
           <Link
-            href="/signin/"
+            href={demoAllowed() ? "/signin/" : "/login/"}
             className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 font-display text-small font-bold text-white transition hover:bg-white/10"
           >
             Sign in
@@ -140,7 +140,7 @@ export default function Welcome() {
               </p>
               <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:justify-start">
                 <Link
-                  href="/signin/"
+                  href={demoAllowed() ? "/signin/" : "/login/?mode=signup"}
                   className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-7 font-display text-[1.05rem] font-bold text-navy shadow-[0_10px_30px_-8px_rgba(254,100,60,0.7)] transition hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <span aria-hidden>⏻</span> मुफ़्त में शुरू करें · Start free

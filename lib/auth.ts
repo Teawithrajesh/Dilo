@@ -52,13 +52,27 @@ async function call<T>(path: string, body: unknown, token?: string, method = "PO
 }
 const post = <T,>(path: string, body: unknown, token?: string) => call<T>(path, body, token);
 
-/** After login, go back where the person came from (e.g. an invite link). Only paths on this site. */
-export function nextPath() {
-  const ok = (n: string) => n.startsWith("/") && !n.startsWith("//") && !n.includes("\\");
+const okPath = (n: string) => n.startsWith("/") && !n.startsWith("//") && !n.includes("\\");
+
+/** After login, go back where the person came from (e.g. an invite link). Only paths on this site. Default: Home. */
+export function nextPath(fallback = "/home/") {
   const n = new URLSearchParams(window.location.search).get("next") ?? "";
-  if (ok(n)) return n;
-  try { const k = sessionStorage.getItem("dilo-next") ?? ""; if (ok(k)) return k; } catch { /* ignore */ }
-  return "/account/";
+  if (okPath(n)) return n;
+  try { const k = sessionStorage.getItem("dilo-next") ?? ""; if (okPath(k)) return k; } catch { /* ignore */ }
+  return fallback;
+}
+
+/** Remember where to go after an email step (?next, else the fallback, e.g. the welcome tour for a new account). */
+export function rememberNext(fallback?: string) {
+  const n = new URLSearchParams(window.location.search).get("next") ?? "";
+  try { sessionStorage.setItem("dilo-next", okPath(n) ? n : fallback ?? nextPath()); } catch { /* ignore */ }
+}
+
+/** Where to go now; forgets the remembered place so it is used only once. */
+export function takeNext(fallback?: string) {
+  const to = nextPath(fallback);
+  try { sessionStorage.removeItem("dilo-next"); } catch { /* ignore */ }
+  return to;
 }
 
 const clean = (email: string) => email.trim().toLowerCase();
