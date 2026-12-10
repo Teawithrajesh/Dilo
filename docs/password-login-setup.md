@@ -10,7 +10,8 @@ Supabase dashboard → project DILO:
 
 1. **Authentication → Sign In / Providers → Email**
    - Email: **ON**। "Confirm email": **ON** (यही एक बार वाला verification है)।
-   - Minimum password length: **8**। Password requirements: **Letters and digits**।
+   - Minimum password length: **8**। Password requirements: **Letters and digits** (special character की जाँच app
+     ख़ुद करता है; Supabase में "symbols" वाला option uppercase + lowercase भी माँगता है, इसलिए वह न चुनें)।
    - Save करें।
 2. **Authentication → Emails → Templates → "Confirm signup"**
    - Subject: `DILO: अपना email verify करें`

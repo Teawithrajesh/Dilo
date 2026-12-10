@@ -29,7 +29,7 @@ function friendly(status: number, body: AuthError): string {
   if (code === "invalid_credentials" || raw.includes("invalid login credentials")) return "Email or password is wrong. · Email या password गलत है।";
   if (code === "email_not_confirmed" || raw.includes("email not confirmed")) return "Please verify your email first: open the link we sent you. · पहले email में भेजा link खोलें।";
   if (code === "same_password" || raw.includes("should be different")) return "Your new password must be different from the old one.";
-  if (code === "weak_password" || raw.includes("password should") || raw.includes("weak password")) return "Please choose a stronger password: at least 8 characters, with letters and numbers.";
+  if (code === "weak_password" || raw.includes("password should") || raw.includes("weak password")) return "Please choose a stronger password: at least 8 characters, with a letter, a number and a special character (like @ # ! $).";
   if (code === "user_already_exists" || raw.includes("already registered")) return "This email already has an account. Please sign in, or use \"Forgot password?\".";
   if (code === "otp_expired" || raw.includes("expired") || raw.includes("invalid")) return "This link or code has expired or was already used. Please ask for a new one.";
   return "Something went wrong. Please try again.";
@@ -78,12 +78,13 @@ function start(v: TokenReply): Session {
   return s;
 }
 
-/** A password DILO accepts: 8–72 characters, letters and numbers, not an obvious one, not the email itself. */
+/** A password DILO accepts: 8–72 characters with a letter, a number and a special character (founder, 10 Dec 2026),
+ *  not an obvious one, not the email itself. */
 const OBVIOUS = ["password", "password1", "12345678", "123456789", "1234567890", "qwerty123", "abcd1234", "iloveyou", "11111111", "00000000", "india123", "dilo1234"];
 export function passwordProblem(pw: string, email = ""): string {
   if (pw.length < 8) return "Your password needs at least 8 characters.";
   if (pw.length > 72) return "Your password can be at most 72 characters.";
-  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return "Please use both letters and numbers in your password.";
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[^A-Za-z0-9\s]/.test(pw)) return "Please use a letter, a number and a special character (like @ # ! $) in your password. · अक्षर, अंक और एक special character (@ # ! $) ज़रूरी है।";
   if (/^(.)\1+$/.test(pw) || OBVIOUS.includes(pw.toLowerCase())) return "That password is too easy to guess. Please choose another.";
   const user = clean(email).split("@")[0];
   if (user.length >= 4 && pw.toLowerCase().includes(user)) return "Please don't use your email in your password.";

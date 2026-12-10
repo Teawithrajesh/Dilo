@@ -111,8 +111,10 @@ T16. **(9 Dec 2026) No Wish Box in invitations.** Founder: remove it from the in
 T18. **(10 Dec 2026) Password login (changes decision 10).** Founder: "Jb account bne to sirf email verification ho na
      ki hr baar login ke liye otp email per aye ager password gum ho jaye to reset ke liye link email per jaye", then
      "Haan kro". Account = name + email + password; email verified once; sign-in = email + password; forgot password →
-     reset link (a code in the same email also works). The email-code sign-in is removed. Passwords: 8–72 characters,
-     letters and numbers, no obvious ones, not the email; kept only by Supabase as a hash.
+     reset link (a code in the same email also works). The email-code sign-in is removed. Passwords: 8–72 characters
+     with a letter, a number and a special character (founder: "Special crecter pluse nomeric"), no obvious ones, not
+     the email; kept only by Supabase as a hash. The Cloudflare "I'm not a robot" tick (Turnstile) guards sign in,
+     create account, forgot password and "send again".
 
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no

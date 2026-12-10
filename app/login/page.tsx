@@ -250,7 +250,7 @@ export default function Login() {
               {emailField}
               <PasswordField label="Choose a password" value={password} onChange={setPassword} autoComplete="new-password" testid="signup-password" />
               <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="signup-password2" />
-              <p className="text-tiny text-white/60">At least 8 characters, with letters and numbers. कम से कम 8 अक्षर, अक्षर और अंक दोनों।</p>
+              <p className="text-tiny text-white/60">At least 8 characters, with a letter, a number and a special character (like @ # ! $). कम से कम 8 अक्षर: अक्षर, अंक और एक special character।</p>
               {robot}
               <Alert text={error} />
               <button type="submit" disabled={busy} className={primary}>{busy ? "Creating…" : "Create account · खाता बनाएँ"}</button>
@@ -292,7 +292,7 @@ export default function Login() {
             <h1 className="text-center text-title font-extrabold">Choose a new password</h1>
             <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" testid="new-password" />
             <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="new-password2" />
-            <p className="text-tiny text-white/60">At least 8 characters, with letters and numbers.</p>
+            <p className="text-tiny text-white/60">At least 8 characters, with a letter, a number and a special character (like @ # ! $).</p>
             <Alert text={error} />
             <button type="submit" disabled={busy} className={primary}>{busy ? "Saving…" : "Save new password"}</button>
           </form>

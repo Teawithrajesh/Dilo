@@ -23,7 +23,7 @@ async function fakeAuth(page: Page, opts: Opts = {}) {
   const calls: Request[] = [];
   await fakeTurnstile(page, opts.robot);
   let name = opts.name ?? "New member";
-  let password = "Mehendi2026";
+  let password = "Mehendi@2026";
   const session = JSON.stringify({ access_token: "test-access", refresh_token: "test-refresh", expires_in: 3600, user: { id: UID, email: "sunita@example.com" } });
   const json = (status: number, body: unknown) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route(`${SB}/**`, async (route) => {
@@ -69,7 +69,7 @@ test.describe("live site", () => {
     await page.goto("/login/");
     await expect(page.getByTestId("turnstile")).toBeVisible();
     await page.getByLabel("Email").fill("sunita@example.com");
-    await page.getByTestId("login-password").fill("Mehendi2026");
+    await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await expect(page.getByRole("alert").filter({ hasText: "I'm not a robot" })).toBeVisible();
     expect(authCall(calls, "token")).toHaveLength(0);
@@ -88,20 +88,24 @@ test.describe("live site", () => {
     await page.getByTestId("signup-password").fill("12345678");
     await page.getByTestId("signup-password2").fill("12345678");
     await page.getByRole("button", { name: /Create account ·/ }).click();
-    await expect(page.locator("p[role=alert]")).toContainText("letters and numbers");
-    await page.getByTestId("signup-password").fill("Sunita2026");
-    await page.getByTestId("signup-password2").fill("Sunita2026");
+    await expect(page.locator("p[role=alert]")).toContainText("a letter, a number and a special character");
+    await page.getByTestId("signup-password").fill("Mehendi2026");
+    await page.getByTestId("signup-password2").fill("Mehendi2026");
+    await page.getByRole("button", { name: /Create account ·/ }).click();
+    await expect(page.locator("p[role=alert]")).toContainText("special character"); // letters + numbers alone are not enough
+    await page.getByTestId("signup-password").fill("Sunita@2026");
+    await page.getByTestId("signup-password2").fill("Sunita@2026");
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("don't use your email");
-    await page.getByTestId("signup-password").fill("Mehendi2026");
-    await page.getByTestId("signup-password2").fill("Mehendi2025");
+    await page.getByTestId("signup-password").fill("Mehendi@2026");
+    await page.getByTestId("signup-password2").fill("Mehendi@2025");
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("not the same");
-    await page.getByTestId("signup-password2").fill("Mehendi2026");
+    await page.getByTestId("signup-password2").fill("Mehendi@2026");
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await expect(page.getByTestId("login-verify")).toContainText("sunita@example.com");
     const su = authCall(calls, "signup")[0];
-    expect(su.postDataJSON()).toEqual({ email: "sunita@example.com", password: "Mehendi2026", data: { display_name: "Sunita Sharma" }, gotrue_meta_security: { captcha_token: "test-captcha" } });
+    expect(su.postDataJSON()).toEqual({ email: "sunita@example.com", password: "Mehendi@2026", data: { display_name: "Sunita Sharma" }, gotrue_meta_security: { captcha_token: "test-captcha" } });
     expect(new URL(su.url()).searchParams.get("redirect_to")).toBe("http://localhost:4174/auth/confirm/");
     expect(su.headers()["apikey"]).toMatch(/^sb_publishable_/);
     expect(await page.evaluate(() => localStorage.getItem("dilo-auth"))).toBeNull(); // not signed in until verified
@@ -120,10 +124,10 @@ test.describe("live site", () => {
     expect(await page.evaluate(() => localStorage.getItem("dilo-auth"))).toBeNull();
     await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("sunita@example.com");
-    await page.getByTestId("login-password").fill("Mehendi2026");
+    await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
-    expect(authCall(calls, "token")[0].postDataJSON()).toEqual({ email: "sunita@example.com", password: "Mehendi2026", gotrue_meta_security: { captcha_token: "test-captcha" } });
+    expect(authCall(calls, "token")[0].postDataJSON()).toEqual({ email: "sunita@example.com", password: "Mehendi@2026", gotrue_meta_security: { captcha_token: "test-captcha" } });
     expect(calls.filter((c) => /\/auth\/v1\/(otp|resend|recover)/.test(c.url()))).toHaveLength(0); // no email on a normal sign-in
     await page.reload();
     await expect(page.getByTestId("account")).toBeVisible();
@@ -141,8 +145,8 @@ test.describe("live site", () => {
     await openLogin(page, "/login/?mode=signup");
     await page.getByLabel(/Your name/).fill("Ravi Kumar");
     await page.getByLabel("Email").fill("ravi@example.com");
-    await page.getByTestId("signup-password").fill("Rangoli4ever");
-    await page.getByTestId("signup-password2").fill("Rangoli4ever");
+    await page.getByTestId("signup-password").fill("Rangoli#4ever");
+    await page.getByTestId("signup-password2").fill("Rangoli#4ever");
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await page.getByLabel(/type the code/).fill("12 34 56");
     await page.getByRole("button", { name: /Continue/ }).click();
@@ -164,16 +168,16 @@ test.describe("live site", () => {
     await page.goto("/auth/confirm/?token_hash=pkce_reset1234567890&type=recovery");
     await page.getByTestId("confirm-continue").click();
     await expect(page.getByTestId("login-new-password")).toBeVisible();
-    await page.getByTestId("new-password").fill("Mehendi2026");
-    await page.getByTestId("new-password2").fill("Mehendi2026");
+    await page.getByTestId("new-password").fill("Mehendi@2026");
+    await page.getByTestId("new-password2").fill("Mehendi@2026");
     await page.getByRole("button", { name: "Save new password" }).click();
     await expect(page.locator("p[role=alert]")).toContainText("different from the old one");
-    await page.getByTestId("new-password").fill("NayaPass99");
-    await page.getByTestId("new-password2").fill("NayaPass99");
+    await page.getByTestId("new-password").fill("NayaPass!99");
+    await page.getByTestId("new-password2").fill("NayaPass!99");
     await page.getByRole("button", { name: "Save new password" }).click();
     await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
     const put = calls.filter((c) => c.method() === "PUT" && c.url().endsWith("/auth/v1/user")).at(-1)!;
-    expect(put.postDataJSON()).toEqual({ password: "NayaPass99" });
+    expect(put.postDataJSON()).toEqual({ password: "NayaPass!99" });
     expect(put.headers()["authorization"]).toBe("Bearer test-access");
   });
 
@@ -181,7 +185,7 @@ test.describe("live site", () => {
     const calls = await fakeAuth(page);
     await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("sunita@example.com");
-    await page.getByTestId("login-password").fill("Mehendi2026");
+    await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await page.getByLabel(/Your name/).fill("Sunita Sharma");
     await page.getByRole("button", { name: /Continue/ }).click();
@@ -195,7 +199,7 @@ test.describe("live site", () => {
     await fakeAuth(page, { name: "Ravi" });
     await openLogin(page, `/login/?next=${encodeURIComponent("/join/?code=0a1b2c3d4e5f60718293a4b5")}`);
     await page.getByLabel("Email").fill("ravi@example.com");
-    await page.getByTestId("login-password").fill("Mehendi2026");
+    await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await expect(page).toHaveURL(/\/join\/\?code=0a1b2c3d4e5f60718293a4b5$/);
     // another website is never followed
@@ -220,14 +224,14 @@ test.describe("live site", () => {
     await fakeAuth(page, { notConfirmed: true, verifyFails: true, signupStatus: 429 });
     await openLogin(page, "/login/");
     await page.getByLabel("Email").fill("a@example.com");
-    await page.getByTestId("login-password").fill("Mehendi2026");
+    await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("verify your email first");
     await page.getByTestId("login-tab-signup").click();
     await page.getByLabel(/Your name/).fill("Asha");
     await page.getByLabel("Email").fill("asha@example.com");
-    await page.getByTestId("signup-password").fill("Diwali2026x");
-    await page.getByTestId("signup-password2").fill("Diwali2026x");
+    await page.getByTestId("signup-password").fill("Diwali!2026");
+    await page.getByTestId("signup-password2").fill("Diwali!2026");
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("Too many tries");
     await page.goto("/auth/confirm/?token_hash=pkce_old1234567890&type=email");
