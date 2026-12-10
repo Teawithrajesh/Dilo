@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Live Admin dashboard (PR `admin-live`, migration 0009 NOT applied yet — needs the founder's "Yes").**
+  `/admin/` on dilowish.com now uses the real account: tabs Overview (totals + by city), Invitations (change package),
+  Feedback, Early access, Survey; a Home card for admins. Reads only through new admin-only functions
+  (`admin_overview`, `admin_feedback`, `admin_early_access`, `admin_survey`, `admin_invitations`), each checking
+  `is_platform_admin()` on the server; nothing changes or deletes data; tables stay closed to everyone else.
+  DB tests 15/15 (both orders). Until 0009 is applied, the page shows an error for those lists.
 - **10 Dec — Founder is DILO Admin (live DB, founder's "Haan, mujhe admin bana do").** One row added to
   `platform_admins` (the founder's account, created 7 Dec). Now they can switch an invitation's package
   (Basic/Premium/Luxury) and open `/admin/`. Other users unchanged (Basic until payment, T7).
