@@ -6,6 +6,13 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Founder is DILO Admin (live DB, founder's "Haan, mujhe admin bana do").** One row added to
+  `platform_admins` (the founder's account, created 7 Dec). Now they can switch an invitation's package
+  (Basic/Premium/Luxury) and open `/admin/`. Other users unchanged (Basic until payment, T7).
+- **10 Dec — Reset link fix (PR `reset-link-fix`).** Logs showed the reset link was opened (Gmail → Supabase verify →
+  redirect) but no new password was ever saved: Supabase sent people to the home page (our `/auth/confirm/` address is
+  not yet on its Redirect URLs list), where the `#access_token` was ignored. Now any page forwards such links to
+  `/auth/confirm/` → "Choose a new password". Founder should still add the Redirect URLs (docs/password-login-setup.md).
 - **10 Dec — State + city picker (PR `city-state`).** Founder: "State complete नहीं है". Now: pick the **State / UT
   first** (all 28 states + 8 UTs + Outside India), then its city (~440 cities, each state also has "Other city in …").
   `lib/cities.ts` + `components/app/CityPicker.tsx`, used in New community and the Survey. Old city ids unchanged;
