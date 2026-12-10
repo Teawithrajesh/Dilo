@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
-import { CITIES } from "@/lib/cities";
+import { CityPicker } from "@/components/app/CityPicker";
 import { callNumber, insertRow, remoteEnabled } from "@/lib/remote";
 import { PRIVACY_VERSION } from "@/lib/site";
 import { cleanContact, COMMENT_MAX, GIFT_LIMIT, GIFT_SPARKLES, QUESTIONS, surveyRow, visibleQuestions, type Answers, type QuestionId } from "@/lib/survey";
@@ -234,13 +234,9 @@ export default function Survey() {
               नाम · Name
               <input autoComplete="name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="जैसे: रीना" className={`${box} mt-2 min-h-12`} />
             </label>
-            <label className="mt-4 block text-small font-semibold">
-              शहर · City
-              <select value={city} onChange={(e) => setCity(e.target.value)} className={`${box} mt-2 min-h-12 [&>option]:bg-navy`}>
-                <option value="">चुनें · Choose</option>
-                {CITIES.map((c) => <option key={c.id} value={c.id}>{c.en} · {c.hi}</option>)}
-              </select>
-            </label>
+            <div className="mt-4">
+              <CityPicker value={city} onChange={setCity} selectClass={`${box} mt-2 min-h-12`} />
+            </div>
             <label className={`mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-small transition ${wantsGift ? "border-[#ff7a59] bg-gradient-to-r from-[#ff4f8f]/15 to-orange/10" : "border-white/15 bg-white/[0.05]"}`}>
               <input type="checkbox" checked={wantsGift} onChange={(e) => setWantsGift(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#fe8f02]" />
               <span>

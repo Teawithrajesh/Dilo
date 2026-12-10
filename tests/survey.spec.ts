@@ -53,6 +53,7 @@ test("the full survey, one question per screen, with the gift", async ({ page })
 
   await expect(page.getByTestId("survey-about")).toBeVisible();
   await page.getByLabel("नाम · Name").fill("Reena");
+  await page.getByLabel("राज्य · State").selectOption("rj");
   await page.getByLabel("शहर · City").selectOption("jaipur");
   await expect(page.getByLabel("Phone या Email")).toHaveCount(0); // only after the tick
   await page.getByRole("checkbox").check();

@@ -30,6 +30,8 @@ test("a new group can pick its city; the admin's count updates", async ({ page }
   await expect(page.getByLabel("शहर · City (optional)")).toBeVisible();
   await expect(page.getByText("ये group किसी search में नहीं दिखेगा")).toBeVisible();
   await page.getByLabel("Community name").fill("Indore Cousins");
+  await expect(page.getByLabel("शहर · City (optional)")).toBeDisabled(); // state first
+  await page.getByLabel("राज्य · State (optional)").selectOption("mp");
   await page.getByLabel("शहर · City (optional)").selectOption("indore");
   await page.getByRole("button", { name: "Create community" }).click();
   await expect(page).toHaveURL(/\/community\/\?id=/);
@@ -53,4 +55,15 @@ test("city totals: biggest first, 'Not set' last, next-90-days counted", () => {
   expect(rows[0]).toMatchObject({ communities: 2, members: 6, soon: 1, kinds: { wedding: 1, birthday: 1, engagement: 0, anniversary: 0 } });
   expect(rows[2].communities).toBe(2); // no city + an unknown city both count as "Not set"
   expect(rows[1].soon).toBe(0); // past dates are not "soon"
+});
+
+test("every state and UT is in the list, each with its cities and an 'Other city' choice; old city ids still work", async () => {
+  const { STATES, CITIES, citiesOf } = await import("../lib/cities");
+  expect(STATES.filter((s) => s.id !== "abroad")).toHaveLength(36); // 28 states + 8 union territories
+  for (const s of STATES) expect(citiesOf(s.id).length).toBeGreaterThan(0);
+  const ids = CITIES.map((c) => c.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const id of ids) expect(id).toMatch(/^[a-z]{2,30}$/); // the database only accepts these
+  for (const old of ["jaipur", "delhi", "indore", "pune", "abroad", "other"]) expect(ids).toContain(old);
+  expect(citiesOf("rj").map((c) => c.en)).toEqual(expect.arrayContaining(["Jaisalmer", "Bhilwara", "Other city in Rajasthan"]));
 });

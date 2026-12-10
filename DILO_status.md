@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — State + city picker (PR `city-state`).** Founder: "State complete नहीं है". Now: pick the **State / UT
+  first** (all 28 states + 8 UTs + Outside India), then its city (~440 cities, each state also has "Other city in …").
+  `lib/cities.ts` + `components/app/CityPicker.tsx`, used in New community and the Survey. Old city ids unchanged;
+  no database change (ids still a–z, 2–30 letters).
 - **10 Dec — Premium login + better screen order (PR `login-premium`).** New shared look `components/auth/AuthShell.tsx`
   (glass card, icons in fields, gradient button, live password checklist, full-width Cloudflare check, desktop brand
   panel) for `/login/` and `/auth/confirm/`. Order now: Splash → Welcome → "Start free" opens **Create account**
