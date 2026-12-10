@@ -26,7 +26,7 @@ function View({ id, template }: { id: string; template: string }) {
   return (
     <>
       <InvitationRenderer inv={inv} mode="full" />
-      {id && <p className="pointer-events-none fixed left-1/2 top-10 z-40 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-tiny font-bold tracking-widest text-white" data-testid="view-draft">DRAFT PREVIEW · not public</p>}
+      {id && <p className="pointer-events-none fixed left-3 top-12 z-40 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-tiny font-bold tracking-wider text-white" data-testid="view-draft">DRAFT · not public</p>}
       <Link
         href={id ? `/studio/edit/?id=${id}` : "/studio/"}
         className="fixed bottom-4 left-4 z-40 inline-flex min-h-11 items-center gap-1 rounded-full border border-white/20 bg-black/60 px-4 text-small font-semibold text-white backdrop-blur"

@@ -235,6 +235,10 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   const player = useRef<Player | null>(null);
   const [music, setMusic] = useState(false);
 
+  // A full-page invitation always starts at the top (cover first). Moving here from a scrolled page
+  // (e.g. the builder's "Preview ▶") used to keep the old scroll position and show the end first.
+  useEffect(() => { if (mode === "full") window.scrollTo(0, 0); }, [mode, inv.id]);
+
   // Music: stops when the design changes, music is turned off, or the guest leaves.
   useEffect(() => {
     return () => { player.current?.stop(); player.current = null; setMusic(false); };
@@ -262,6 +266,8 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   const E = (hi: string, en: string) => (lang === "hi" ? hi : en);
   const wedding = inv.occasion === "wedding";
   const title = inviteTitle(inv);
+  /** Long names get a smaller cover font so they never run into the cover's decorations. */
+  const longNames = wedding ? Math.max(inv.nameA.length, inv.nameB.length) > 12 || inv.nameA.length + inv.nameB.length > 22 : inv.nameA.length > 14;
   const initials = wedding ? `${(inv.nameA[0] || "").toUpperCase()}${(inv.nameB[0] || "").toUpperCase()}` : (inv.nameA[0] || "").toUpperCase();
   const has = (s: string) => t.sections.includes(s as never);
   const story = (inv.story ?? []).filter((x) => x.photo || x.caption || x.year);
@@ -362,7 +368,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
           <div className="inv-cover-in">
             {pass && <p className="inv-for" data-testid="inv-for-cover"><span lang="hi">{pass.name}, आप आमंत्रित हैं</span><small>{pass.name}, you are invited</small></p>}
             <p className="inv-pre">{t.coverPre ? <span className="inv-pre-own">{t.coverPre}</span> : wedding ? <><span lang="hi">शुभ विवाह</span> · A wedding invitation</> : <>A birthday invitation</>}</p>
-            <p className="inv-cover-names">{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
+            <p className="inv-cover-names" data-long={longNames || undefined}>{wedding ? <>{inv.nameA || "—"}<i>&amp;</i>{inv.nameB || "—"}</> : <>{inv.nameA || "—"}{inv.age && <i>{inv.age}</i>}</>}</p>
             {cover === "envelope" && (
               <div className="inv-env">
                 <div className="back" /><div className="card">{initials}</div><div className="pocket" /><div className="flap" />
