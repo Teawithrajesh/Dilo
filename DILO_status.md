@@ -6,8 +6,11 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
-- **10 Dec — Migration 0008 + website (PR `invite-0008`). 0008 is NOT live yet: it needs the founder's approval, and
-  it must be applied BEFORE this PR is merged** (otherwise the new buttons on dilowish.com get "function not found").
+- **10 Dec — Migration 0008 + website (PR #69 `invite-0008`). 0008 is LIVE (applied 10 Dec with the founder's "Yes").**
+  Verified on the live project: packages basic/premium/luxury passes = false/true/true; RLS on the new table; anon can
+  only call `open_guest_pass` and `submit_guest_pass_rsvp`; security advisor shows only the known kinds of notes
+  (SECURITY DEFINER functions callable by design, leaked-password check N/A, `platform_admins` no-policy INFO).
+  Existing data untouched (feedback 1, early_access 2, invitations 0). PR #69 can now be merged.
   - `unpublish_invitation`: "Take the link down" in the Share panel; versions stay, publishing again brings the same link back.
   - `delete_invitation`: Delete in My invitations (asks first); photos are removed through Storage first, then the row
     with its versions, replies and guest passes (cascade).

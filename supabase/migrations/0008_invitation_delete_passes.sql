@@ -1,4 +1,4 @@
--- Invitations, part 2 (10 Dec 2026, Phase C). NOT applied to the live project until the founder approves.
+-- Invitations, part 2 (10 Dec 2026, Phase C). APPLIED to the live project on 10 Dec 2026 (founder's approval).
 -- Adds what 0007 left out:
 --   1. unpublish_invitation  — takes the public link down (the versions stay, so it can be published again later).
 --   2. delete_invitation     — removes an invitation for good, with its versions, photos list, replies and guest passes.
