@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Celebration } from "@/lib/celebrations";
 import { useDemo } from "@/lib/demo/store";
 import { Panel } from "@/components/celebrate/Theme";
@@ -39,8 +39,10 @@ export function Contributions({ eventId, c }: { eventId: string; c: Celebration 
   const [anonymous, setAnonymous] = useState(d.anonymousByDefault);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const myPhoto = d.me?.photo;
+  /** The giver said "don't show my photo": a photo that finishes processing later must not tick it again. */
+  const saidNo = useRef(false);
 
-  function reset() { setWishId(""); setMessage(""); setPhoto(undefined); setShowPhoto(false); setAnonymous(d.anonymousByDefault); }
+  function reset() { saidNo.current = false; setWishId(""); setMessage(""); setPhoto(undefined); setShowPhoto(false); setAnonymous(d.anonymousByDefault); }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -96,12 +98,12 @@ export function Contributions({ eventId, c }: { eventId: string; c: Celebration 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {photo || myPhoto ? <img src={photo ?? myPhoto} alt="" className="h-full w-full object-cover" /> : (d.me?.short[0] ?? "?")}
                 </span>
-                <ImagePick label="Add a selfie or photo for the card" onPick={(u) => { setPhoto(u); setShowPhoto(true); }} testId="giver-photo" className={`${chip} border border-white/20`}>
+                <ImagePick label="Add a selfie or photo for the card" onPick={(u) => { setPhoto(u); if (!saidNo.current && !anonymous) setShowPhoto(true); }} testId="giver-photo" className={`${chip} border border-white/20`}>
                   📷 {photo ? "Change photo" : myPhoto ? "Use another photo" : "Add a selfie"}
                 </ImagePick>
               </div>
               <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-small">
-                <input type="checkbox" checked={showPhoto} onChange={(e) => setShowPhoto(e.target.checked)} disabled={!photo && !myPhoto} className="h-5 w-5 accent-[#fe8f02]" data-testid="photo-consent" />
+                <input type="checkbox" checked={showPhoto} onChange={(e) => { saidNo.current = !e.target.checked; setShowPhoto(e.target.checked); }} disabled={!photo && !myPhoto} className="h-5 w-5 accent-[#fe8f02]" data-testid="photo-consent" />
                 <span>
                   Yes, show my photo on the thank-you card
                   <span className="block text-tiny text-white/60">{photo || myPhoto ? "Without this tick, the card shows your initial." : "No photo? The card shows your initial."}</span>

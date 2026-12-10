@@ -165,3 +165,20 @@ export function passView(inv: Invitation, pass: GuestPass): Invitation {
 /** The reply key for a family, so their reply shows next to their name in the host's list. */
 export const passReplyId = (code: string) => `pass:${code}`;
 export const passPath = (slug: string, code: string) => `${publicPath(slug)}&g=${encodeURIComponent(code)}`;
+
+/** Deleting an invitation also takes its link down, so no orphan page stays live that its owner can no longer edit.
+ *  Removes the published versions, RSVP replies, guest passes and package choice (only on this phone, demo). */
+export function unpublish(invId: string) {
+  const all = allPublished();
+  const p = Object.values(all).find((x) => x.invId === invId);
+  try {
+    if (p) {
+      delete all[p.slug];
+      localStorage.setItem(PUB, JSON.stringify(all));
+      localStorage.removeItem(RSVP + p.slug);
+      localStorage.removeItem(PASSES + p.slug);
+    }
+    const pk = read<Record<string, string>>(PKG, {});
+    if (invId in pk) { delete pk[invId]; localStorage.setItem(PKG, JSON.stringify(pk)); }
+  } catch { /* storage blocked: nothing to remove */ }
+}

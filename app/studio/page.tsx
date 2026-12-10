@@ -6,19 +6,33 @@ import { useEffect, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
 import { createDraft, deleteDraft, duplicateDraft, inviteTitle, readDrafts } from "@/lib/invite/drafts";
 import { OCCASIONS, occasionById } from "@/lib/invite/occasions";
+import { publicPath, publishedFor, unpublish, type Published } from "@/lib/invite/publish";
 import { COMMUNITY_LABEL, templateById, templatesFor, type Community } from "@/lib/invite/templates";
 import type { Invitation, OccasionId } from "@/lib/invite/types";
 
 // Invitation Studio home: pick an occasion, pick a design, or continue a draft.
 // Phase 1 (demo): drafts are kept on this phone; publishing a link comes with real accounts.
 
+const PICK = "dilo-studio-pick";
+
 export default function Studio() {
   const router = useRouter();
   const [occasion, setOccasion] = useState<OccasionId>("wedding");
   const [community, setCommunity] = useState<Community>("all");
   const [drafts, setDrafts] = useState<Invitation[]>([]);
+  const [pubs, setPubs] = useState<Record<string, Published | undefined>>({});
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setDrafts(readDrafts()), []);
+  const refresh = () => { const d = readDrafts(); setDrafts(d); setPubs(Object.fromEntries(d.map((x) => [x.id, publishedFor(x.id)]))); };
+  useEffect(() => {
+    refresh();
+    // Coming back (e.g. after Preview) keeps the occasion and community the visitor chose.
+    try {
+      const s = JSON.parse(sessionStorage.getItem(PICK) ?? "null");
+      if (s && OCCASIONS.some((o) => o.id === s.o && o.ready)) setOccasion(s.o);
+      if (s && s.c in COMMUNITY_LABEL) setCommunity(s.c);
+    } catch { /* storage blocked */ }
+  }, []);
+  useEffect(() => { try { sessionStorage.setItem(PICK, JSON.stringify({ o: occasion, c: community })); } catch { /* storage blocked */ } }, [occasion, community]);
 
   function use(templateId: string) {
     const d = createDraft(templateId);
@@ -61,12 +75,20 @@ export default function Studio() {
               {drafts.map((d) => (
                 <li key={d.id} className="rounded-3xl border border-white/10 bg-white/[0.05] p-4" data-testid="studio-draft">
                   <p className="font-display font-bold">{inviteTitle(d)}</p>
-                  <p className="text-tiny text-white/60">{templateById(d.template)?.name} · Draft on this phone</p>
+                  <p className="text-tiny text-white/60" data-testid="studio-draft-state">
+                    {templateById(d.template)?.name} · {pubs[d.id] ? <span className="font-semibold text-[#9be7b8]">Published · link is live</span> : "Draft on this phone, not shared yet"}
+                  </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-small font-semibold">
                     <Link href={`/studio/edit/?id=${d.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Edit</Link>
                     <Link href={`/studio/view/?id=${d.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Preview</Link>
-                    <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4" onClick={() => { duplicateDraft(d.id); setDrafts(readDrafts()); }}>Duplicate</button>
-                    <button type="button" className="inline-flex min-h-11 items-center rounded-full px-4 text-[#ffd0da]" onClick={() => { if (window.confirm("Delete this invitation from this phone?")) { deleteDraft(d.id); setDrafts(readDrafts()); } }}>Delete</button>
+                    <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4" onClick={() => { if (!duplicateDraft(d.id)) setError("This phone is out of space. Remove a photo and try again."); refresh(); }}>Duplicate</button>
+                    {pubs[d.id] && <Link href={publicPath(pubs[d.id]!.slug)} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Open link</Link>}
+                    <button type="button" className="inline-flex min-h-11 items-center rounded-full px-4 text-[#ffd0da]" onClick={() => {
+                      const msg = pubs[d.id]
+                        ? "Delete this invitation? Its shared link will stop working, and its RSVP replies and guest list will be deleted too. This can't be undone."
+                        : "Delete this invitation from this phone? This can't be undone.";
+                      if (window.confirm(msg)) { deleteDraft(d.id); unpublish(d.id); refresh(); }
+                    }}>Delete</button>
                   </div>
                 </li>
               ))}
