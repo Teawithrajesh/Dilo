@@ -63,6 +63,7 @@ test("a family's link shows their name, only their functions, and caps the RSVP 
 test("the general link still shows every function; a switched-off or made-up pass shows nothing", async ({ page, context }) => {
   await publishRoyal(page);
   const link = await addSharma(page);
+  await expect(page.getByTestId("share-url")).toHaveText(/\/i\/\?s=/); // filled in after the panel opens
   const general = (await page.getByTestId("share-url").textContent())!;
   const guest = await context.newPage();
   await guest.goto(general);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
+import { demoAllowed } from "@/lib/auth";
 import { Icon } from "@/components/Icon";
 import { insertRow, remoteEnabled } from "@/lib/remote";
 import { PRIVACY_VERSION } from "@/lib/site";
@@ -62,9 +63,11 @@ export default function EarlyAccess() {
           <div role="status" className="mt-8 rounded-3xl border border-white/10 bg-white/[0.05] p-6 text-center" data-testid="early-access-done">
             <p className="text-[2.2rem]" aria-hidden>{state === "done" ? "🎉" : "🙂"}</p>
             <p className="mt-2 font-display text-heading font-bold">{state === "done" ? "You're on the list!" : "You're already on the list"}</p>
-            <p className="mt-2 text-small text-white/70">We&apos;ll email you as soon as DILO opens for families. Until then, try the demo and tell us what you think.</p>
+            <p className="mt-2 text-small text-white/70">We&apos;ll email you as soon as DILO opens for families. Until then, {demoAllowed() ? "try the demo" : "make an invitation"} and tell us what you think.</p>
             <div className="mt-6 grid gap-2">
-              <Link href="/signin/" className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange font-display font-bold text-navy">Try the demo</Link>
+              {demoAllowed()
+                ? <Link href="/signin/" className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange font-display font-bold text-navy">Try the demo</Link>
+                : <Link href="/invitations/" className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange font-display font-bold text-navy">See invitation designs</Link>}
               <Link href="/feedback/" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 font-semibold">Send feedback</Link>
             </div>
           </div>

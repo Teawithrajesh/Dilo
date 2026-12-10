@@ -68,12 +68,17 @@ test("no internet: a clear message, and sending again works", async ({ page }) =
   await expect(page.getByTestId("feedback-thanks")).toBeVisible();
 });
 
-test("the live admin page points to Supabase for feedback", async ({ page }) => {
-  await page.goto("/signin/");
-  await page.getByRole("button", { name: /^DILO Admin/ }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByTestId("admin-card").click();
-  await expect(page.getByTestId("supabase-link")).toHaveAttribute("href", /supabase\.com\/dashboard\/project\/ieaczkseiggwyaetjcdd/);
+test("the live site has no demo people: every sign-in goes to the email login (founder, 10 Dec)", async ({ page }) => {
+  await page.goto("/signin/?next=%2Fhome%2F");
+  await expect(page).toHaveURL(/\/login\/\?next=%2Fhome%2F$/);
+  await expect(page.getByRole("button", { name: /Priya Sharma|DILO Admin/ })).toHaveCount(0);
+  await page.goto("/home/");
+  await expect(page).toHaveURL(/\/login\//);
+  await expect(page.getByTestId("demo-banner")).toHaveCount(0);
+  await expect(page.getByTestId("live-banner")).toBeVisible();
+  await page.goto("/welcome/");
+  await expect(page.getByText("Try the demo")).toHaveCount(0);
+  await expect(page.getByText("Prototype on demo data")).toHaveCount(0);
 });
 
 test("the survey on the live site goes to Supabase (insert only) and shows gifts left", async ({ page }) => {

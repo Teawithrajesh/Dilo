@@ -108,6 +108,12 @@ T16. **(9 Dec 2026) No Wish Box in invitations.** Founder: remove it from the in
      "I gave · मैंने दिया" record (decision 3) stay as they are. (The live database function `invitation_apply_package`
      still clears a `wishes` field if one is ever sent; that is harmless and needs no migration.)
 
+T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
+     "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
+     sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says
+     "EARLY VERSION" instead of "DEMO DATA". The phone build (`preview/`) and the tests keep the demo unchanged. The live
+     database had no demo accounts to delete (only one real account, which was kept).
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

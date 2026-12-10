@@ -186,13 +186,13 @@ test.describe("live site, real account", () => {
     await expect(page.locator("main [role=alert]").filter({ hasText: "Daily limit reached" })).toBeVisible();
   });
 
-  test("signing out returns to the demo", async ({ page }) => {
+  test("signing out goes to the email login; no demo people on the live site", async ({ page }) => {
     await realAccount(page);
     await page.goto("/profile/");
     await page.getByRole("button", { name: "Sign out" }).click();
-    await expect(page).toHaveURL(/\/signin\/$/);
-    await expect(page.getByRole("button", { name: /^Priya Sharma/ })).toBeVisible();
-    await expect(page.getByTestId("demo-banner")).toBeVisible();
+    await expect(page).toHaveURL(/\/login\//);
+    await expect(page.getByRole("button", { name: /^Priya Sharma/ })).toHaveCount(0);
+    await expect(page.getByTestId("demo-banner")).toHaveCount(0);
   });
 
   test("invite link: create, share on WhatsApp, switch off", async ({ page }) => {

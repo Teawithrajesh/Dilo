@@ -6,6 +6,10 @@ import { CelebrationIcon } from "@/components/celebrate/CelebrationIcon";
 import { celebrations } from "@/lib/celebrations";
 import { AccountDeleted } from "@/components/app/AccountDeleted";
 
+// Server-rendered page: lib/auth is client-only, so read the same build setting here.
+// Live site (Supabase settings present) = real accounts only, no demo people.
+const demoAllowed = () => !(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
 export const metadata = { title: "DILO · Together, We Make Dreams Come True" };
 
 const nav = [
@@ -262,10 +266,10 @@ export default function Welcome() {
             <h2 className="text-balance text-title font-extrabold sm:text-display">
               आपके परिवार का अगला <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">celebration कब है?</span>
             </h2>
-            <p className="mt-3 text-white/70">DILO is opening to its first families soon. Join the list, and try the demo today.</p>
+            <p className="mt-3 text-white/70">{demoAllowed() ? "DILO is opening to its first families soon. Join the list, and try the demo today." : "DILO is opening to its first families soon. Join the list, or sign in with your email."}</p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <PrimaryButton href="/early-access/">Get early access</PrimaryButton>
-              <GhostButton href="/signin/">Try the demo</GhostButton>
+              {demoAllowed() ? <GhostButton href="/signin/">Try the demo</GhostButton> : <GhostButton href="/login/">Sign in</GhostButton>}
             </div>
           </div>
         </section>
@@ -288,7 +292,7 @@ export default function Welcome() {
             <Link href="/privacy/" className="inline-flex min-h-11 items-center hover:text-white">Privacy</Link>
           </nav>
         </div>
-        <p className="mt-8 text-center text-tiny text-white/60">© 2026 DILO · Prototype on demo data</p>
+        <p className="mt-8 text-center text-tiny text-white/60">© 2026 DILO · {demoAllowed() ? "Prototype on demo data" : "Early version"}</p>
       </footer>
     </div>
   );

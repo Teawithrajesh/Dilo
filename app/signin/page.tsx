@@ -8,8 +8,23 @@ import { Avatar } from "@/components/app/Avatar";
 import { Icon } from "@/components/Icon";
 import { people } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { demoAllowed } from "@/lib/auth";
+
+/** Live site: no demo people. Every "sign in" goes to the real email-code login, keeping ?next=. */
+function ToLogin() {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.get("next")) q.set("next", "/home/"); // "Sign in" from the app: back to the app afterwards
+    window.location.replace(`/login/?${q.toString()}`);
+  }, []);
+  return <main className="min-h-[calc(100dvh-2rem)] bg-navy" aria-busy="true" data-testid="signin-to-login" />;
+}
 
 export default function SignIn() {
+  return demoAllowed() ? <DemoSignIn /> : <ToLogin />;
+}
+
+function DemoSignIn() {
   const { signIn, live, ready } = useDemo();
   const router = useRouter();
   // Signed in with a real account: no demo people, straight to your own DILO.
