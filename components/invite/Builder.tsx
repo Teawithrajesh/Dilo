@@ -7,7 +7,10 @@ import { InvitationRenderer } from "./InvitationRenderer";
 import { SharePanel } from "./SharePanel";
 import { blankEvent, duplicateDraft, getDraft, inviteTitle, LIMITS, MAX_EVENTS, MAX_FAMILY, MAX_GALLERY, MAX_STORY, newId, safeMapLink, saveDraft } from "@/lib/invite/drafts";
 import { PACKAGE_IDS, PACKAGES, packageLosses, type PackageId } from "@/lib/invite/packages";
-import { getPackage, hasUnpublished, publish, publishedFor, setPackage, type Published } from "@/lib/invite/publish";
+import { getPackage, hasUnpublished, publish, publishedFor, setPackage, type GuestReply, type Published } from "@/lib/invite/publish";
+import * as cloud from "@/lib/invite/cloud";
+import { hasSession } from "@/lib/auth";
+import { mediaSrc, useMedia, useMediaUrls } from "./useMedia";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
 import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
@@ -75,7 +78,19 @@ function DeviceFrame({ device, children }: { device: Device; children: React.Rea
 
 export function Builder({ id }: { id: string }) {
   const router = useRouter();
+  /** Live site + an account invitation id: saved in the customer's account. Otherwise: on this phone (demo). */
+  const inCloud = cloud.cloudEnabled() && cloud.isCloudId(id);
   const [inv, setInv] = useState<Invitation | null | undefined>(undefined);
+  const [needSignIn, setNeedSignIn] = useState(false);
+  const [loadErr, setLoadErr] = useState("");
+  const [saveErr, setSaveErr] = useState("");
+  const [admin, setAdmin] = useState(false);
+  const [cloudReplies, setCloudReplies] = useState<GuestReply[]>([]);
+  /** Account: are there saved changes the link doesn't show yet? */
+  const [dirty, setDirty] = useState(false);
+  const seen = useRef("");
+  const [publishing, setPublishing] = useState(false);
+  const saving = useRef<Promise<boolean> | null>(null);
   const [past, setPast] = useState<Invitation[]>([]);
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pkg, setPkg] = useState<PackageId>("premium");
@@ -93,11 +108,54 @@ export function Builder({ id }: { id: string }) {
   const [photoMsg, setPhotoMsg] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
 
-  useEffect(() => { fresh.current = true; setInv(getDraft(id) ?? null); setPast([]); setPkg(getPackage(id)); setPub(publishedFor(id)); }, [id]);
+  const shown = useMedia(inv);
+  const urls = useMediaUrls(inv);
+  const img = (v?: string) => mediaSrc(urls, v);
+
+  useEffect(() => {
+    fresh.current = true; setPast([]);
+    if (!inCloud) { setInv(getDraft(id) ?? null); setPkg(getPackage(id)); setPub(publishedFor(id)); return; }
+    if (!hasSession()) { setNeedSignIn(true); setInv(null); return; }
+    let live = true;
+    void (async () => {
+      const r = await cloud.loadOne(id);
+      if (!live) return;
+      if (!r.ok) { setLoadErr(r.error); setInv(null); return; }
+      if (!r.value) { setInv(null); return; }
+      const c = r.value;
+      seen.current = c.seen;
+      setPkg(c.pkg);
+      setDirty(!c.publishedAt || c.seen > c.publishedAt);
+      setInv(c.inv);
+      const p = await cloud.publishedInfo(c);
+      if (live && p.ok) setPub(p.value);
+      if (live) setAdmin(await cloud.amAdmin());
+    })();
+    return () => { live = false; };
+  }, [id, inCloud]);
+
+  /** Account: one save at a time, each sending the time the database gave us last (so two phones never overwrite). */
+  const saveCloud = async (): Promise<boolean> => {
+    while (saving.current) await saving.current;
+    const next = pending.current;
+    if (!next) return true;
+    pending.current = null;
+    saving.current = (async () => {
+      const r = await cloud.saveDraft(next, seen.current);
+      if (r.ok) { seen.current = r.value; setSaved("saved"); setSaveErr(""); setDirty(true); return true; }
+      pending.current ??= next;
+      setSaved("error"); setSaveErr(r.error);
+      return false;
+    })();
+    const ok = await saving.current;
+    saving.current = null;
+    return ok;
+  };
 
   /** Writes the waiting change now (manual Save, leaving the page, publishing). */
   const flush = () => {
     window.clearTimeout(timer.current);
+    if (inCloud) { void saveCloud(); return !pending.current; }
     const next = pending.current;
     if (!next) return true;
     pending.current = null;
@@ -126,6 +184,17 @@ export function Builder({ id }: { id: string }) {
   }, []);
 
   if (inv === undefined) return <div className="min-h-[calc(100dvh-2rem)] bg-navy" aria-busy="true" />;
+  if (!inv && inCloud) {
+    return (
+      <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-6 text-center text-white" data-testid="builder-cloud-missing">
+        <div>
+          <p className="font-display text-heading font-bold">{needSignIn ? "Please sign in to edit your invitation" : loadErr ? "Couldn't open your invitation" : "This invitation isn't in your account"}</p>
+          <p className="mt-2 text-small text-white/70">{needSignIn ? "Your invitations are saved in your DILO account." : loadErr || "It may belong to another account, or the link is wrong."}</p>
+          <Link href={needSignIn ? `/login/?next=${encodeURIComponent(`/studio/edit/?id=${id}`)}` : "/invitations/"} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-orange px-6 font-display font-bold text-navy">{needSignIn ? "Sign in" : "My invitations"}</Link>
+        </div>
+      </main>
+    );
+  }
   if (!inv) {
     return (
       <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-6 text-center text-white">
@@ -142,17 +211,45 @@ export function Builder({ id }: { id: string }) {
   const can = PACKAGES[pkg].can;
   const minPkg = (ok: (c: typeof can) => boolean) => PACKAGE_IDS.find((p) => ok(PACKAGES[p].can)) ?? "luxury";
   const lockFor = (ok: (c: typeof can) => boolean) => (ok(can) ? undefined : minPkg(ok));
-  const unpublished = hasUnpublished(cur, pkg);
+  const unpublished = inCloud ? !pub || dirty : hasUnpublished(cur, pkg);
   const gallery = cur.gallery ?? [];
-  const choosePkg = (p: PackageId) => { setPkg(p); setPackage(cur.id, p); };
-  function doPublish(force = false) {
+  // Account: the package is set on the server (after a purchase; no payment yet, T7). Only a DILO admin may change it.
+  const pkgLocked = inCloud && !admin;
+  const choosePkg = async (p: PackageId) => {
+    if (!inCloud) { setPkg(p); setPackage(cur.id, p); return; }
+    if (!admin) return;
+    const r = await cloud.adminSetPackage(cur.id, p);
+    if (r.ok) setPkg(p); else setSaveErr(r.error);
+  };
+  async function doPublish(force = false) {
     const losses = packageLosses(cur, pkg);
     if (losses.length && !force) { setConfirmLoss(losses); return; }
     setConfirmLoss(null);
-    flush();
-    const p = publish(cur, pkg);
-    if (!p) { setPubMsg("This phone is out of space. Remove a photo and try again."); return; }
-    setPub(p); setPubMsg("Published. Your link shows the new version now."); setPanel(true);
+    if (!inCloud) {
+      flush();
+      const p = publish(cur, pkg);
+      if (!p) { setPubMsg("This phone is out of space. Remove a photo and try again."); return; }
+      setPub(p); setPubMsg("Published. Your link shows the new version now."); setPanel(true);
+      return;
+    }
+    if (publishing) return;
+    setPublishing(true);
+    window.clearTimeout(timer.current);
+    const ok = await saveCloud();
+    const r = ok ? await cloud.publishInvitation(cur.id) : null;
+    if (!r?.ok) { setPublishing(false); setSaveErr(r ? r.error : saveErr || "Couldn't save. Please try again."); return; }
+    const row = await cloud.loadOne(cur.id);
+    const info = row.ok && row.value ? await cloud.publishedInfo(row.value) : null;
+    setPublishing(false);
+    if (row.ok && row.value) seen.current = row.value.seen;
+    if (info?.ok) setPub(info.value);
+    setDirty(false);
+    await openPanel();
+    setPubMsg("Published. Your link shows the new version now.");
+  }
+  async function openPanel() {
+    if (inCloud) { const r = await cloud.readReplies(cur.id); if (r.ok) setCloudReplies(r.value); }
+    setPanel(true);
   }
 
   /** Every change goes through here. Typing in the same field within a second counts as one undo step. */
@@ -184,6 +281,13 @@ export function Builder({ id }: { id: string }) {
     setPhotoBusy(true);
     try {
       const url = await compressPhoto(file);
+      if (inCloud) {
+        // Account: the photo goes to private storage; the invitation keeps only its path.
+        const up = await cloud.uploadPhoto(cur.id, url);
+        if (!up.ok) { setPhotoMsg(up.error); return; }
+        change(apply(up.path));
+        return;
+      }
       const next = { ...cur, ...apply(url) };
       if (!saveDraft(next)) { setPhotoMsg("This phone is out of space for more photos. Remove one and try again."); return; }
       change(apply(url));
@@ -203,7 +307,7 @@ export function Builder({ id }: { id: string }) {
           <Link href="/studio/" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold">← Studio</Link>
           <p className="truncate font-display text-small font-bold" data-testid="builder-title">{inviteTitle(cur)}</p>
           <span className="text-right text-tiny leading-tight text-white/70" role="status" data-testid="builder-saved">
-            {saved === "saving" ? "Saving…" : saved === "saved" ? "✓ Saved on this phone" : saved === "error" ? "Couldn't save" : "Draft"}
+            {saved === "saving" ? "Saving…" : saved === "saved" ? (inCloud ? "✓ Saved to your account" : "✓ Saved on this phone") : saved === "error" ? "Couldn't save" : inCloud ? "In your account" : "Draft"}
             <span className="block" data-testid="builder-pub-state">{!pub ? "Not published yet" : unpublished ? "● Changes not published" : "✓ Live version is up to date"}</span>
           </span>
         </div>
@@ -216,16 +320,27 @@ export function Builder({ id }: { id: string }) {
         </div>
       </header>
 
+      {saveErr && (
+        <p className="mx-auto mt-3 max-w-6xl rounded-2xl border border-[#ffb3a6]/40 bg-[#ffb3a6]/10 px-4 py-3 text-small text-[#ffd0da]" role="alert" data-testid="builder-error">
+          {saveErr}{/another device/i.test(saveErr) && <> <button type="button" className="ml-1 underline" onClick={() => window.location.reload()}>Reload</button></>}
+        </p>
+      )}
       <div className={`mx-auto grid gap-6 px-4 pt-6 ${device === "phone" ? "max-w-6xl lg:grid-cols-[1fr_400px]" : "max-w-[96rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"}`}>
         <form className={`space-y-5 ${tab === "edit" ? "" : "hidden lg:block"}`} onSubmit={(e) => e.preventDefault()} data-testid="builder-form">
           <section className="rounded-3xl border border-[#e8d6ac]/30 bg-gradient-to-br from-[#e8d6ac]/10 to-transparent p-4 sm:p-5" aria-labelledby="pkg-h">
             <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#f3e2b3]">Package · पैकेज</p>
             <h2 id="pkg-h" className="mb-1 mt-0.5 font-display text-heading font-bold">What your invitation includes</h2>
-            <p className="mb-3 text-tiny text-white/65">Demo: no payment yet, so you can switch to try each one. The real check happens when you publish.</p>
+            {inCloud ? (
+              <p className="mb-3 text-tiny text-white/65" data-testid="builder-pkg-note">
+                {admin ? "DILO admin: you can set this invitation's package (no payment exists yet)." : `Your package: ${PACKAGES[pkg].name}. Upgrades open when payment is ready; until then DILO can upgrade it for you. Locked steps show what each package adds.`}
+              </p>
+            ) : (
+              <p className="mb-3 text-tiny text-white/65">Demo: no payment yet, so you can switch to try each one. The real check happens when you publish.</p>
+            )}
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Package">
               {PACKAGE_IDS.map((p) => (
-                <button key={p} type="button" role="radio" aria-checked={pkg === p} onClick={() => choosePkg(p)} data-testid={`pkg-${p}`}
-                  className={`rounded-2xl border p-3 text-left ${pkg === p ? "border-[#e8d6ac] bg-[#e8d6ac]/15" : "border-white/15 bg-white/[0.03]"}`}>
+                <button key={p} type="button" role="radio" aria-checked={pkg === p} onClick={() => void choosePkg(p)} data-testid={`pkg-${p}`} disabled={pkgLocked && pkg !== p}
+                  className={`rounded-2xl border p-3 text-left disabled:opacity-50 ${pkg === p ? "border-[#e8d6ac] bg-[#e8d6ac]/15" : "border-white/15 bg-white/[0.03]"}`}>
                   <span className="block font-display font-bold">{PACKAGES[p].name} <span className="font-normal text-white/60">· {PACKAGES[p].hi}</span></span>
                   <span className="mt-1 block text-tiny text-white/70">{PACKAGES[p].blurb}</span>
                 </button>
@@ -288,7 +403,7 @@ export function Builder({ id }: { id: string }) {
                     <div className="flex items-center gap-3">
                       <div className="grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-t-full border border-white/20 bg-white/[0.05]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {cur[ph] ? <img src={cur[ph]} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>📷</span>}
+                        {cur[ph] ? <img src={img(cur[ph])} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>📷</span>}
                       </div>
                       <label className={`${small} ${can.photos ? "cursor-pointer" : "pointer-events-none opacity-40"} bg-white/10`}>
                         {cur[ph] ? "Change" : can.photos ? `${k === "A" ? "Bride" : "Groom"} photo` : "🔒 Photo (Premium)"}
@@ -332,7 +447,7 @@ export function Builder({ id }: { id: string }) {
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {e.photo && <img src={e.photo} alt="" className="h-11 w-16 rounded-lg object-cover" />}
+                    {e.photo && <img src={img(e.photo)} alt="" className="h-11 w-16 rounded-lg object-cover" />}
                     <label className={`${small} ${can.photos ? "cursor-pointer" : "pointer-events-none opacity-40"}`}>
                       {e.photo ? "Change photo" : can.photos ? "📷 Function photo" : "🔒 Photo (Premium)"}
                       <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Function ${i + 1} photo`} disabled={photoBusy || !can.photos}
@@ -397,7 +512,7 @@ export function Builder({ id }: { id: string }) {
               <div className="flex items-center gap-3">
                 <div className="grid h-24 w-20 shrink-0 place-items-center overflow-hidden rounded-t-full border border-white/20 bg-white/[0.05]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {cur.coverPhoto ? <img src={cur.coverPhoto} alt="" className="h-full w-full object-cover" /> : <span aria-hidden className="text-2xl">📷</span>}
+                  {cur.coverPhoto ? <img src={img(cur.coverPhoto)} alt="" className="h-full w-full object-cover" /> : <span aria-hidden className="text-2xl">📷</span>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <label className={`${small} cursor-pointer bg-white/10`}>
@@ -415,7 +530,7 @@ export function Builder({ id }: { id: string }) {
                 <li key={x.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3" data-testid="builder-story-item">
                   <label className="relative grid h-24 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border border-dashed border-white/25 bg-white/[0.05] text-center text-tiny text-white/70">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" /> : <span>📷<br />Add photo</span>}
+                    {x.photo ? <img src={img(x.photo)} alt="" className="h-full w-full object-cover" /> : <span>📷<br />Add photo</span>}
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Photo ${i + 1}`} data-testid="builder-story-photo" disabled={photoBusy}
                       onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ story: story.map((y, j) => (j === i ? { ...y, photo: url } : y)) })); e.target.value = ""; }} />
                   </label>
@@ -470,7 +585,7 @@ export function Builder({ id }: { id: string }) {
                 <li key={x.id} className="relative" data-testid="builder-gallery-item">
                   <label className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-white/25 bg-white/[0.05] text-center text-tiny text-white/70">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" /> : <span>📷<br />{x.caption || "Add"}</span>}
+                    {x.photo ? <img src={img(x.photo)} alt="" className="h-full w-full object-cover" /> : <span>📷<br />{x.caption || "Add"}</span>}
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Gallery photo ${i + 1}`} disabled={photoBusy}
                       onChange={(e) => { void pickPhoto(e.target.files?.[0], (url) => ({ gallery: gallery.map((y, j) => (j === i ? { ...y, photo: url } : y)) })); e.target.value = ""; }} />
                   </label>
@@ -493,7 +608,7 @@ export function Builder({ id }: { id: string }) {
               ))}
             </div>
             <DeviceFrame device={device}>
-              <InvitationRenderer key={`${cur.template}-${cur.opening ?? ""}-${replay}`} inv={cur} mode="embedded" />
+              <InvitationRenderer key={`${cur.template}-${cur.opening ?? ""}-${replay}`} inv={shown ?? cur} mode="embedded" />
             </DeviceFrame>
             <div className="mx-auto mt-3 flex max-w-[380px] gap-2">
               <button type="button" className={`${small} flex-1`} onClick={() => setReplay((r) => r + 1)}>↺ Replay opening</button>
@@ -506,13 +621,18 @@ export function Builder({ id }: { id: string }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-navy/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           <button type="button" className={`${small} whitespace-nowrap`} onClick={undo} disabled={past.length === 0} data-testid="undo">↶ Undo</button>
-          <button type="button" className={`${small} hidden whitespace-nowrap sm:inline-flex`} onClick={() => { const c = duplicateDraft(cur.id); if (c) router.push(`/studio/edit/?id=${c.id}`); }}>Duplicate</button>
+          <button type="button" className={`${small} hidden whitespace-nowrap sm:inline-flex`} onClick={async () => {
+            if (!inCloud) { const c = duplicateDraft(cur.id); if (c) router.push(`/studio/edit/?id=${c.id}`); return; }
+            // Photos stay with the original (each invitation has its own photo folder).
+            const c = await cloud.createInvitation(cur.template, cloud.withMedia(cur, {}));
+            if (c.ok) router.push(`/studio/edit/?id=${c.value.inv.id}`); else setSaveErr(c.error);
+          }}>Duplicate</button>
           <button type="button" className={`${small} whitespace-nowrap`} onClick={() => flush()} data-testid="builder-save">Save</button>
           <Link href={`/studio/view/?id=${cur.id}`} onClick={() => flush()} className={`${small} ml-auto whitespace-nowrap`} data-testid="builder-preview-link">Preview ▶</Link>
-          {pub && <button type="button" className={`${small} whitespace-nowrap`} onClick={() => setPanel(true)} data-testid="builder-share">Share</button>}
-          <button type="button" onClick={() => doPublish()} data-testid="builder-publish"
+          {pub && <button type="button" className={`${small} whitespace-nowrap`} onClick={() => void openPanel()} data-testid="builder-share">Share</button>}
+          <button type="button" onClick={() => void doPublish()} data-testid="builder-publish" disabled={publishing} aria-busy={publishing}
             className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy">
-            {pub ? (unpublished ? "Publish changes" : "Published ✓") : "Publish"}
+            {publishing ? "Publishing…" : pub ? (unpublished ? "Publish changes" : "Published ✓") : "Publish"}
           </button>
         </div>
       </div>
@@ -523,13 +643,28 @@ export function Builder({ id }: { id: string }) {
             <p className="mt-2 text-small text-white/80">These will be left out of the published invitation: <b>{confirmLoss.join(", ")}</b>. They stay in your draft.</p>
             <div className="mt-4 flex gap-2">
               <button type="button" className={`${small} flex-1`} onClick={() => setConfirmLoss(null)}>Cancel</button>
-              <button type="button" className="min-h-11 flex-1 rounded-full bg-orange px-4 text-small font-extrabold text-navy" onClick={() => doPublish(true)} data-testid="builder-loss-ok">Publish anyway</button>
+              <button type="button" className="min-h-11 flex-1 rounded-full bg-orange px-4 text-small font-extrabold text-navy" onClick={() => void doPublish(true)} data-testid="builder-loss-ok">Publish anyway</button>
             </div>
           </div>
         </div>
       )}
       {panel && pub && (
         <SharePanel inv={cur} pub={pub} pkg={pkg} message={pubMsg} onClose={() => { setPanel(false); setPubMsg(""); }}
+          cloud={inCloud ? {
+            replies: cloudReplies,
+            restore: async (v) => {
+              const r = await cloud.restoreVersion(cur.id, v);
+              if (!r.ok) return r.error;
+              const row = await cloud.loadOne(cur.id);
+              if (!row.ok || !row.value) return "Restored, but please reload the page.";
+              const info = await cloud.publishedInfo(row.value);
+              seen.current = row.value.seen; pending.current = null; fresh.current = true;
+              setInv(row.value.inv); setDirty(false);
+              if (info.ok && info.value) setPub(info.value);
+              setPubMsg("Version restored. The link now shows it, and your draft matches it.");
+              return "";
+            },
+          } : undefined}
           onRestored={(p, content) => { setPub(p); setInv(content); setPubMsg(`Version restored. The link now shows it, and your draft matches it.`); }} />
       )}
     </div>
