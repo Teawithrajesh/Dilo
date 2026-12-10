@@ -126,6 +126,7 @@ export default function Profile() {
       <nav aria-label="Settings" className="divide-y divide-white/10 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
         <Link href="/settings/" className={row}><span>Privacy &amp; safety</span><Icon name="arrow" className="h-5 w-5 text-white/60" /></Link>
         {!d.isPlatformAdmin && <Link href="/sparkles/" className={row}><span>✨ My Sparkles</span><Icon name="arrow" className="h-5 w-5 text-white/60" /></Link>}
+        <Link href="/letter/" className={row} data-testid="profile-letter"><span>💌 Welcome letter · स्वागत पत्र</span><Icon name="arrow" className="h-5 w-5 text-white/60" /></Link>
         <Link href="/feedback/" className={row}><span>Send feedback</span><Icon name="arrow" className="h-5 w-5 text-white/60" /></Link>
         <button type="button" onClick={() => { if (d.me) resetTours(d.me.id); router.push("/home/"); }} className={`${row} w-full text-left`}>
           <span>🧭 Take the app tour</span><Icon name="arrow" className="h-5 w-5 text-white/60" />

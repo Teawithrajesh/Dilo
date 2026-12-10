@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { useDemo } from "@/lib/demo/store";
 import { welcomeLetter, type Lang } from "@/lib/welcomeLetter";
@@ -9,6 +10,8 @@ import { welcomeLetter, type Lang } from "@/lib/welcomeLetter";
 export default function LetterPage() {
   const { me } = useDemo();
   const [lang, setLang] = useState<Lang>("en");
+  const [welcome, setWelcome] = useState(false); // opened right after making the account
+  useEffect(() => setWelcome(new URLSearchParams(window.location.search).get("welcome") === "1"), []);
   const first = me ? me.name.split(" ")[0] : "";
   const l = welcomeLetter(first, lang);
   const ink = "#2b2118";
@@ -59,7 +62,13 @@ export default function LetterPage() {
           </div>
         </div>
       </article>
-      <p className="mt-4 text-center text-tiny text-white/60">From Phase 2 this letter also arrives by email when someone signs up.</p>
+      {welcome && (
+        <Link href="/home/" data-testid="letter-continue"
+          className="mt-6 flex min-h-14 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#ff4f8f] to-orange px-6 font-display font-bold text-navy shadow-[0_12px_30px_-10px_rgba(254,100,60,0.75)]">
+          Continue to my DILO · आगे बढ़ें →
+        </Link>
+      )}
+      <p className="mt-4 text-center text-tiny text-white/60">You can read this letter again any time from Profile → Welcome letter.</p>
     </AppShell>
   );
 }

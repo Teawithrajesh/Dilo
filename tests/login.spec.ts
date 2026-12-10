@@ -149,6 +149,17 @@ test.describe("live site", () => {
     expect(await page.evaluate(() => location.hash)).toBe("");
   });
 
+  test("a new account: welcome tour, then the founder's welcome letter once, then Home", async ({ page }) => {
+    await fakeAuth(page, { name: "Sunita Sharma" });
+    await page.goto("/auth/confirm/#access_token=test-access&refresh_token=test-refresh&expires_in=3600&type=signup");
+    await expect(page).toHaveURL(/\/onboarding\/$/);
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page).toHaveURL(/\/letter\/\?welcome=1$/);
+    await expect(page.getByTestId("letter")).toContainText("Thank you for joining DILO");
+    await page.getByTestId("letter-continue").click();
+    await expect(page).toHaveURL(/\/home\/$/);
+  });
+
   test("a code typed from the verification email works too", async ({ page }) => {
     const calls = await fakeAuth(page);
     await openLogin(page, "/login/?mode=signup");
