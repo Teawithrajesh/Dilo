@@ -142,6 +142,13 @@ test.describe("live site", () => {
     expect(await page.evaluate(() => location.hash)).toBe("");
   });
 
+  test("a reset link that lands on the home page still opens 'Choose a new password'", async ({ page }) => {
+    await fakeAuth(page, { name: "Sunita Sharma" });
+    await page.goto("/#access_token=test-access&refresh_token=test-refresh&expires_in=3600&type=recovery");
+    await expect(page.getByTestId("login-new-password")).toBeVisible();
+    expect(await page.evaluate(() => location.hash)).toBe("");
+  });
+
   test("a code typed from the verification email works too", async ({ page }) => {
     const calls = await fakeAuth(page);
     await openLogin(page, "/login/?mode=signup");

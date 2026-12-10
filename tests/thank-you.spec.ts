@@ -102,7 +102,10 @@ test("photo on the card needs the tick: untick it and the card shows the initial
   await page.getByRole("button", { name: /I gave/ }).click();
   await page.getByLabel("For which wish? (optional)").selectOption({ label: "Family lunch" });
   await page.getByTestId("giver-photo").setInputFiles(await bigPhoto(page));
+  // The photo is made smaller first; only then is the tick switched on. Wait for that, then untick.
+  await expect(page.getByTestId("photo-consent")).toBeChecked();
   await page.getByTestId("photo-consent").uncheck();
+  await expect(page.getByTestId("photo-consent")).not.toBeChecked();
   await page.getByRole("button", { name: "Save · सहेजें" }).click();
   await page.getByRole("link", { name: "Sharma Family", exact: true }).click();
   await switchTo(page, "Amit Sharma");
