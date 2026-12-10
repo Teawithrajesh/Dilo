@@ -115,10 +115,12 @@ test.describe("live site", () => {
     await page.goto("/auth/confirm/?token_hash=pkce_abcdef1234567890&type=email");
     expect(authCall(calls, "verify")).toHaveLength(0);
     await page.getByTestId("confirm-continue").click();
-    await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
+    await expect(page).toHaveURL(/\/onboarding\/$/); // new account: the short welcome tour first
     expect(authCall(calls, "verify")[0].postDataJSON()).toEqual({ type: "email", token_hash: "pkce_abcdef1234567890" });
 
     // Next time: email + password only, no email to wait for.
+    await page.goto("/account/");
+    await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByTestId("login-email")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("dilo-auth"))).toBeNull();
@@ -126,17 +128,17 @@ test.describe("live site", () => {
     await page.getByLabel("Email").fill("sunita@example.com");
     await page.getByTestId("login-password").fill("Mehendi@2026");
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
-    await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
+    await expect(page).toHaveURL(/\/home\/$/); // returning: straight to Home
     expect(authCall(calls, "token")[0].postDataJSON()).toEqual({ email: "sunita@example.com", password: "Mehendi@2026", gotrue_meta_security: { captcha_token: "test-captcha" } });
     expect(calls.filter((c) => /\/auth\/v1\/(otp|resend|recover)/.test(c.url()))).toHaveLength(0); // no email on a normal sign-in
-    await page.reload();
-    await expect(page.getByTestId("account")).toBeVisible();
+    await page.goto("/account/");
+    await expect(page.getByTestId("account")).toBeVisible(); // still signed in
   });
 
   test("Supabase's default link style (#access_token=…) also verifies the email", async ({ page }) => {
     await fakeAuth(page, { name: "Ravi" });
     await page.goto("/auth/confirm/#access_token=test-access&refresh_token=test-refresh&expires_in=3600&type=signup");
-    await expect(page.getByTestId("account")).toContainText("Namaste, Ravi");
+    await expect(page).toHaveURL(/\/onboarding\/$/);
     expect(await page.evaluate(() => location.hash)).toBe("");
   });
 
@@ -150,7 +152,7 @@ test.describe("live site", () => {
     await page.getByRole("button", { name: /Create account ·/ }).click();
     await page.getByLabel(/type the code/).fill("12 34 56");
     await page.getByRole("button", { name: /Continue/ }).click();
-    await expect(page.getByTestId("account")).toContainText("Namaste, Ravi Kumar");
+    await expect(page).toHaveURL(/\/onboarding\/$/);
     expect(authCall(calls, "verify")[0].postDataJSON()).toEqual({ type: "email", email: "ravi@example.com", token: "123456" });
   });
 
@@ -175,7 +177,7 @@ test.describe("live site", () => {
     await page.getByTestId("new-password").fill("NayaPass!99");
     await page.getByTestId("new-password2").fill("NayaPass!99");
     await page.getByRole("button", { name: "Save new password" }).click();
-    await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
+    await expect(page).toHaveURL(/\/home\/$/);
     const put = calls.filter((c) => c.method() === "PUT" && c.url().endsWith("/auth/v1/user")).at(-1)!;
     expect(put.postDataJSON()).toEqual({ password: "NayaPass!99" });
     expect(put.headers()["authorization"]).toBe("Bearer test-access");
@@ -189,7 +191,7 @@ test.describe("live site", () => {
     await page.getByRole("button", { name: /^Sign in ·/ }).click();
     await page.getByLabel(/Your name/).fill("Sunita Sharma");
     await page.getByRole("button", { name: /Continue/ }).click();
-    await expect(page.getByTestId("account")).toContainText("Namaste, Sunita Sharma");
+    await expect(page).toHaveURL(/\/home\/$/);
     const patch = calls.find((c) => c.method() === "PATCH")!;
     expect(patch.url()).toBe(`${SB}/rest/v1/profiles?id=eq.${UID}`);
     expect(patch.postDataJSON()).toEqual({ display_name: "Sunita Sharma" });
@@ -204,7 +206,7 @@ test.describe("live site", () => {
     await expect(page).toHaveURL(/\/join\/\?code=0a1b2c3d4e5f60718293a4b5$/);
     // another website is never followed
     await page.goto(`/login/?next=${encodeURIComponent("//evil.example.com/")}`);
-    await expect(page).toHaveURL(/\/account\/$/);
+    await expect(page).toHaveURL(/\/home\/$/);
   });
 
   test("friendly errors: bad email, wrong password, email not verified, expired link, too many tries", async ({ page }) => {
@@ -240,6 +242,19 @@ test.describe("live site", () => {
     await page.goto("/auth/confirm/#error=access_denied&error_code=otp_expired");
     await expect(page.getByTestId("confirm-error")).toContainText("expired");
     void context;
+  });
+
+  test("the password checklist ticks each rule while typing; Start free on the welcome page opens Create account", async ({ page }) => {
+    await fakeAuth(page);
+    await page.goto("/welcome/");
+    await page.getByRole("link", { name: /Start free/ }).click();
+    await expect(page).toHaveURL(/\/login\/\?mode=signup$/);
+    await expect(page.getByTestId("login-signup")).toBeVisible();
+    await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(0);
+    await page.getByTestId("signup-password").fill("abc1");
+    await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(2);
+    await page.getByTestId("signup-password").fill("abcd1234@");
+    await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(4);
   });
 
   test("the account page needs a sign-in", async ({ page }) => {

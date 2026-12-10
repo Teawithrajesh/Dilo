@@ -30,7 +30,7 @@ export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) =
     loadScript().then((t) => {
       if (gone || !box.current) return;
       id = t.render(box.current, {
-        sitekey: TURNSTILE_KEY, theme: "dark", language: "auto",
+        sitekey: TURNSTILE_KEY, theme: "dark", size: "flexible", language: "auto",
         callback: (tok: string) => cb.current(tok),
         "expired-callback": () => cb.current(null),
         "error-callback": () => cb.current(null),

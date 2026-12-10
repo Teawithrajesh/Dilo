@@ -3,40 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Glows } from "@/components/landing/Glows";
 import { Turnstile, TURNSTILE_KEY } from "@/components/auth/Turnstile";
+import { Alert, AuthShell, Field, PasswordField, PasswordRules, Spinner, field, primaryBtn, textLink } from "@/components/auth/AuthShell";
 import {
-  authEnabled, db, getSession, nextPath, passwordProblem, requestReset, resendVerification, signInWithPassword, signUp,
-  updatePassword, validEmail, verifyEmailCode,
+  authEnabled, db, getSession, passwordProblem, rememberNext, requestReset, resendVerification, signInWithPassword, signUp,
+  takeNext, updatePassword, validEmail, verifyEmailCode,
 } from "@/lib/auth";
 
 // Sign in with email + password (founder's decision, 10 Dec 2026). The email is verified once, when the account is
 // made. Forgot the password? A reset link goes by email (a code from the same email works too).
-const box = "w-full min-h-14 rounded-2xl border border-white/15 bg-black/20 px-4 text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none";
-const primary = "flex min-h-14 w-full items-center justify-center rounded-full bg-white px-6 font-bold text-navy transition active:scale-[0.98] disabled:opacity-50";
-const link = "min-h-11 underline underline-offset-4";
+// Order of screens: new account -> verify email -> short welcome tour (/onboarding/) -> Home. Returning: sign in -> Home.
 const RESEND_AFTER = 60;
 
 type Step = "signin" | "signup" | "verify" | "forgot" | "reset-sent" | "new-password" | "name";
-
-function Alert({ text }: { text: string }) {
-  return text ? <p role="alert" className="rounded-2xl bg-[#ffb4c4]/15 px-4 py-3 text-small text-[#ffd0da]">{text}</p> : null;
-}
-
-function PasswordField({ label, value, onChange, autoComplete, testid }: { label: string; value: string; onChange: (v: string) => void; autoComplete: string; testid: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <label className="block text-small font-semibold">
-      {label}
-      <span className="relative mt-1 block">
-        <input type={show ? "text" : "password"} autoComplete={autoComplete} maxLength={72} value={value} onChange={(e) => onChange(e.target.value)} className={`${box} pr-20`} data-testid={testid} />
-        <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-2 my-auto h-11 rounded-full px-3 text-tiny font-bold text-white/80" aria-label={show ? "Hide password" : "Show password"}>
-          {show ? "Hide" : "Show"}
-        </button>
-      </span>
-    </label>
-  );
-}
 
 export default function Login() {
   const router = useRouter();
@@ -64,7 +43,7 @@ export default function Login() {
       getSession().then((s) => { if (s) { setUserId(s.user.id); setStep("name"); } });
       return;
     }
-    getSession().then((s) => { if (s) router.replace(nextPath()); });
+    getSession().then((s) => { if (s) router.replace(takeNext()); });
   }, [router]);
 
   useEffect(() => {
@@ -76,14 +55,13 @@ export default function Login() {
   const go = (s: Step) => { setStep(s); setError(""); setNote(""); };
   const usedCaptcha = () => { setCaptcha(null); setCaptchaReset((n) => n + 1); }; // a Turnstile token works only once
   const needCaptcha = () => (TURNSTILE_KEY && !captcha ? "Please complete the \"I'm not a robot\" check." : "");
-  const rememberNext = () => { try { sessionStorage.setItem("dilo-next", nextPath()); } catch { /* ignore */ } };
 
   /** Signed in: old accounts without a name choose one; everyone else goes on. */
   async function afterSignIn(uid: string) {
     setUserId(uid);
     const p = await db<{ display_name: string }[]>(`profiles?id=eq.${uid}&select=display_name`);
     setBusy(false);
-    if (p.ok && p.value[0] && p.value[0].display_name !== "New member") return router.replace(nextPath());
+    if (p.ok && p.value[0] && p.value[0].display_name !== "New member") return router.replace(takeNext());
     go("name");
   }
 
@@ -110,12 +88,12 @@ export default function Login() {
     if (password !== password2) return setError("The two passwords are not the same.");
     const c = needCaptcha(); if (c) return setError(c);
     setBusy(true);
-    rememberNext();
+    rememberNext("/onboarding/");
     const r = await signUp(email, password, n, captcha ?? undefined);
     usedCaptcha();
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    if (r.value.session) return router.replace(nextPath()); // email checks switched off in Supabase
+    if (r.value.session) return router.replace(takeNext()); // email checks switched off in Supabase
     setPassword(""); setPassword2(""); setCode(""); setWait(RESEND_AFTER);
     go("verify");
   }
@@ -179,136 +157,164 @@ export default function Login() {
     const r = await db(`profiles?id=eq.${userId}`, { method: "PATCH", body: { display_name: n }, prefer: "return=minimal" });
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    router.replace(nextPath());
+    router.replace(takeNext());
   }
 
   const emailField = (
-    <label className="block text-small font-semibold">
-      Email
-      <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={`${box} mt-1`} />
-    </label>
+    <Field label="Email" icon="mail">
+      <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={field} />
+    </Field>
   );
-  const robot = <Turnstile onToken={setCaptcha} resetKey={captchaReset} />;
+  const robot = (
+    <div>
+      <p className="mb-1.5 text-tiny font-semibold uppercase tracking-[0.14em] text-white/55">Security check · Cloudflare</p>
+      <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
+    </div>
+  );
   const tabs = (
-    <div className="mt-8 grid grid-cols-2 gap-1 rounded-full border border-white/15 p-1" role="tablist" aria-label="Sign in or create an account">
+    <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-black/25 p-1" role="tablist" aria-label="Sign in or create an account">
       {(["signin", "signup"] as const).map((t) => (
         <button key={t} type="button" role="tab" aria-selected={step === t} onClick={() => go(t)} data-testid={`login-tab-${t}`}
-          className={`min-h-11 rounded-full text-small font-bold ${step === t ? "bg-white text-navy" : "text-white/80"}`}>
+          className={`min-h-11 rounded-xl text-small font-bold transition ${step === t ? "bg-white text-navy shadow" : "text-white/70 hover:text-white"}`}>
           {t === "signin" ? "Sign in" : "Create account"}
         </button>
       ))}
     </div>
   );
+  const submit = (idle: string, working: string) => (
+    <button type="submit" disabled={busy} className={primaryBtn}>{busy ? <><Spinner /> {working}</> : idle}</button>
+  );
   const codeBox = (label: string) => (
     <form onSubmit={typedCode} noValidate className="space-y-3">
-      <label className="block text-small font-semibold">
+      <label className="block text-small font-semibold text-white/85">
         {label}
-        <input inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" className={`${box} mt-1 text-center text-heading tracking-[0.4em]`} />
+        <input inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456"
+          className="mt-1.5 w-full min-h-14 rounded-2xl border border-white/12 bg-white/[0.06] px-4 text-center font-display text-heading tracking-[0.4em] text-white placeholder:text-white/30 focus:border-[#ff8a5c] focus:outline-none focus:ring-4 focus:ring-[#ff4f8f]/20" />
       </label>
-      <button type="submit" disabled={busy} className={primary}>{busy ? "Checking…" : "Continue · आगे बढ़ें"}</button>
+      {submit("Continue · आगे बढ़ें", "Checking…")}
     </form>
   );
 
-  return (
-    <main className="relative min-h-[calc(100dvh-2rem)] overflow-hidden bg-navy px-4 py-10 text-white">
-      <Glows variant="soft" />
-      <div className="relative mx-auto max-w-md">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/dilo-logo.png" alt="DILO" width={666} height={705} className="mx-auto h-auto w-20" />
+  if (enabled === false) {
+    return (
+      <AuthShell title="Your own account" subtitle="Real accounts work on dilowish.com.">
+        <section className="space-y-4 text-center" data-testid="login-offline">
+          <p className="text-white/75">This copy of the app runs only on your phone, so it shows the demo. Real accounts work on <b className="text-white">dilowish.com</b>.</p>
+          <Link href="/signin/" className={primaryBtn}>Try the demo</Link>
+        </section>
+      </AuthShell>
+    );
+  }
 
-        {enabled === false ? (
-          <section className="mt-8 text-center" data-testid="login-offline">
-            <h1 className="text-title font-extrabold">Your own account</h1>
-            <p className="mt-3 text-white/70">Real accounts work on <b className="text-white">dilowish.com</b>. This copy of the app runs only on your phone, so it shows the demo.</p>
-            <Link href="/signin/" className={`${primary} mt-6`}>Try the demo</Link>
-          </section>
-        ) : step === "signin" ? (
-          <>
-            {tabs}
-            <form onSubmit={signIn} noValidate className="mt-6 space-y-4" data-testid="login-email">
-              <h1 className="text-center text-title font-extrabold">Sign in to DILO</h1>
-              {emailField}
-              <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" testid="login-password" />
-              {robot}
-              <Alert text={error} />
-              <button type="submit" disabled={busy} className={primary}>{busy ? "Signing in…" : "Sign in · अंदर जाएँ"}</button>
-              <div className="flex justify-between text-small">
-                <button type="button" className={link} onClick={() => go("forgot")} data-testid="login-forgot">Forgot password?</button>
-                <button type="button" className={link} onClick={() => go("signup")}>New here? Create account</button>
-              </div>
-            </form>
-          </>
-        ) : step === "signup" ? (
-          <>
-            {tabs}
-            <form onSubmit={create} noValidate className="mt-6 space-y-4" data-testid="login-signup">
-              <h1 className="text-center text-title font-extrabold">Create your DILO account</h1>
-              <label className="block text-small font-semibold">
-                Your name · आपका नाम
-                <input autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunita Sharma" className={`${box} mt-1`} />
-              </label>
-              {emailField}
-              <PasswordField label="Choose a password" value={password} onChange={setPassword} autoComplete="new-password" testid="signup-password" />
-              <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="signup-password2" />
-              <p className="text-tiny text-white/60">At least 8 characters, with a letter, a number and a special character (like @ # ! $). कम से कम 8 अक्षर: अक्षर, अंक और एक special character।</p>
-              {robot}
-              <Alert text={error} />
-              <button type="submit" disabled={busy} className={primary}>{busy ? "Creating…" : "Create account · खाता बनाएँ"}</button>
-              <p className="text-center text-tiny text-white/60">
-                By continuing you agree to how we use your email in the <Link href="/privacy/" className="underline">privacy notice</Link>. We never show your email to other people.
-              </p>
-            </form>
-          </>
-        ) : step === "verify" || step === "reset-sent" ? (
-          <section className="mt-8 space-y-4" data-testid={step === "verify" ? "login-verify" : "login-reset-sent"}>
-            <h1 className="text-center text-title font-extrabold">Check your email</h1>
-            <p className="text-center text-white/70">
-              We sent an email to <b className="text-white">{email.trim().toLowerCase()}</b>.{" "}
-              {step === "verify" ? "Open the link in it to verify your email (only this once)." : "Open the link in it to choose a new password."} It can take a minute; check Spam too.
-            </p>
-            {codeBox("Or type the code from the email")}
-            <Alert text={error} />
-            {note && <p role="status" className="text-center text-small text-[#9be7b8]">{note}</p>}
-            {robot}
-            <div className="flex justify-between text-small">
-              <button type="button" className={link} onClick={() => go(step === "verify" ? "signup" : "forgot")}>Change email</button>
-              <button type="button" className={`${link} disabled:no-underline disabled:opacity-60`} disabled={wait > 0 || busy} onClick={resend} data-testid="login-resend">
-                {wait > 0 ? `Send again in ${wait}s` : "Send the email again"}
-              </button>
-            </div>
-          </section>
-        ) : step === "forgot" ? (
-          <form onSubmit={forgot} noValidate className="mt-8 space-y-4" data-testid="login-forgot-form">
-            <h1 className="text-center text-title font-extrabold">Forgot your password?</h1>
-            <p className="text-center text-white/70">Write your email. We&apos;ll send a link to choose a new password. · नया password बनाने का link email पर आएगा।</p>
+  if (step === "signin" || step === "signup") {
+    const signin = step === "signin";
+    return (
+      <AuthShell
+        title={signin ? "Welcome back" : "Create your account"}
+        subtitle={signin ? "Sign in to your family's DILO. · अपने DILO में आएँ।" : "It takes a minute. You verify your email only once. · बस एक मिनट।"}
+        below={
+          <p className="mt-5 text-center text-small text-white/70">
+            {signin ? "New to DILO? " : "Already have an account? "}
+            <button type="button" className={textLink} onClick={() => go(signin ? "signup" : "signin")}>{signin ? "Create an account" : "Sign in"}</button>
+          </p>
+        }
+      >
+        {tabs}
+        {signin ? (
+          <form onSubmit={signIn} noValidate className="space-y-4" data-testid="login-email">
             {emailField}
+            <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" testid="login-password"
+              extra={<button type="button" className="text-tiny font-semibold text-[#ffd27a] hover:underline" onClick={() => go("forgot")} data-testid="login-forgot">Forgot password?</button>} />
             {robot}
             <Alert text={error} />
-            <button type="submit" disabled={busy} className={primary}>{busy ? "Sending…" : "Send reset link"}</button>
-            <button type="button" className={`${link} block w-full text-center text-small`} onClick={() => go("signin")}>Back to sign in</button>
-          </form>
-        ) : step === "new-password" ? (
-          <form onSubmit={newPassword} noValidate className="mt-8 space-y-4" data-testid="login-new-password">
-            <h1 className="text-center text-title font-extrabold">Choose a new password</h1>
-            <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" testid="new-password" />
-            <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="new-password2" />
-            <p className="text-tiny text-white/60">At least 8 characters, with a letter, a number and a special character (like @ # ! $).</p>
-            <Alert text={error} />
-            <button type="submit" disabled={busy} className={primary}>{busy ? "Saving…" : "Save new password"}</button>
+            {submit("Sign in · अंदर जाएँ", "Signing in…")}
           </form>
         ) : (
-          <form onSubmit={saveName} noValidate className="mt-8 space-y-4" data-testid="login-name">
-            <h1 className="text-center text-title font-extrabold">Welcome to DILO! 💛</h1>
-            <p className="text-center text-white/70">What should your family call you? This name is shown only to people in your communities.</p>
-            <label className="block text-small font-semibold">
-              Your name · आपका नाम
-              <input autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunita Sharma" className={`${box} mt-1`} />
-            </label>
+          <form onSubmit={create} noValidate className="space-y-4" data-testid="login-signup">
+            <Field label="Your name · आपका नाम" icon="user">
+              <input autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunita Sharma" className={field} />
+            </Field>
+            {emailField}
+            <PasswordField label="Choose a password" value={password} onChange={setPassword} autoComplete="new-password" testid="signup-password" />
+            <PasswordRules value={password} />
+            <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="signup-password2" />
+            {robot}
             <Alert text={error} />
-            <button type="submit" disabled={busy} className={primary}>{busy ? "Saving…" : "Continue · आगे बढ़ें"}</button>
+            {submit("Create account · खाता बनाएँ", "Creating…")}
+            <p className="text-center text-tiny text-white/60">
+              By continuing you agree to how we use your email in the <Link href="/privacy/" className="underline underline-offset-2">privacy notice</Link>.
+            </p>
           </form>
         )}
-      </div>
-    </main>
+      </AuthShell>
+    );
+  }
+
+  if (step === "verify" || step === "reset-sent") {
+    return (
+      <AuthShell title="Check your email" subtitle={step === "verify" ? "One last step: verify your email (only this once)." : "We sent you a link to choose a new password."}>
+        <section className="space-y-4" data-testid={step === "verify" ? "login-verify" : "login-reset-sent"}>
+          <div className="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ff4f8f]/30 to-orange/30">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M3 6h18v12H3zM3 7l9 7 9-7" /></svg>
+            </span>
+            <p className="text-small text-white/75">
+              Sent to <b className="break-all text-white">{email.trim().toLowerCase()}</b>.{" "}
+              {step === "verify" ? "Open the link in it to verify your email." : "Open the link in it to choose a new password."} It can take a minute; check Spam too.
+            </p>
+          </div>
+          {codeBox("Or type the code from the email")}
+          <Alert text={error} />
+          {note && <p role="status" className="text-center text-small text-[#9be7b8]">{note}</p>}
+          {robot}
+          <div className="flex justify-between text-small">
+            <button type="button" className={textLink} onClick={() => go(step === "verify" ? "signup" : "forgot")}>Change email</button>
+            <button type="button" className={`${textLink} disabled:no-underline disabled:opacity-60`} disabled={wait > 0 || busy} onClick={resend} data-testid="login-resend">
+              {wait > 0 ? `Send again in ${wait}s` : "Send the email again"}
+            </button>
+          </div>
+        </section>
+      </AuthShell>
+    );
+  }
+
+  if (step === "forgot") {
+    return (
+      <AuthShell title="Forgot your password?" subtitle="Write your email. We'll send a link to choose a new one. · नया password बनाने का link email पर आएगा।"
+        below={<p className="mt-5 text-center"><button type="button" className={textLink} onClick={() => go("signin")}>← Back to sign in</button></p>}>
+        <form onSubmit={forgot} noValidate className="space-y-4" data-testid="login-forgot-form">
+          {emailField}
+          {robot}
+          <Alert text={error} />
+          {submit("Send reset link", "Sending…")}
+        </form>
+      </AuthShell>
+    );
+  }
+
+  if (step === "new-password") {
+    return (
+      <AuthShell title="Choose a new password" subtitle="Use something only you know.">
+        <form onSubmit={newPassword} noValidate className="space-y-4" data-testid="login-new-password">
+          <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" testid="new-password" />
+          <PasswordRules value={password} />
+          <PasswordField label="Type it again" value={password2} onChange={setPassword2} autoComplete="new-password" testid="new-password2" />
+          <Alert text={error} />
+          {submit("Save new password", "Saving…")}
+        </form>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell title="Welcome to DILO! 💛" subtitle="What should your family call you? Only people in your communities see this name.">
+      <form onSubmit={saveName} noValidate className="space-y-4" data-testid="login-name">
+        <Field label="Your name · आपका नाम" icon="user">
+          <input autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunita Sharma" className={field} />
+        </Field>
+        <Alert text={error} />
+        {submit("Continue · आगे बढ़ें", "Saving…")}
+      </form>
+    </AuthShell>
   );
 }

@@ -6,6 +6,11 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Premium login + better screen order (PR `login-premium`).** New shared look `components/auth/AuthShell.tsx`
+  (glass card, icons in fields, gradient button, live password checklist, full-width Cloudflare check, desktop brand
+  panel) for `/login/` and `/auth/confirm/`. Order now: Splash → Welcome → "Start free" opens **Create account**
+  (header "Sign in" opens sign in) → verify email once → **welcome tour** (`/onboarding/`) → **Home**. Returning
+  sign in → Home (no longer the in-between `/account/` page). Invite links (`?next=`) still win.
 - **10 Dec — Password login (PR `password-login`, decision T18).** Create account = name + email + password, email
   verified once (link, or the code in the same email); sign in = email + password; "Forgot password?" → reset link →
   new password. New page `/auth/confirm/` for email links (both `?token_hash=` and Supabase's `#access_token=` style).
