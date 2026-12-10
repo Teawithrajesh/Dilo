@@ -26,18 +26,26 @@ function Missing({ pass }: { pass?: boolean }) {
 }
 
 /** Live site: the published version comes from the database, so the link opens on every phone. */
-function CloudInvite({ slug }: { slug: string }) {
-  const [state, setState] = useState<{ inv: Invitation | null; error: string } | undefined>(undefined);
+// With &g=<code> it is a family's Guest Pass: the server sends only their functions, with their name and seats.
+function CloudInvite({ slug, code }: { slug: string; code: string }) {
+  type Pass = { code: string; name: string; seats: number };
+  const [state, setState] = useState<{ inv: Invitation | null; pass: Pass | null; error: string } | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void cloud.getPublished(slug).then((r) => { if (live) setState(r.ok ? { inv: r.value, error: "" } : { inv: null, error: r.error }); });
+    if (code) {
+      void cloud.openGuestPass(slug, code).then((r) => {
+        if (live) setState(r.ok ? { inv: r.value?.inv ?? null, pass: r.value?.pass ?? null, error: "" } : { inv: null, pass: null, error: r.error });
+      });
+    } else {
+      void cloud.getPublished(slug).then((r) => { if (live) setState(r.ok ? { inv: r.value, pass: null, error: "" } : { inv: null, pass: null, error: r.error }); });
+    }
     return () => { live = false; };
-  }, [slug]);
+  }, [slug, code]);
   const shown = useMedia(state?.inv ?? null);
   if (state === undefined) return <div className="min-h-dvh bg-navy" aria-busy="true" />;
   if (!state.inv || !shown) {
     // An older demo invitation published on this phone (before accounts) still opens here.
-    if (!state.error) return getPublished(slug) ? <LocalInvite slug={slug} code="" /> : <Missing />;
+    if (!state.error) return getPublished(slug) ? <LocalInvite slug={slug} code={code} /> : <Missing pass={!!code} />;
     return (
       <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-6 text-center text-white" data-testid="public-error">
         <div>
@@ -48,14 +56,17 @@ function CloudInvite({ slug }: { slug: string }) {
       </main>
     );
   }
-  return <InvitationRenderer inv={shown} mode="full" slug={slug} onReply={(r, key) => cloud.sendReply(slug, r, key)} />;
+  const pass = state.pass;
+  return pass
+    ? <InvitationRenderer inv={shown} mode="full" slug={slug} pass={pass} onReply={(r) => cloud.sendPassReply(slug, pass.code, r)} />
+    : <InvitationRenderer inv={shown} mode="full" slug={slug} onReply={(r, key) => cloud.sendReply(slug, r, key)} />;
 }
 
 // Public invitation: shows ONLY the published version, never the draft.
 // With &g=<code> (Guest Pass) it shows that family's name, only their functions, and their seats.
 function PublicInvite({ slug, code }: { slug: string; code: string }) {
-  // Live site: the account version (personal Guest Pass links come to accounts later; the general link opens).
-  if (cloud.cloudEnabled()) return <CloudInvite slug={slug} />;
+  // Live site: the account version from the database (opens on every phone).
+  if (cloud.cloudEnabled()) return <CloudInvite slug={slug} code={code} />;
   return <LocalInvite slug={slug} code={code} />;
 }
 

@@ -3,18 +3,43 @@
 import { useEffect, useState } from "react";
 import { PACKAGES, type PackageId } from "@/lib/invite/packages";
 import {
-  MAX_PASSES, MAX_SEATS, newPass, passPath, passReplyId, readPasses, readReplies, savePasses,
-  type GuestPass, type Published,
+  MAX_PASSES, MAX_SEATS, newPass, passPath, passReplyId, readPasses, savePasses,
+  type GuestPass, type GuestReply, type Published,
 } from "@/lib/invite/publish";
 import type { Invitation } from "@/lib/invite/types";
 
 // Guest Pass · मेहमान पास (host side, inside the share panel). Each family gets its own link with their name,
 // only the functions they are invited to, and their seats. Only the host sees this list.
+// Where the list lives: on this phone (demo, preview/) or in the account's database (live site, migration 0008).
 
 const btn = "inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/15 px-4 text-small font-semibold";
 const field = "mt-1 block min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 text-body text-white";
 
-export function GuestPasses({ pub, pkg, title }: { pub: Published; pkg: PackageId; title: string }) {
+/** Each action returns the new list, or an error to show. */
+type Done = { ok: true; list: GuestPass[] } | { ok: false; error: string };
+export type PassStore = {
+  list: () => Promise<Done>;
+  add: (names: string[], seats: number, events: string[], current: GuestPass[]) => Promise<Done>;
+  setOff: (code: string, off: boolean, current: GuestPass[]) => Promise<Done>;
+  remove: (code: string, current: GuestPass[]) => Promise<Done>;
+};
+
+/** Demo: the list is kept on this phone. */
+export function localPassStore(slug: string): PassStore {
+  const save = async (next: GuestPass[]): Promise<Done> => (savePasses(slug, next) ? { ok: true, list: next } : { ok: false, error: "This phone is out of space." });
+  return {
+    list: async () => ({ ok: true, list: readPasses(slug) }),
+    add: (names, seats, events, current) => {
+      const next = [...current];
+      for (const n of names) next.push(newPass(slug, n, seats, events, next));
+      return save(next);
+    },
+    setOff: (code, off, current) => save(current.map((x) => (x.code === code ? { ...x, off: off || undefined } : x))),
+    remove: (code, current) => save(current.filter((x) => x.code !== code)),
+  };
+}
+
+export function GuestPasses({ pub, pkg, title, store, replies }: { pub: Published; pkg: PackageId; title: string; store: PassStore; replies: GuestReply[] }) {
   const content: Invitation | undefined = pub.versions.find((v) => v.v === pub.current)?.content;
   const events = content?.events ?? [];
   const allowed = PACKAGES[pkg].can.passes;
@@ -27,25 +52,34 @@ export function GuestPasses({ pub, pkg, title }: { pub: Published; pkg: PackageI
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState("");
   const [ask, setAsk] = useState("");
-  useEffect(() => { setList(readPasses(pub.slug)); setOrigin(window.location.origin); }, [pub.slug]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    if (!allowed) return;
+    let live = true;
+    void store.list().then((r) => { if (live) { if (r.ok) setList(r.list); else setMsg(r.error); } });
+    return () => { live = false; };
+  }, [store, allowed]);
 
-  const store = (next: GuestPass[], note = "") => {
-    if (!savePasses(pub.slug, next)) { setMsg("This phone is out of space."); return; }
-    setList(next); setMsg(note);
+  const run = async (job: Promise<Done>, note = "") => {
+    setBusy(true);
+    const r = await job;
+    setBusy(false);
+    if (!r.ok) { setMsg(r.error); return false; }
+    setList(r.list); setMsg(note);
+    return true;
   };
   const chosen = fns.length === events.length ? [] : fns; // all ticked = every function (also future ones)
-  const add = (names: string[]) => {
-    const clean = names.map((n) => n.trim()).filter(Boolean);
+  const add = (raw: string[]) => {
+    const clean = raw.map((n) => n.trim()).filter(Boolean);
     if (!clean.length) { setMsg("Write the family's name."); return; }
     if (events.length && !fns.length) { setMsg("Tick at least one function."); return; }
     const room = MAX_PASSES - list.length;
     if (room <= 0) { setMsg(`Up to ${MAX_PASSES} families.`); return; }
-    const next = [...list];
-    for (const n of clean.slice(0, room)) next.push(newPass(pub.slug, n, seats, chosen, next));
-    store(next, clean.length === 1 ? `Added ${clean[0]}.` : `Added ${Math.min(clean.length, room)} families.`);
-    setName(""); setBulk("");
+    const names = clean.slice(0, room);
+    void run(store.add(names, seats, chosen, list), names.length === 1 ? `Added ${names[0]}.` : `Added ${names.length} families.`)
+      .then((ok) => { if (ok) { setName(""); setBulk(""); } });
   };
-  const replies = readReplies(pub.slug);
   const replyOf = (p: GuestPass) => replies.find((r) => r.id === passReplyId(p.code));
   const opened = list.filter((p) => p.openedAt).length;
   const replied = list.filter(replyOf).length;
@@ -96,13 +130,13 @@ export function GuestPasses({ pub, pkg, title }: { pub: Published; pkg: PackageI
                 </div>
               </fieldset>
             )}
-            <button type="button" className="min-h-11 w-full rounded-full bg-orange px-4 text-small font-extrabold text-navy" onClick={() => add([name])} data-testid="pass-add">+ Add family</button>
+            <button type="button" className="min-h-11 w-full rounded-full bg-orange px-4 text-small font-extrabold text-navy" onClick={() => add([name])} disabled={busy} data-testid="pass-add">{busy ? "Saving…" : "+ Add family"}</button>
             <details className="text-small">
               <summary className="min-h-11 cursor-pointer py-2 font-semibold">Add many at once</summary>
               <label className="block text-tiny text-white/70">One family per line. Seats and functions above apply to all.
                 <textarea className={`${field} py-2`} rows={4} value={bulk} onChange={(e) => setBulk(e.target.value)} data-testid="pass-bulk" />
               </label>
-              <button type="button" className={`${btn} mt-2`} onClick={() => add(bulk.split("\n").slice(0, MAX_PASSES))} data-testid="pass-bulk-add">Add all</button>
+              <button type="button" className={`${btn} mt-2`} onClick={() => add(bulk.split("\n").slice(0, MAX_PASSES))} disabled={busy} data-testid="pass-bulk-add">Add all</button>
             </details>
             {msg && <p className="text-small text-[#f3e2b3]" role="status" data-testid="pass-msg">{msg}</p>}
           </div>
@@ -130,13 +164,13 @@ export function GuestPasses({ pub, pkg, title }: { pub: Published; pkg: PackageI
                             <a className={btn} href={passPath(pub.slug, p.code)} target="_blank" rel="noopener" data-testid="pass-open">Open ↗</a>
                           </>
                         )}
-                        <button type="button" className={btn} data-testid="pass-toggle"
-                          onClick={() => store(list.map((x) => (x.code === p.code ? { ...x, off: !x.off } : x)), p.off ? `${p.name}'s link works again.` : `${p.name}'s link is off.`)}>
+                        <button type="button" className={btn} data-testid="pass-toggle" disabled={busy}
+                          onClick={() => void run(store.setOff(p.code, !p.off, list), p.off ? `${p.name}'s link works again.` : `${p.name}'s link is off.`)}>
                           {p.off ? "Switch on" : "Switch off"}
                         </button>
                         {ask === p.code ? (
                           <button type="button" className={`${btn} border-[#ff9b8a] text-[#ffb3a6]`} data-testid="pass-remove-ok"
-                            onClick={() => { setAsk(""); store(list.filter((x) => x.code !== p.code), `Removed ${p.name}.`); }}>Yes, remove</button>
+                            disabled={busy} onClick={() => { setAsk(""); void run(store.remove(p.code, list), `Removed ${p.name}.`); }}>Yes, remove</button>
                         ) : (
                           <button type="button" className={btn} onClick={() => setAsk(p.code)} data-testid="pass-remove">Remove</button>
                         )}

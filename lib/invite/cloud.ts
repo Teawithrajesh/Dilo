@@ -4,11 +4,11 @@ import { authEnabled, db, publicRpc, publicStorageFetch, rpc, storageFetch, supa
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { newInvitation } from "./drafts";
 import { isPackage, type PackageId } from "./packages";
-import type { GuestReply, Published } from "./publish";
+import { MAX_SEATS, type GuestPass, type GuestReply, type Published } from "./publish";
 import { templateById } from "./templates";
 import type { Invitation } from "./types";
 
-// Phase C: invitations in the customer's account (live site only). Uses the database functions of migration 0007:
+// Phase C: invitations in the customer's account (live site only). Uses the database functions of migrations 0007 + 0008:
 //  - the draft is private to its owner; every save checks "was it changed on another device?";
 //  - Publish freezes the draft as a numbered version on ONE permanent link (the slug never changes);
 //  - the package is set on the server (only a DILO admin can change it; no payment yet, T7);
@@ -92,21 +92,23 @@ export const publishInvitation = (id: string) => rpc<number>("publish_invitation
 export const restoreVersion = (id: string, v: number) => rpc<number>("restore_invitation_version", { p_id: id, p_version: v });
 
 /** The newest published versions, in the shape the share panel uses. */
-export async function publishedInfo(c: Pick<CloudInvitation, "inv" | "slug">): Promise<AuthResult<Published | undefined>> {
+export async function publishedInfo(c: Pick<CloudInvitation, "inv" | "slug" | "current">): Promise<AuthResult<Published | undefined>> {
+  if (!c.current) return { ok: true, value: undefined }; // never published, or the link was taken down
   const r = await db<{ version: number; content: Invitation; published_at: string }[]>(
     `invitation_versions?invitation_id=eq.${c.inv.id}&select=version,content,published_at&order=version.desc&limit=3`);
   if (!r.ok) return r;
   if (!r.value.length) return { ok: true, value: undefined };
   const versions = r.value.map((x) => ({ v: x.version, at: x.published_at, content: { ...x.content, id: c.inv.id } as Invitation })).reverse();
-  return { ok: true, value: { slug: c.slug, invId: c.inv.id, current: Math.max(...versions.map((x) => x.v)), versions } };
+  return { ok: true, value: { slug: c.slug, invId: c.inv.id, current: c.current, versions } };
 }
 
 /** Guests' replies (only the owner can read them). */
 export async function readReplies(id: string): Promise<AuthResult<GuestReply[]>> {
-  const r = await db<{ id: string; name: string; answer: GuestReply["answer"]; guests: number; events: string[]; message: string; updated_at: string }[]>(
-    `invitation_rsvps?invitation_id=eq.${id}&select=id,name,answer,guests,events,message,updated_at&order=updated_at.desc`);
+  const r = await db<{ id: string; name: string; answer: GuestReply["answer"]; guests: number; events: string[]; message: string; updated_at: string; pass_code: string | null }[]>(
+    `invitation_rsvps?invitation_id=eq.${id}&select=id,name,answer,guests,events,message,updated_at,pass_code&order=updated_at.desc`);
   if (!r.ok) return r;
-  return { ok: true, value: r.value.map((x) => ({ id: x.id, name: x.name, answer: x.answer, guests: x.guests, events: x.events, message: x.message, at: x.updated_at })) };
+  // A family's reply carries its Guest Pass code, so the host sees it next to that family.
+  return { ok: true, value: r.value.map((x) => ({ id: x.pass_code ? `pass:${x.pass_code}` : x.id, name: x.name, answer: x.answer, guests: x.guests, events: x.events, message: x.message, at: x.updated_at })) };
 }
 
 /** True for a DILO admin (they may set a package while there is no payment). */
@@ -115,6 +117,50 @@ export async function amAdmin() {
   return r.ok && r.value === true;
 }
 export const adminSetPackage = (id: string, pkg: PackageId) => rpc("admin_set_invitation_package", { p_id: id, p_package: pkg });
+
+/** Takes the public link down. The versions stay, so publishing again brings it back on the same link. */
+export const unpublishInvitation = (id: string) => rpc("unpublish_invitation", { p_id: id });
+
+/** Deletes an invitation for good: its photos (through Storage), then the row with its versions, replies and passes. */
+export async function deleteInvitation(id: string): Promise<AuthResult<null>> {
+  const m = await db<{ path: string }[]>(`invitation_media?invitation_id=eq.${id}&select=path`);
+  if (!m.ok) return m;
+  if (m.value.length) {
+    // If this fails, the files stay private (nobody can read them once the invitation is gone).
+    await storageFetch("object/invite-media", { method: "DELETE", json: { prefixes: m.value.map((x) => x.path) } });
+  }
+  const r = await rpc("delete_invitation", { p_id: id });
+  return r.ok ? { ok: true, value: null } : r;
+}
+
+// ── Guest Pass · मेहमान पास (owner side) ──
+type PassRow = { code: string; name: string; seats: number; events: string[]; off: boolean; opened_at: string | null };
+const fromPass = (x: PassRow): GuestPass => ({ code: x.code, name: x.name, seats: x.seats, events: x.events, off: x.off || undefined, openedAt: x.opened_at ?? undefined });
+
+export async function listPasses(id: string): Promise<AuthResult<GuestPass[]>> {
+  const r = await db<PassRow[]>(`invitation_guest_passes?invitation_id=eq.${id}&select=code,name,seats,events,off,opened_at&order=created_at.asc`);
+  return r.ok ? { ok: true, value: r.value.map(fromPass) } : r;
+}
+/** The codes are made on the server, so nobody can guess a family's link. */
+export const addPasses = (id: string, names: string[], seats: number, events: string[]) =>
+  rpc("add_guest_passes", { p_id: id, p_names: names, p_seats: Math.min(MAX_SEATS, Math.max(1, Math.round(seats) || 1)), p_events: events });
+export const setPassOff = (id: string, code: string, off: boolean) => rpc("set_guest_pass_off", { p_id: id, p_code: code, p_off: off });
+export const removePass = (id: string, code: string) => rpc("remove_guest_pass", { p_id: id, p_code: code });
+
+/** The Guest Pass list of one invitation, in the shape the share panel uses. */
+export function passStore(id: string) {
+  const again = async (r: AuthResult<unknown>) => {
+    if (!r.ok) return { ok: false as const, error: r.error };
+    const l = await listPasses(id);
+    return l.ok ? { ok: true as const, list: l.value } : { ok: false as const, error: l.error };
+  };
+  return {
+    list: () => again({ ok: true, value: null }),
+    add: async (names: string[], seats: number, events: string[]) => again(await addPasses(id, names, seats, events)),
+    setOff: async (code: string, off: boolean) => again(await setPassOff(id, code, off)),
+    remove: async (code: string) => again(await removePass(id, code)),
+  };
+}
 
 // ── Guests (no sign-in needed) ──
 
@@ -130,6 +176,24 @@ export async function getPublished(slug: string): Promise<AuthResult<Invitation 
 export async function sendReply(slug: string, reply: Omit<GuestReply, "id" | "at">, guestKey: string) {
   const r = await publicRpc("submit_invitation_rsvp", {
     p_slug: slug, p_guest_key: guestKey, p_name: reply.name, p_answer: reply.answer, p_guests: reply.guests, p_events: reply.events, p_message: reply.message,
+  });
+  return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+}
+
+/** A family's personal link: the live version with only their functions, plus their name and seats. Null = not active. */
+export async function openGuestPass(slug: string, code: string): Promise<AuthResult<{ inv: Invitation; pass: { code: string; name: string; seats: number } } | null>> {
+  if (!/^[a-z0-9-]{6,48}$/.test(slug) || !/^[a-z0-9]{1,12}-[a-z0-9]{8}$/.test(code)) return { ok: true, value: null };
+  const r = await publicRpc<(Invitation & { pass?: { code: string; name: string; seats: number } }) | null>("open_guest_pass", { p_slug: slug, p_code: code });
+  if (!r.ok) return r;
+  if (!r.value || typeof r.value !== "object" || !r.value.pass) return { ok: true, value: null };
+  const { pass, ...inv } = r.value;
+  return { ok: true, value: { inv: { ...inv, id: `pub-${slug}` } as Invitation, pass } };
+}
+
+/** A family's reply through their personal link (one per family; sending again updates it). */
+export async function sendPassReply(slug: string, code: string, reply: Omit<GuestReply, "id" | "at">) {
+  const r = await publicRpc("submit_guest_pass_rsvp", {
+    p_slug: slug, p_code: code, p_name: reply.name, p_answer: reply.answer, p_guests: reply.guests, p_events: reply.events, p_message: reply.message,
   });
   return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
 }

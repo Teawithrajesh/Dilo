@@ -14,7 +14,7 @@
     "lint:types": "tsc --noEmit",
     "test:contrast": "node scripts/check-contrast.mjs",
     "test:secrets": "node scripts/check-secrets.mjs",
-    "test:db": "bash scripts/db-test.sh && MIGRATIONS=\"supabase/migrations/0001_feedback_and_early_access.sql supabase/migrations/0003_survey.sql supabase/migrations/0002_core_schema.sql supabase/migrations/0004_invites.sql supabase/migrations/0005_photos.sql supabase/migrations/0006_payment_check_grant.sql supabase/migrations/0007_invitations.sql\" bash scripts/db-test.sh",
+    "test:db": "bash scripts/db-test.sh && MIGRATIONS=\"supabase/migrations/0001_feedback_and_early_access.sql supabase/migrations/0003_survey.sql supabase/migrations/0002_core_schema.sql supabase/migrations/0004_invites.sql supabase/migrations/0005_photos.sql supabase/migrations/0006_payment_check_grant.sql supabase/migrations/0007_invitations.sql supabase/migrations/0008_invitation_delete_passes.sql\" bash scripts/db-test.sh",
     "brand:build": "echo \"See scripts/brand/build_logos.py (needs Python fonttools)\"",
     "test": "playwright test --trace off"
   },
