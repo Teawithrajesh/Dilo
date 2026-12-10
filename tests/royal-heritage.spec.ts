@@ -58,6 +58,7 @@ test("packages: Basic locks photos, extra functions and family; Premium unlocks 
 test("publish: one permanent link; drafts stay private until published; versions can be restored", async ({ page, context }) => {
   await newRoyal(page);
   await page.getByTestId("builder-publish").click();
+  await expect(page.getByTestId("share-url")).toHaveText(/\/i\/\?s=/); // filled in after the panel opens
   const url = (await page.getByTestId("share-url").textContent())!;
   expect(url).toMatch(/\/i\/\?s=riya-kabir-[a-z0-9]{4}$/);
   await expect(page.getByTestId("share-qr").locator("svg")).toBeVisible();
@@ -95,6 +96,7 @@ test("Basic: publishing warns what will be left out, and the public page has no 
   await page.getByTestId("builder-publish").click();
   await expect(page.getByTestId("builder-loss")).toContainText("functions after the first 1");
   await page.getByTestId("builder-loss-ok").click();
+  await expect(page.getByTestId("share-url")).toHaveText(/\/i\/\?s=/); // filled in after the panel opens
   const url = (await page.getByTestId("share-url").textContent())!;
   const guest = await context.newPage();
   await guest.goto(url);
@@ -107,6 +109,7 @@ test("Basic: publishing warns what will be left out, and the public page has no 
 test("RSVP on the public link reaches the host's list; sending again updates instead of duplicating", async ({ page, context }) => {
   await newRoyal(page);
   await page.getByTestId("builder-publish").click();
+  await expect(page.getByTestId("share-url")).toHaveText(/\/i\/\?s=/); // filled in after the panel opens
   const url = (await page.getByTestId("share-url").textContent())!;
   await page.getByTestId("share-close").click();
   const guest = await context.newPage();

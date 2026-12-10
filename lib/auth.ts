@@ -8,6 +8,8 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const STORE = "dilo-auth";
 
 export const authEnabled = () => !!URL_ && !!KEY && !KEY.startsWith("sb_secret_");
+/** Live site (dilowish.com): real accounts only, no demo people. The phone build (preview/) keeps the demo. */
+export const demoAllowed = () => !authEnabled();
 
 export type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } };
 export type AuthResult<T = true> = { ok: true; value: T } | { ok: false; error: string };

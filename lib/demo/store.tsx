@@ -10,7 +10,7 @@ import type { Activity, Community, CommunityType, Contribution, DemoEvent, Invit
 import type { CelebrationSlug } from "@/lib/celebrations";
 import { can } from "@/lib/permissions";
 import { validCity } from "@/lib/cities";
-import { authEnabled, getSession, rpc, db, signOut as authSignOut, type AuthResult } from "@/lib/auth";
+import { authEnabled, demoAllowed, getSession, rpc, db, signOut as authSignOut, type AuthResult } from "@/lib/auth";
 import { loadAll, rememberToken, type Snapshot } from "@/lib/real/load";
 import { removePhoto, uploadPhoto } from "@/lib/real/photos";
 
@@ -162,21 +162,27 @@ function slugify(name: string) {
   return `${base}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// Live site (dilowish.com): no demo people or sample groups at all; only a real signed-in account has data.
+const START = demoAllowed() ? seed : {
+  ...seed, people: [], communities: [], memberships: [], inviteLinks: [], notices: [], events: [], wishes: [], contributions: [],
+  activity: [], wishBox: [], reports: [],
+} as typeof seed;
+
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
   const [meId, setMeId] = useState<PersonId | null>(null);
-  const [people, setPeople] = useState<Person[]>(seed.people);
+  const [people, setPeople] = useState<Person[]>(START.people);
   const [cards, setCards] = useState<Snapshot["cards"]>({});
-  const [communities, setCommunities] = useState<Community[]>(seed.communities);
-  const [memberships, setMemberships] = useState<Membership[]>(seed.memberships);
-  const [links, setLinks] = useState<InviteLink[]>(seed.inviteLinks);
+  const [communities, setCommunities] = useState<Community[]>(START.communities);
+  const [memberships, setMemberships] = useState<Membership[]>(START.memberships);
+  const [links, setLinks] = useState<InviteLink[]>(START.inviteLinks);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
-  const [notices, setNotices] = useState<Notice[]>(seed.notices);
-  const [events, setEvents] = useState<DemoEvent[]>(seed.events);
-  const [wishes, setWishes] = useState<Wish[]>(seed.wishes);
-  const [contribs, setContribs] = useState<Contribution[]>(seed.contributions);
-  const [activity, setActivity] = useState<Activity[]>(seed.activity);
+  const [notices, setNotices] = useState<Notice[]>(START.notices);
+  const [events, setEvents] = useState<DemoEvent[]>(START.events);
+  const [wishes, setWishes] = useState<Wish[]>(START.wishes);
+  const [contribs, setContribs] = useState<Contribution[]>(START.contributions);
+  const [activity, setActivity] = useState<Activity[]>(START.activity);
   type ProfileEdit = { name?: string; bio?: string; photo?: string; birthday?: Birthday; shareBirthday?: boolean };
   // Demo: Amit's birthday is "today" (and shared), so the birthday wishes can be seen in the prototype.
   const [profiles, setProfiles] = useState<Partial<Record<PersonId, ProfileEdit>>>(() => {
@@ -185,12 +191,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   });
   const [readBirthdays, setReadBirthdays] = useState<string[]>([]);
   const [bdayWishes, setBdayWishes] = useState<string[]>([]);
-  const [wishBox, setWishBox] = useState<WishBoxItem[]>(seed.wishBox);
+  const [wishBox, setWishBox] = useState<WishBoxItem[]>(START.wishBox);
   const [circles, setCircles] = useState<Partial<Record<PersonId, Record<string, Circle>>>>({});
   const [labels, setLabels] = useState<Partial<Record<PersonId, Partial<Record<PersonId, string>>>>>({});
   const [anonDefault, setAnonDefault] = useState<Partial<Record<PersonId, boolean>>>({});
   const [blocks, setBlocks] = useState<{ by: PersonId; who: PersonId }[]>([]);
-  const [reports, setReports] = useState<Report[]>(seed.reports);
+  const [reports, setReports] = useState<Report[]>(START.reports);
   const [suspended, setSuspendedList] = useState<string[]>([]);
   const [actions, setActions] = useState<ModerationAction[]>([]);
 
@@ -245,16 +251,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const toDemo = useCallback(() => {
     setLive(false);
     setMeId(null);
-    setPeople(seed.people);
-    setCommunities(seed.communities);
-    setMemberships(seed.memberships);
-    setEvents(seed.events);
-    setWishes(seed.wishes);
-    setContribs(seed.contributions);
-    setNotices(seed.notices);
-    setActivity(seed.activity);
+    setPeople(START.people);
+    setCommunities(START.communities);
+    setMemberships(START.memberships);
+    setEvents(START.events);
+    setWishes(START.wishes);
+    setContribs(START.contributions);
+    setNotices(START.notices);
+    setActivity(START.activity);
     setBlocks([]);
-    setLinks(seed.inviteLinks);
+    setLinks(START.inviteLinks);
     setCards({});
     setRequests([]);
     setProfiles({});
@@ -277,7 +283,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (wasLive.current) { wasLive.current = false; toDemo(); }
         try {
           const saved = sessionStorage.getItem(SESSION_KEY) as PersonId | null;
-          if (saved && seed.people.some((p) => p.id === saved)) setMeId(saved);
+          if (saved && START.people.some((p) => p.id === saved)) setMeId(saved);
         } catch {
           /* storage blocked: stay signed out */
         }
@@ -305,7 +311,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   }, [reload, toDemo]);
 
   const signIn = useCallback((id: PersonId) => {
-    if (live) return; // a real account is signed in; demo people are not mixed in
+    if (live || !demoAllowed()) return; // a real account is signed in, or the live site (no demo people)
     setMeId(id);
     try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* ignore */ }
     // A new member gets the founder's welcome letter (by email from Phase 2; in the app for now).

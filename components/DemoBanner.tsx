@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { hasSession } from "@/lib/auth";
+import { demoAllowed, hasSession } from "@/lib/auth";
 
 // Shown on every screen of the Phase 1 prototype (acceptance check: "Honesty"). Kept quiet so it doesn't fight the design.
 // With a real account on the live site the data is real, so it says so instead of "demo".
@@ -24,10 +24,10 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      data-testid={real ? "real-banner" : "demo-banner"}
+      data-testid={real ? "real-banner" : demoAllowed() ? "demo-banner" : "live-banner"}
       className="sticky top-0 z-50 flex h-8 items-center justify-center bg-navy text-tiny font-semibold tracking-wide text-white/80"
     >
-      {real ? "EARLY VERSION · Your real account" : "DEMO DATA · Prototype only, nothing is saved"}
+      {real ? "EARLY VERSION · Your real account" : demoAllowed() ? "DEMO DATA · Prototype only, nothing is saved" : "EARLY VERSION · Sign in to use your real account"}
     </div>
   );
 }

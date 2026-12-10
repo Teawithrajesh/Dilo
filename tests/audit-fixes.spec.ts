@@ -18,6 +18,7 @@ test("My invitations shows which are published; deleting one takes its link down
   await page.goto("/studio/");
   await page.getByTestId("use-royal-heritage").click();
   await page.getByTestId("builder-publish").click();
+  await expect(page.getByTestId("share-url")).toHaveText(/\/i\/\?s=/); // filled in after the panel opens
   const url = (await page.getByTestId("share-url").textContent())!;
   await page.goto("/studio/");
   await expect(page.getByTestId("studio-draft-state")).toContainText("Published · link is live");

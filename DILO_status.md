@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — No demo people on dilowish.com (PR `live-no-demo`, decision T17).** Deploy happens on merge (Cloudflare
+  Workers Builds; #69 deployed with "success" at 11:53 UTC). Live database checked: no demo accounts (1 real auth user,
+  kept). Live build: `/signin/` → `/login/?next=…`; app screens send signed-out visitors to the email login; no sample
+  people/groups in the app state; "Try the demo" → "Sign in"; banner "EARLY VERSION". `preview/` unchanged.
+  Also fixed a test race: reading the share link before the panel filled it (royal-heritage, guest-pass, audit-fixes).
+  Tests: full suite 550 passed / 1 failed (that race) / 7 skipped; after the fix the 3 files ×3 = 126/126.
 - **10 Dec — Migration 0008 + website (PR #69 `invite-0008`). 0008 is LIVE (applied 10 Dec with the founder's "Yes").**
   Verified on the live project: packages basic/premium/luxury passes = false/true/true; RLS on the new table; anon can
   only call `open_guest_pass` and `submit_guest_pass_rsvp`; security advisor shows only the known kinds of notes
