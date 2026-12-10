@@ -8,8 +8,15 @@ import { SectionTitle } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
 import { cityById, cityTotals, DEMAND_KINDS, type DemandKind } from "@/lib/cities";
+import { authEnabled } from "@/lib/auth";
+import { LiveAdmin } from "@/components/admin/LiveAdmin";
 
 export default function Admin() {
+  return authEnabled() ? <LiveAdmin /> : <DemoAdmin />;
+}
+
+// The phone copy (demo data): the demo "DILO Admin" person.
+function DemoAdmin() {
   const d = useDemo();
   const [msg, setMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback[]>([]);

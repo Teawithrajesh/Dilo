@@ -16,6 +16,8 @@ import { Cover } from "@/components/app/CommunityArt";
 import { SectionTitle } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { useDemo } from "@/lib/demo/store";
+import { authEnabled } from "@/lib/auth";
+import { LiveAdminCard } from "@/components/admin/LiveAdmin";
 
 export default function Home() {
   const { me, myInvites, requestToJoin, isPlatformAdmin: d_isAdmin } = useDemo();
@@ -40,6 +42,8 @@ export default function Home() {
           <span aria-hidden className="font-display text-title">→</span>
         </Link>
       )}
+
+      {authEnabled() && <LiveAdminCard />}
 
       {myInvites.length > 0 && (
         <>
