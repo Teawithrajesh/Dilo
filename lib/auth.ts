@@ -1,8 +1,10 @@
 "use client";
 
-// Real accounts (Step 2): sign-in with a one-time email code through Supabase Auth.
-// Only the public publishable key is used. The session (short-lived access token + refresh token)
-// stays in this browser's localStorage, like Supabase's own library does. No passwords exist.
+// Real accounts: email + password through Supabase Auth (founder's decision, 10 Dec 2026).
+// The email is verified once, when the account is made. Forgot the password? A reset link (or code) goes by email.
+// Passwords go straight to Supabase over HTTPS and are kept there only as a hash; DILO's code and tables never store one.
+// Only the public publishable key is used. The session (short-lived access token + refresh token) stays in this
+// browser's localStorage, like Supabase's own library does.
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const STORE = "dilo-auth";
@@ -18,20 +20,27 @@ const base = () => ({ apikey: KEY, "Content-Type": "application/json" });
 
 export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim()) && e.trim().length <= 254;
 
-function friendly(status: number, body: { msg?: string; message?: string; error_description?: string; error_code?: string }): string {
+type AuthError = { msg?: string; message?: string; error_description?: string; error_code?: string; code?: string };
+function friendly(status: number, body: AuthError): string {
   const raw = (body.msg || body.message || body.error_description || "").toLowerCase();
-  if (status === 429 || raw.includes("rate limit") || body.error_code === "over_email_send_rate_limit") return "Too many tries. Please wait a few minutes and try again. · थोड़ी देर बाद फिर कोशिश करें।";
-  if (raw.includes("captcha")) return "Please complete the \"I'm not a robot\" check again.";
-  if (raw.includes("expired") || raw.includes("invalid") || body.error_code === "otp_expired") return "That code is wrong or has expired. Please check it, or ask for a new code.";
+  const code = body.error_code || body.code || "";
+  if (status === 429 || raw.includes("rate limit") || code.startsWith("over_")) return "Too many tries. Please wait a few minutes and try again. · थोड़ी देर बाद फिर कोशिश करें।";
+  if (raw.includes("captcha") || code.startsWith("captcha")) return "Please complete the \"I'm not a robot\" check again.";
+  if (code === "invalid_credentials" || raw.includes("invalid login credentials")) return "Email or password is wrong. · Email या password गलत है।";
+  if (code === "email_not_confirmed" || raw.includes("email not confirmed")) return "Please verify your email first: open the link we sent you. · पहले email में भेजा link खोलें।";
+  if (code === "same_password" || raw.includes("should be different")) return "Your new password must be different from the old one.";
+  if (code === "weak_password" || raw.includes("password should") || raw.includes("weak password")) return "Please choose a stronger password: at least 8 characters, with a letter, a number and a special character (like @ # ! $).";
+  if (code === "user_already_exists" || raw.includes("already registered")) return "This email already has an account. Please sign in, or use \"Forgot password?\".";
+  if (code === "otp_expired" || raw.includes("expired") || raw.includes("invalid")) return "This link or code has expired or was already used. Please ask for a new one.";
   return "Something went wrong. Please try again.";
 }
 
-async function post<T>(path: string, body: unknown, token?: string): Promise<AuthResult<T>> {
+async function call<T>(path: string, body: unknown, token?: string, method = "POST"): Promise<AuthResult<T>> {
   try {
     const res = await fetch(`${URL_}/auth/v1/${path}`, {
-      method: "POST",
+      method,
       headers: { ...base(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
     const json = text ? JSON.parse(text) : {};
@@ -41,30 +50,94 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<Aut
     return { ok: false, error: "No internet? Please check your connection and try again." };
   }
 }
+const post = <T,>(path: string, body: unknown, token?: string) => call<T>(path, body, token);
 
-/** Step 1: email a one-time code. Creates the account the first time. */
-export function sendCode(email: string, captchaToken?: string) {
-  return post<unknown>("otp", {
-    email: email.trim().toLowerCase(),
-    create_user: true,
-    ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}),
-  });
+/** After login, go back where the person came from (e.g. an invite link). Only paths on this site. */
+export function nextPath() {
+  const ok = (n: string) => n.startsWith("/") && !n.startsWith("//") && !n.includes("\\");
+  const n = new URLSearchParams(window.location.search).get("next") ?? "";
+  if (ok(n)) return n;
+  try { const k = sessionStorage.getItem("dilo-next") ?? ""; if (ok(k)) return k; } catch { /* ignore */ }
+  return "/account/";
 }
 
-/** Step 2: check the code and start the session. */
-export async function verifyCode(email: string, code: string): Promise<AuthResult<Session>> {
-  const r = await post<{ access_token: string; refresh_token: string; expires_in: number; expires_at?: number; user: Session["user"] }>("verify", {
-    type: "email", email: email.trim().toLowerCase(), token: code.replace(/\s/g, ""),
-  });
-  if (!r.ok) return r;
+const clean = (email: string) => email.trim().toLowerCase();
+const captchaOf = (t?: string) => (t ? { gotrue_meta_security: { captcha_token: t } } : {});
+/** Where the links in DILO's emails come back to (must be in Supabase → URL Configuration → Redirect URLs). */
+const back = () => `?redirect_to=${encodeURIComponent(`${window.location.origin}/auth/confirm/`)}`;
+
+type TokenReply = { access_token: string; refresh_token: string; expires_in: number; expires_at?: number; user: Session["user"] };
+function start(v: TokenReply): Session {
   const s: Session = {
-    access_token: r.value.access_token,
-    refresh_token: r.value.refresh_token,
-    expires_at: r.value.expires_at ?? Math.floor(Date.now() / 1000) + (r.value.expires_in || 3600),
-    user: { id: r.value.user.id, email: r.value.user.email },
+    access_token: v.access_token,
+    refresh_token: v.refresh_token,
+    expires_at: v.expires_at ?? Math.floor(Date.now() / 1000) + (v.expires_in || 3600),
+    user: { id: v.user.id, email: v.user.email },
   };
   save(s);
-  return { ok: true, value: s };
+  return s;
+}
+
+/** A password DILO accepts: 8–72 characters with a letter, a number and a special character (founder, 10 Dec 2026),
+ *  not an obvious one, not the email itself. */
+const OBVIOUS = ["password", "password1", "12345678", "123456789", "1234567890", "qwerty123", "abcd1234", "iloveyou", "11111111", "00000000", "india123", "dilo1234"];
+export function passwordProblem(pw: string, email = ""): string {
+  if (pw.length < 8) return "Your password needs at least 8 characters.";
+  if (pw.length > 72) return "Your password can be at most 72 characters.";
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) || !/[^A-Za-z0-9\s]/.test(pw)) return "Please use a letter, a number and a special character (like @ # ! $) in your password. · अक्षर, अंक और एक special character (@ # ! $) ज़रूरी है।";
+  if (/^(.)\1+$/.test(pw) || OBVIOUS.includes(pw.toLowerCase())) return "That password is too easy to guess. Please choose another.";
+  const user = clean(email).split("@")[0];
+  if (user.length >= 4 && pw.toLowerCase().includes(user)) return "Please don't use your email in your password.";
+  return "";
+}
+
+export type SignUpResult = { session: Session | null };
+/** Makes an account. Supabase emails a link (or code) to verify the address once; until then there is no session. */
+export async function signUp(email: string, password: string, name: string, captchaToken?: string): Promise<AuthResult<SignUpResult>> {
+  const r = await post<Partial<TokenReply>>(`signup${back()}`, { email: clean(email), password, data: { display_name: name.trim() }, ...captchaOf(captchaToken) });
+  if (!r.ok) return r;
+  return { ok: true, value: { session: r.value.access_token && r.value.user ? start(r.value as TokenReply) : null } };
+}
+
+/** Signs in with email + password. */
+export async function signInWithPassword(email: string, password: string, captchaToken?: string): Promise<AuthResult<Session>> {
+  const r = await post<TokenReply>("token?grant_type=password", { email: clean(email), password, ...captchaOf(captchaToken) });
+  return r.ok ? { ok: true, value: start(r.value) } : r;
+}
+
+/** Sends the verification email again (account made, link not opened yet). */
+export const resendVerification = (email: string, captchaToken?: string) =>
+  post<unknown>(`resend${back()}`, { type: "signup", email: clean(email), ...captchaOf(captchaToken) });
+
+/** Forgot password: emails a reset link (and code). Says nothing about whether the email has an account. */
+export const requestReset = (email: string, captchaToken?: string) =>
+  post<unknown>(`recover${back()}`, { email: clean(email), ...captchaOf(captchaToken) });
+
+/** A code typed from the email: "email" = verify a new account, "recovery" = reset the password. Starts the session. */
+export async function verifyEmailCode(email: string, code: string, type: "email" | "recovery"): Promise<AuthResult<Session>> {
+  const r = await post<TokenReply>("verify", { type, email: clean(email), token: code.replace(/\s/g, "") });
+  return r.ok ? { ok: true, value: start(r.value) } : r;
+}
+
+/** A link from the email (?token_hash=…&type=…). Starts the session. */
+export async function verifyEmailLink(tokenHash: string, type: "email" | "signup" | "recovery"): Promise<AuthResult<Session>> {
+  const r = await post<TokenReply>("verify", { type: type === "signup" ? "email" : type, token_hash: tokenHash });
+  return r.ok ? { ok: true, value: start(r.value) } : r;
+}
+
+/** A link from the email in Supabase's default style (#access_token=…&refresh_token=…). Starts the session. */
+export async function sessionFromLink(access: string, refresh: string, expiresIn: number): Promise<AuthResult<Session>> {
+  const u = await call<Session["user"]>("user", undefined, access, "GET");
+  if (!u.ok) return u;
+  return { ok: true, value: start({ access_token: access, refresh_token: refresh, expires_in: expiresIn, user: u.value }) };
+}
+
+/** Sets a new password for the signed-in person (after a reset link). */
+export async function updatePassword(password: string): Promise<AuthResult<null>> {
+  const s = await getSession();
+  if (!s) return { ok: false, error: "This reset link has expired. Please ask for a new one." };
+  const r = await call<unknown>("user", { password }, s.access_token, "PUT");
+  return r.ok ? { ok: true, value: null } : r;
 }
 
 function save(s: Session | null) {
@@ -88,7 +161,7 @@ export async function getSession(): Promise<Session | null> {
   if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s;
   refreshing ??= (async () => {
-    const r = await post<{ access_token: string; refresh_token: string; expires_in: number; expires_at?: number; user: Session["user"] }>("token?grant_type=refresh_token", { refresh_token: s.refresh_token });
+    const r = await post<TokenReply>("token?grant_type=refresh_token", { refresh_token: s.refresh_token });
     const next = r.ok ? { access_token: r.value.access_token, refresh_token: r.value.refresh_token, expires_at: r.value.expires_at ?? Math.floor(Date.now() / 1000) + (r.value.expires_in || 3600), user: s.user } : null;
     save(next);
     return next;
