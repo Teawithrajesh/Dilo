@@ -6,6 +6,11 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Password login (PR `password-login`, decision T18).** Create account = name + email + password, email
+  verified once (link, or the code in the same email); sign in = email + password; "Forgot password?" → reset link →
+  new password. New page `/auth/confirm/` for email links (both `?token_hash=` and Supabase's `#access_token=` style).
+  Works with today's Supabase settings; founder checklist for nicer emails: `docs/password-login-setup.md`.
+  Founder's own account has no password yet → use "Forgot password?" once.
 - **10 Dec — No demo people on dilowish.com (PR `live-no-demo`, decision T17).** Deploy happens on merge (Cloudflare
   Workers Builds; #69 deployed with "success" at 11:53 UTC). Live database checked: no demo accounts (1 real auth user,
   kept). Live build: `/signin/` → `/login/?next=…`; app screens send signed-out visitors to the email login; no sample

@@ -108,6 +108,12 @@ T16. **(9 Dec 2026) No Wish Box in invitations.** Founder: remove it from the in
      "I gave · मैंने दिया" record (decision 3) stay as they are. (The live database function `invitation_apply_package`
      still clears a `wishes` field if one is ever sent; that is harmless and needs no migration.)
 
+T18. **(10 Dec 2026) Password login (changes decision 10).** Founder: "Jb account bne to sirf email verification ho na
+     ki hr baar login ke liye otp email per aye ager password gum ho jaye to reset ke liye link email per jaye", then
+     "Haan kro". Account = name + email + password; email verified once; sign-in = email + password; forgot password →
+     reset link (a code in the same email also works). The email-code sign-in is removed. Passwords: 8–72 characters,
+     letters and numbers, no obvious ones, not the email; kept only by Supabase as a hash.
+
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
      sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says
@@ -137,7 +143,7 @@ T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo a
 | 7 | Memory wall | **Done in the demo**: "यादों की दीवार" on the profile | Stored for years in Phase 2 | ✅ demo |
 | 8 | Photos ≤ 200 KB (7 Dec; was 500 KB) | **Done**: every photo picked in the app is shrunk on the phone to about 150 KB (max 200 KB), from camera photos of up to 25 MB (`lib/image.ts`) | Same code for uploads in Phase 2 | ✅ |
 | 9 | Prepaid / capped costs | `docs/COSTS.md` updated with these rules | Founder: spend cap ON before any Supabase upgrade | Founder task |
-| 10 | Sign-in | **Decided 5 Dec 2026: email code now**, phone OTP later | Real accounts with an email code (Supabase Auth, free). Each person sees only their own communities. Phone OTP (SMS with DLT, or WhatsApp OTP through the BSP wallet) only after a cost estimate and approval | Now (email) · later (phone) |
+| 10 | Sign-in | **Changed 10 Dec 2026: email + password**; the email is verified once when the account is made; forgot password → reset link by email. (Was: email code each time, 5 Dec 2026.) Phone OTP later | Real accounts with an email code (Supabase Auth, free). Each person sees only their own communities. Phone OTP (SMS with DLT, or WhatsApp OTP through the BSP wallet) only after a cost estimate and approval | Now (email) · later (phone) |
 | 10 | Daily limits, report on every wish | Report exists on contributions, events and members; no limits | Report button on each wish (demo now); daily limits enforced in the database | Report: now · limits: Phase 2 |
 | 11 | Backups | Nothing set up | A written backup and restore checklist the founder can follow (needs the database password, which never goes in chat or Git) | Founder task, before the pilot |
 | 12 | Two-step login everywhere | Domain: ON (per COSTS.md) | Founder turns it on for Supabase, Cloudflare, email and the backup Google account | Founder task |
