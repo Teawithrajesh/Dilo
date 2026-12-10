@@ -62,6 +62,14 @@ export const getDraft = (id: string) => readDrafts().find((d) => d.id === id);
 
 /** A new invitation pre-filled with the template's sample text, so the preview looks finished from the start. */
 export function createDraft(templateId: string): Invitation | null {
+  const inv = newInvitation(templateId);
+  if (!inv) return null;
+  write([inv, ...readDrafts()]);
+  return inv;
+}
+
+/** The same new invitation, not saved anywhere (the account version saves it in the database). */
+export function newInvitation(templateId: string): Invitation | null {
   const t = templateById(templateId);
   if (!t) return null;
   const now = new Date().toISOString();
@@ -78,7 +86,6 @@ export function createDraft(templateId: string): Invitation | null {
     parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "",
     gallery: t.sections.includes("gallery") ? sampleGallery(t.occasion).map((x) => ({ ...x, id: newId("gl") })) : [],
   };
-  write([inv, ...readDrafts()]);
   return inv;
 }
 

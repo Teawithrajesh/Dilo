@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
-import { passReplyId, saveReply } from "@/lib/invite/publish";
+import { passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
@@ -188,17 +188,19 @@ function PhotoView({ items, index, onGo, onClose, box }: { items: StoryItem[]; i
 function deviceKey() {
   try {
     let k = localStorage.getItem("dilo-guest-key");
-    if (!k) { k = `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`; localStorage.setItem("dilo-guest-key", k); }
+    if (!k || k.length < 16) { k = `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); localStorage.setItem("dilo-guest-key", k); }
     return k;
-  } catch { return `g-${Date.now().toString(36)}`; }
+  } catch { return `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); }
 }
 
-export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug, pass }: {
+export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug, pass, onReply }: {
   inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean;
   /** Set on the public (published) page: RSVP replies are then sent to the host. */
   slug?: string;
   /** Guest Pass: this family's personal link (their name, their seats). `inv` already has only their functions. */
   pass?: { code: string; name: string; seats: number };
+  /** Account invitations (live site): the reply goes to the database instead of this phone. */
+  onReply?: (r: Omit<GuestReply, "id" | "at">, guestKey: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const t = templateById(inv.template);
   const [skipped, setSkipped] = useState(false);
@@ -281,14 +283,25 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   };
   const couple = wedding && has("couple") && !!(inv.photoA || inv.photoB || inv.parentsA || inv.parentsB);
   const showRsvp = has("rsvp") && !inv.rsvpOff;
-  const sendRsvp = () => {
-    if (trap) return; // a bot filled the hidden field
+  const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState("");
+  const sendRsvp = async () => {
+    if (trap || sending) return; // a bot filled the hidden field / already sending
     if (!guestName.trim()) { setSent("name"); return; }
     if (!slug) { setSent("preview"); return; }
-    const ok = saveReply(slug, {
-      name: guestName.trim().slice(0, 60), answer: rsvp === 0 ? "yes" : rsvp === 1 ? "maybe" : "no", guests: rsvp === 2 ? 0 : guests,
+    const reply = {
+      name: guestName.trim().slice(0, 60), answer: (rsvp === 0 ? "yes" : rsvp === 1 ? "maybe" : "no") as GuestReply["answer"], guests: rsvp === 2 ? 0 : guests,
       events: inv.events.filter((e) => going[e.id] === "yes").map((e) => e.name), message: guestMsg.trim().slice(0, 200),
-    }, pass ? passReplyId(pass.code) : deviceKey());
+    };
+    if (onReply) {
+      setSending(true);
+      const r = await onReply(reply, deviceKey());
+      setSending(false);
+      setSendErr(r.ok ? "" : r.error);
+      setSent(r.ok ? "sent" : "error");
+      return;
+    }
+    const ok = saveReply(slug, reply, pass ? passReplyId(pass.code) : deviceKey());
     setSent(ok ? "sent" : "error");
   };
   const famA = (inv.familyA ?? []).filter((m) => m.name.trim());
@@ -723,9 +736,9 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
                 </label>
                 {/* Hidden from people; bots that fill every field are ignored. */}
                 <input className="inv-trap" tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" />
-                <button type="button" className="inv-btn" onClick={sendRsvp} data-testid="inv-rsvp-send">{sent === "sent" ? "✓ Update my reply" : "Send my reply · भेजें"}</button>
+                <button type="button" className="inv-btn" onClick={() => void sendRsvp()} disabled={sending} aria-busy={sending} data-testid="inv-rsvp-send">{sending ? "Sending…" : sent === "sent" ? "✓ Update my reply" : "Send my reply · भेजें"}</button>
                 <p className="inv-small" role="status" data-testid="inv-rsvp-status">
-                  {sent === "sent" ? "Sent to the family. धन्यवाद! Sending again updates your reply." : sent === "preview" ? "This is a preview, so nothing was sent." : sent === "error" ? "Couldn't send. Please try again." : sent === "name" ? "Please write your name." : ""}
+                  {sent === "sent" ? "Sent to the family. धन्यवाद! Sending again updates your reply." : sent === "preview" ? "This is a preview, so nothing was sent." : sent === "error" ? (sendErr || "Couldn't send. Please try again.") : sent === "name" ? "Please write your name." : ""}
                 </p>
               </div>
             )}

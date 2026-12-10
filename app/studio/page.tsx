@@ -9,6 +9,8 @@ import { OCCASIONS, occasionById } from "@/lib/invite/occasions";
 import { publicPath, publishedFor, unpublish, type Published } from "@/lib/invite/publish";
 import { COMMUNITY_LABEL, templateById, templatesFor, type Community } from "@/lib/invite/templates";
 import type { Invitation, OccasionId } from "@/lib/invite/types";
+import * as cloud from "@/lib/invite/cloud";
+import { hasSession } from "@/lib/auth";
 
 // Invitation Studio home: pick an occasion, pick a design, or continue a draft.
 // Phase 1 (demo): drafts are kept on this phone; publishing a link comes with real accounts.
@@ -22,9 +24,24 @@ export default function Studio() {
   const [drafts, setDrafts] = useState<Invitation[]>([]);
   const [pubs, setPubs] = useState<Record<string, Published | undefined>>({});
   const [error, setError] = useState<string | null>(null);
+  /** Live site: invitations are made in the customer's account (sign-in needed); the phone build keeps the demo. */
+  const [live, setLive] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [mine, setMine] = useState<cloud.CloudInvitation[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState("");
   const refresh = () => { const d = readDrafts(); setDrafts(d); setPubs(Object.fromEntries(d.map((x) => [x.id, publishedFor(x.id)]))); };
   useEffect(() => {
     refresh();
+    const on = cloud.cloudEnabled();
+    setLive(on);
+    if (on && hasSession()) {
+      setSignedIn(true);
+      void cloud.listMine().then((r) => { if (r.ok) setMine(r.value); else setError(r.error); });
+      // Back from sign-in with a chosen design: make it now.
+      const want = new URLSearchParams(window.location.search).get("use");
+      if (want && templateById(want)) void use(want);
+    }
     // Coming back (e.g. after Preview) keeps the occasion and community the visitor chose.
     try {
       const s = JSON.parse(sessionStorage.getItem(PICK) ?? "null");
@@ -34,7 +51,17 @@ export default function Studio() {
   }, []);
   useEffect(() => { try { sessionStorage.setItem(PICK, JSON.stringify({ o: occasion, c: community })); } catch { /* storage blocked */ } }, [occasion, community]);
 
-  function use(templateId: string) {
+  async function use(templateId: string) {
+    if (cloud.cloudEnabled()) {
+      if (!hasSession()) { router.push(`/login/?next=${encodeURIComponent(`/invitations/?use=${templateId}`)}`); return; }
+      if (busy) return;
+      setBusy(templateId); setError(null);
+      const r = await cloud.createInvitation(templateId);
+      setBusy("");
+      if (!r.ok) return setError(r.error);
+      router.replace(`/studio/edit/?id=${r.value.inv.id}`);
+      return;
+    }
     const d = createDraft(templateId);
     if (!d) return setError("This design couldn't be opened. Please try again.");
     router.push(`/studio/edit/?id=${d.id}`);
@@ -68,9 +95,37 @@ export default function Studio() {
           </div>
         </section>
 
+        {live && signedIn && mine && mine.length > 0 && (
+          <section className="mt-14" data-testid="studio-mine">
+            <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">My invitations · मेरे निमंत्रण</h2>
+            <ul className="mt-3 space-y-3">
+              {mine.map((c) => (
+                <li key={c.inv.id} className="rounded-3xl border border-white/10 bg-white/[0.05] p-4" data-testid="studio-mine-item">
+                  <p className="font-display font-bold">{inviteTitle(c.inv)}</p>
+                  <p className="text-tiny text-white/60" data-testid="studio-mine-state">
+                    {templateById(c.inv.template)?.name} · {c.current ? <span className="font-semibold text-[#9be7b8]">Published · link is live</span> : "Saved in your account, not shared yet"}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2 text-small font-semibold">
+                    <Link href={`/studio/edit/?id=${c.inv.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Edit</Link>
+                    <Link href={`/studio/view/?id=${c.inv.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Preview</Link>
+                    {c.current && <Link href={publicPath(c.slug)} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Open link</Link>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-tiny text-white/55">Saved in your DILO account, so you can edit them from any phone. The link stays the same after every change.</p>
+          </section>
+        )}
+        {live && !signedIn && (
+          <p className="mt-10 rounded-3xl border border-white/10 bg-white/[0.04] p-4 text-center text-small text-white/75" data-testid="studio-signin-note">
+            Try every design free. To make your own invitation, <Link href="/login/?next=%2Finvitations%2F" className="font-bold text-[#ffd27a] underline">sign in with your email</Link>: it is saved in your account and you can edit it any time.
+          </p>
+        )}
+        {note && <p className="mt-4 text-center text-small text-[#9be7b8]" role="status" data-testid="studio-note">{note}</p>}
+
         {drafts.length > 0 && (
           <section className="mt-14" data-testid="studio-drafts">
-            <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">Your invitations · आपके निमंत्रण</h2>
+            <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">{live ? "On this phone · इस फ़ोन पर" : "Your invitations · आपके निमंत्रण"}</h2>
             <ul className="mt-3 space-y-3">
               {drafts.map((d) => (
                 <li key={d.id} className="rounded-3xl border border-white/10 bg-white/[0.05] p-4" data-testid="studio-draft">
@@ -81,6 +136,18 @@ export default function Studio() {
                   <div className="mt-3 flex flex-wrap gap-2 text-small font-semibold">
                     <Link href={`/studio/edit/?id=${d.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Edit</Link>
                     <Link href={`/studio/view/?id=${d.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Preview</Link>
+                    {live && signedIn && (
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-[#e8d6ac]/20 px-4 text-[#f3e2b3]" data-testid="studio-move" disabled={!!busy}
+                        onClick={async () => {
+                          setBusy(d.id); setError(null);
+                          // The new invitation starts on the Basic package, so photos pasted on this phone are left out.
+                          const r = await cloud.createInvitation(d.template, cloud.dropPastedPhotos(d));
+                          setBusy("");
+                          if (!r.ok) return setError(r.error);
+                          setNote(`"${inviteTitle(d)}" is now in your account. The copy on this phone is unchanged.`);
+                          const l = await cloud.listMine(); if (l.ok) setMine(l.value);
+                        }}>{busy === d.id ? "Moving…" : "Save to my account"}</button>
+                    )}
                     <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4" onClick={() => { if (!duplicateDraft(d.id)) setError("This phone is out of space. Remove a photo and try again."); refresh(); }}>Duplicate</button>
                     {pubs[d.id] && <Link href={publicPath(pubs[d.id]!.slug)} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4">Open link</Link>}
                     <button type="button" className="inline-flex min-h-11 items-center rounded-full px-4 text-[#ffd0da]" onClick={() => {
@@ -147,7 +214,7 @@ export default function Studio() {
                   <p className="mt-1 text-small text-white/70">{t.blurb}</p>
                   <div className="mt-4 flex gap-2">
                     <Link href={`/studio/view/?template=${t.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-white/25 text-small font-bold">Preview</Link>
-                    <button type="button" onClick={() => use(t.id)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-orange text-small font-extrabold text-navy" data-testid={`use-${t.id}`}>Use this design</button>
+                    <button type="button" onClick={() => void use(t.id)} disabled={!!busy} aria-busy={busy === t.id} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-orange text-small font-extrabold text-navy" data-testid={`use-${t.id}`}>{busy === t.id ? "Creating…" : live && !signedIn ? "Sign in & use" : "Use this design"}</button>
                   </div>
                 </div>
               </article>

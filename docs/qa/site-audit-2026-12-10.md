@@ -145,3 +145,8 @@ Totals for this PR's final run:
 
 Tests: Playwright with a faked Supabase (like `tests/live-site.spec.ts`) plus SQL tests for the new migration. Tests
 never touch the real database.
+
+**Progress (10 Dec):** steps 1–5 are built in PR `studio-cloud` (no new migration; uses 0007, which is live).
+Tests: `tests/studio-cloud.spec.ts` (9 tests × phone + desktop, faked Supabase). Steps 6–9 are still open and each
+needs the founder's approval (6 = a migration, 7 = a deploy, 9 = payment). Also open: delete / unpublish for account
+invitations (needs a small migration, because 0007 has no delete function).

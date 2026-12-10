@@ -4,7 +4,20 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 7 Dec 2026)
+## Right now (updated 10 Dec 2026)
+
+- **10 Dec — Phase C part 1: invitations saved in the account (PR `studio-cloud`).** Live site only; `preview/` unchanged.
+  - Making an invitation on dilowish.com needs sign-in (email code). Exploring designs stays free.
+  - Autosave goes to the account (`save_invitation_draft`, with the "changed on another device" check + Reload).
+  - Publish → one permanent link `/i/?s=<slug>` that opens on **every phone**; republish keeps the same link.
+  - Guests' RSVPs go to the database (no account needed); the owner sees them in the Share panel.
+  - Photos go to the private `invite-media` bucket; the invitation keeps only the path; signed links show them.
+  - Packages start at **Basic**; only a DILO admin can change one (no payment yet, T7).
+  - My invitations lists the account's invitations; a draft made on this phone earlier can be "Saved to my account".
+  - Not yet (each needs approval): delete/unpublish in the account and Guest Pass in the database (migration),
+    pretty `/i/<slug>` link (Worker deploy), per-invitation WhatsApp preview, payment.
+  - Tests: 545 passed, 0 failed, 7 skipped (includes 18 new in `tests/studio-cloud.spec.ts`, faked Supabase);
+    contrast 16/16; secrets clean; tsc clean.
 
 - **main** = PR #42 merged (thank-you card, "I gave" without amounts, memory wall, photos ≤ 500 KB).
 - **Open PR #43** `decision-email-login`: sign-in by email code now, phone OTP later. Waiting for the founder to merge.

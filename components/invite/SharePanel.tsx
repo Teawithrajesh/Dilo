@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { inviteTitle } from "@/lib/invite/drafts";
 import type { PackageId } from "@/lib/invite/packages";
 import { GuestPasses } from "./GuestPasses";
-import { publicPath, readReplies, restoreVersion, type Published } from "@/lib/invite/publish";
+import { publicPath, readReplies, restoreVersion, type GuestReply, type Published } from "@/lib/invite/publish";
 import type { Invitation } from "@/lib/invite/types";
 
 // After publishing: the permanent link (WhatsApp, copy, phone share, QR), published versions with restore,
@@ -13,13 +13,16 @@ import type { Invitation } from "@/lib/invite/types";
 
 const btn = "inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/15 px-4 text-small font-semibold";
 
-export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
+export function SharePanel({ inv, pub, pkg, message, onClose, onRestored, cloud }: {
   inv: Invitation; pub: Published; pkg: PackageId; message: string; onClose: () => void; onRestored: (p: Published, content: Invitation) => void;
+  /** Account invitation (live site): replies come from the database, restore runs there. Returns an error or "". */
+  cloud?: { replies: GuestReply[]; restore: (v: number) => Promise<string> };
 }) {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [ask, setAsk] = useState<number | null>(null);
+  const [restoreErr, setRestoreErr] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setUrl(`${window.location.origin}${publicPath(pub.slug)}`);
@@ -40,7 +43,7 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
 
   const title = inviteTitle(inv);
   const text = `You're invited! ${title} 💌\n${url}`;
-  const replies = readReplies(pub.slug);
+  const replies = cloud ? cloud.replies : readReplies(pub.slug);
   const yes = replies.filter((r) => r.answer === "yes");
   const copy = () => { navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false)); };
   const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -76,9 +79,10 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
             {qr && <a className={`${btn} mt-2`} href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} download={`${pub.slug}-qr.svg`} data-testid="share-qr-download">Download QR</a>}
           </div>
         </div>
-        <p className="mt-4 rounded-2xl border border-dashed border-white/20 p-3 text-tiny text-white/70">
-          Demo: invitations are kept on this phone, so the link opens only here for now. With real accounts the same link
-          works on every phone, and WhatsApp may keep showing an older link preview picture for a while.
+        <p className="mt-4 rounded-2xl border border-dashed border-white/20 p-3 text-tiny text-white/70" data-testid="share-note">
+          {cloud
+            ? "Saved in your account: this link opens on every phone. WhatsApp may keep showing an older link preview picture for a while."
+            : "Demo: invitations are kept on this phone, so the link opens only here for now. With real accounts the same link works on every phone, and WhatsApp may keep showing an older link preview picture for a while."}
         </p>
 
         <h3 className="mt-6 font-display font-bold">Versions</h3>
@@ -90,7 +94,11 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
                 <span className="flex gap-1">
                   <button type="button" className={btn} onClick={() => setAsk(null)}>No</button>
                   <button type="button" className={`${btn} bg-white font-bold text-navy`} data-testid="share-restore-ok"
-                    onClick={() => { const p = restoreVersion(pub.slug, v.v); setAsk(null); if (p) onRestored(p, { ...v.content, id: inv.id }); }}>Yes, restore</button>
+                    onClick={async () => {
+                      setAsk(null);
+                      if (cloud) { setRestoreErr(await cloud.restore(v.v)); return; }
+                      const p = restoreVersion(pub.slug, v.v); if (p) onRestored(p, { ...v.content, id: inv.id });
+                    }}>Yes, restore</button>
                 </span>
               ) : (
                 <button type="button" className={btn} onClick={() => setAsk(v.v)} data-testid="share-restore">Restore</button>
@@ -99,8 +107,14 @@ export function SharePanel({ inv, pub, pkg, message, onClose, onRestored }: {
           ))}
         </ul>
         {ask !== null && <p className="mt-2 text-tiny text-[#f3e2b3]">Restoring makes this version live again and replaces your draft with it.</p>}
+        {restoreErr && <p className="mt-2 text-small text-[#ffd0da]" role="alert">{restoreErr}</p>}
 
-        <GuestPasses pub={pub} pkg={pkg} title={title} />
+        {cloud ? (
+          <section className="mt-6" data-testid="guest-pass-soon">
+            <h3 className="font-display font-bold">Guest Pass · मेहमान पास</h3>
+            <p className="mt-1 text-small text-white/65">Personal links for each family are coming to accounts soon.</p>
+          </section>
+        ) : <GuestPasses pub={pub} pkg={pkg} title={title} />}
 
         <h3 className="mt-6 font-display font-bold">Guest replies · RSVP</h3>
         {replies.length === 0 ? (

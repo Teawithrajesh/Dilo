@@ -162,3 +162,21 @@ export async function storageFetch(path: string, init: { method?: string; body?:
 }
 
 export const supabaseUrl = () => URL_;
+
+/** Storage for visitors too (signed in: as that person; otherwise with the public key only).
+ *  Used to get short-lived links to photos of a PUBLISHED invitation; the storage rules decide. */
+export async function publicStorageFetch(path: string, json: unknown): Promise<AuthResult<unknown>> {
+  const s = await getSession();
+  try {
+    const res = await fetch(`${URL_}/storage/v1/${path}`, {
+      method: "POST",
+      headers: { ...base(), ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}) },
+      body: JSON.stringify(json),
+    });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, error: "Photos could not be loaded." };
+    return { ok: true, value: text ? JSON.parse(text) : null };
+  } catch {
+    return { ok: false, error: "No internet? Please check your connection and try again." };
+  }
+}
