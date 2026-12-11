@@ -6,6 +6,7 @@ import { Glows } from "@/components/landing/Glows";
 import { Icon, type IconName } from "@/components/Icon";
 import { BirthdayFields, toBirthday } from "@/components/app/BirthdayFields";
 import { useDemo } from "@/lib/demo/store";
+import { authEnabled } from "@/lib/auth";
 
 const cards: { icon: IconName; title: string; text: string }[] = [
   { icon: "dream", title: "Dream", text: "Create a birthday, engagement, wedding or anniversary, and add the dream wish." },
@@ -30,7 +31,8 @@ export default function Onboarding() {
 
   function finish() {
     try { sessionStorage.setItem("dilo-onboarded", "1"); } catch { /* ignore */ }
-    router.push("/home/");
+    // Live site: a new account reads the founder's welcome letter once, then goes Home (founder, 10 Dec 2026).
+    router.push(authEnabled() ? "/letter/?welcome=1" : "/home/");
   }
 
   const c = cards[i];

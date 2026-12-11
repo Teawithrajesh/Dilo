@@ -34,7 +34,7 @@ export function welcomeLetter(firstName: string, lang: Lang = "en"): Letter {
       ],
       closing: [
         "आज एक छोटा-सा काम कीजिए। सोचिए, परिवार में अगला जन्मदिन, सगाई, शादी या सालगिरह किसकी है, और उनसे बस एक सवाल पूछिए: \"इस साल आपको सच में किस चीज़ से खुशी मिलेगी?\" फिर वो सपना DILO पर डालिए और परिवार को बुलाइए।",
-        "कैसा रहा, ज़रूर बताइएगा। इस email का जवाब दीजिए, वो सीधे मुझ तक पहुँचता है।",
+        "कैसा रहा, ज़रूर बताइएगा। Profile → Send feedback से लिखिए, वो सीधे मुझ तक पहुँचता है।",
       ],
       signoff: ["ढेर सारी शुभकामनाओं के साथ,", FOUNDER_NAME.hi, "Founder, DILO"],
     };
@@ -56,7 +56,7 @@ export function welcomeLetter(firstName: string, lang: Lang = "en"): Letter {
     ],
     closing: [
       "Here's one small thing you can do today. Think of the next birthday, engagement, wedding or anniversary in your family, and ask that person one question: \"What would truly make you happy this year?\" Then put that dream on DILO and invite the family.",
-      "I'd love to hear how it goes. Just reply to this email. It comes straight to me.",
+      "I'd love to hear how it goes. Write to me from Profile → Send feedback. It comes straight to me.",
     ],
     signoff: ["With warmth,", FOUNDER_NAME.en, "Founder, DILO"],
   };

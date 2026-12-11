@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **10 Dec — Welcome letter in the app (PR `welcome-letter`, founder chose option A).** Live site: new account →
+  verify email → welcome tour → **the founder's welcome letter** (`/letter/?welcome=1`, "Continue to my DILO") → Home.
+  Profile → "💌 Welcome letter" opens it any time. No email is sent (option B, a welcome email via Resend, needs
+  separate approval). Letter text now says "Write to me from Profile → Send feedback" instead of "reply to this email".
 - **10 Dec — Live Admin dashboard (PR `admin-live`). Migration 0009 is LIVE (applied 10 Dec with the founder's "Haan, migration laga do"); checked: anon cannot call the admin_* functions, a non-admin gets "Not allowed.", advisor shows only the known kinds of notes.**
   `/admin/` on dilowish.com now uses the real account: tabs Overview (totals + by city), Invitations (change package),
   Feedback, Early access, Survey; a Home card for admins. Reads only through new admin-only functions
