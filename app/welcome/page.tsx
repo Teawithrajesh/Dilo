@@ -151,6 +151,10 @@ export default function Welcome() {
                 className="mt-4 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-5 font-display font-bold text-[#ffd27a] transition hover:bg-gold/15 md:inline-flex">
                 <span aria-hidden>💌</span> Invitation cards · निमंत्रण कार्ड <span aria-hidden>→</span>
               </Link>
+              <Link href="/gifts/" data-testid="welcome-gifts"
+                className="mt-3 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-5 font-display font-bold text-white transition hover:bg-white/10 md:ml-3 md:inline-flex">
+                <span aria-hidden>🎁</span> Gift finder · गिफ़्ट खोजें <span aria-hidden>→</span>
+              </Link>
               <ul className="mt-5 flex flex-wrap justify-center gap-2 text-tiny font-semibold md:justify-start" aria-label="Why you can trust DILO">
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">🔒 Private group</li>
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">✅ आप approve करें</li>

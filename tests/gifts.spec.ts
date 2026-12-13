@@ -11,3 +11,10 @@ test("gift finder: type a product, get a safe search link for each shop", async 
   await expect(links.first()).toHaveAttribute("href", "https://www.amazon.in/s?k=boAt%20Airdopes%20141%20%26%20case");
   await expect(links.nth(1)).toHaveAttribute("rel", "noopener noreferrer");
 });
+
+test("gift finder opens from the front page without signing in", async ({ page }) => {
+  await page.goto("/welcome/");
+  await page.getByTestId("welcome-gifts").click();
+  await expect(page).toHaveURL(/\/gifts\/$/);
+  await expect(page.getByTestId("gift-query")).toBeVisible();
+});

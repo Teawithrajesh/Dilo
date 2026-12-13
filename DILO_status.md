@@ -6,6 +6,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **13 Dec — Gift finder on the front page (PR `gift-front`).** Founder: no login needed. `/welcome/` now has a
+  "🎁 Gift finder" button under Invitation cards; `/gifts/` back link goes to `/welcome/`. Profile link stays.
 - **13 Dec — Gift finder v1 (PR `gift-finder`, decision T19).** `/gifts/` (Profile → 🎁 Gift finder): type a product
   or barcode → search links to Amazon.in, Flipkart, Croma, Reliance Digital. No AI, scraping or affiliate yet.
   Next (each needs approval): camera barcode scan, affiliate links, real prices, substitutes.
