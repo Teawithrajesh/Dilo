@@ -8,28 +8,28 @@ test("welcome → Invitations opens the designs, no sign-in", async ({ page }) =
   await page.getByTestId("welcome-invitations").click();
   await expect(page).toHaveURL(/\/invitations\/$/);
   await expect(page.getByTestId("studio-hero")).toContainText("Premium interactive invitations");
-  await expect(page.getByTestId("studio-design")).toHaveCount(8); // wedding designs
+  await expect(page.getByTestId("studio-design")).toHaveCount(11); // wedding designs
 });
 
 test("community filter: each community has its own design", async ({ page }) => {
   await page.goto("/invitations/");
-  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani).
+  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani, Shahi Farmaan).
   const want: Record<string, string[]> = {
-    hindu: ["Royal Heritage", "Haveli Darwaza"], muslim: ["Chandni Nikah", "Sitaron ki Raat"],
+    hindu: ["Royal Heritage", "Haveli Darwaza", "Sheesh Mahal"], muslim: ["Chandni Nikah", "Sitaron ki Raat", "Mughal Bagh"],
     sikh: ["Phulkari Karaj"], christian: ["Ivory Vows"],
   };
   for (const [c, names] of Object.entries(want)) {
     await page.getByTestId(`com-${c}`).click();
     const cards = page.getByTestId("studio-design");
-    await expect(cards).toHaveCount(names.length + 2);
-    for (const n of [...names, "Kamal Bloom", "Prem Kahani"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
+    await expect(cards).toHaveCount(names.length + 3);
+    for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
   await page.getByRole("radio", { name: /Birthday/ }).click();
-  await expect(page.getByTestId("studio-design")).toHaveCount(3);
+  await expect(page.getByTestId("studio-design")).toHaveCount(5);
   await expect(page.getByTestId("com-all")).toHaveCount(0);
 });
 
-for (const id of ["chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza", "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift"]) {
+for (const id of ["chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza", "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift", "sheesh-mahal", "shahi-farmaan", "mughal-bagh", "emerald-jewel", "champagne-toast"]) {
   test(`${id}: opens, shows the date, functions, venue and RSVP`, async ({ page }) => {
     await page.goto(`/studio/view/?template=${id}`);
     const inv = page.getByTestId("invitation");

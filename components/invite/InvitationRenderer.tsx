@@ -83,7 +83,15 @@ const HINTS: Record<string, [string, string]> = {
   book: ["किताब खोलिए, कहानी शुरू होगी", "Open the book"],
   giftbox: ["रिबन खींचिए, तोहफ़ा खोलिए", "Pull the ribbon"],
   palace: ["महल के द्वार खोलिए", "Open the palace doors"],
+  mirror: ["शीशों को छूइए, महल जगमगाएगा", "Touch the mirrors"],
+  scroll: ["मुहर तोड़िए, फ़रमान खुलेगा", "Break the seal"],
+  arches: ["सितारे को छूइए, बाग़ के दरवाज़े खुलेंगे", "Walk through the arches"],
+  jewel: ["संदूक खोलिए, हीरा चमकेगा", "Open the jewel box"],
+  champagne: ["कॉर्क खोलिए, जश्न शुरू", "Pop the cork"],
 };
+
+/** Mughal Bagh: one marble arch, drawn as a wall with a pointed arch cut out (the wall reaches far past the screen). */
+const ARCH = "M-150 -150H250V250H-150Z M14 102V44C14 26 30 14 50 6C70 14 86 26 86 44V102Z";
 
 /** The Royal Heritage monogram: initials drawn in gold inside a jaali medallion. */
 function Monogram({ initials }: { initials: string }) {
@@ -360,6 +368,22 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
               ))}</div>
             </div>
           )}
+          {cover === "mirror" && (
+            <div className="inv-sheesh" aria-hidden><div className="tiles" /><div className="sweep" /></div>
+          )}
+          {cover === "arches" && (
+            <div className="inv-arches" aria-hidden>
+              <div className="moon" />
+              {[2, 1, 0].map((k) => (
+                <svg key={k} className={`arch a${k}`} viewBox="0 0 100 100" preserveAspectRatio="none"><path d={ARCH} fillRule="evenodd" /></svg>
+              ))}
+            </div>
+          )}
+          {cover === "champagne" && opened && (
+            <div className="inv-fizz" aria-hidden>{Array.from({ length: 30 }, (_, i) => (
+              <i key={i} style={{ left: `${(i * 67) % 100}%`, animationDelay: `${(i % 10) * 0.08}s`, ["--sway" as string]: `${((i * 41) % 80) - 40}px`, ["--sz" as string]: `${0.4 + ((i * 17) % 7) / 10}` }} />
+            ))}</div>
+          )}
           <div className="inv-frame" />
           <Corner className="c1" /><Corner className="c2" /><Corner className="c3" /><Corner className="c4" />
           {cover === "curtain" && (<><div className="inv-curtain l" /><div className="inv-curtain r" /></>)}
@@ -437,6 +461,52 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
                 <button type="button" className="bow" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
                   <i className="loop l" aria-hidden /><i className="loop r" aria-hidden /><i className="knot" aria-hidden />
                   <span className="sr-only">Pull the ribbon to open the gift</span>
+                </button>
+              </div>
+            )}
+            {cover === "mirror" && (
+              <button type="button" className="inv-mirror" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                <span className="facets" aria-hidden /><span className="mono" aria-hidden>{initials}</span>
+                <span className="sr-only">Open the invitation</span>
+              </button>
+            )}
+            {cover === "scroll" && (
+              <div className="inv-farmaan">
+                <i className="rod t" aria-hidden />
+                <div className="parch" aria-hidden><small>{wedding ? "Hear ye, hear ye" : "You are invited"}</small><b>{initials}</b><small lang="hi">सादर आमंत्रण</small></div>
+                <i className="rod b" aria-hidden />
+                <button type="button" className="inv-wax" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <span aria-hidden>{initials}</span><span className="sr-only">Break the seal and unroll the scroll</span>
+                </button>
+              </div>
+            )}
+            {cover === "arches" && (
+              <button type="button" className="inv-khatim" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                <span aria-hidden>{initials}</span><span className="sr-only">Walk through the arches and open</span>
+              </button>
+            )}
+            {cover === "jewel" && (
+              <div className="inv-jewel">
+                <div className="base" aria-hidden>
+                  <svg className="gem" viewBox="0 0 100 80">
+                    <path className="g0" d="M20 4H80L98 26L50 78L2 26Z" />
+                    <path className="g1" d="M20 4L35 26H65L80 4Z" /><path className="g2" d="M2 26L35 26L50 78Z" /><path className="g3" d="M98 26L65 26L50 78Z" />
+                    <path className="g4" d="M35 26L50 4L65 26Z" />
+                    <path className="ln" d="M2 26H98M20 4L35 26L50 4L65 26L80 4M35 26L50 78L65 26" />
+                  </svg>
+                  <i className="glint a" /><i className="glint b" /><i className="glint c" />
+                </div>
+                <div className="lid" aria-hidden><span>{initials}</span></div>
+                <button type="button" className="clasp" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <span className="sr-only">Open the jewel box</span>
+                </button>
+              </div>
+            )}
+            {cover === "champagne" && (
+              <div className="inv-bubbly">
+                <div className="bottle" aria-hidden><i className="neck" /><i className="label">{initials}</i></div>
+                <button type="button" className="cork" onClick={open} tabIndex={opened ? -1 : 0} data-testid="inv-open">
+                  <span className="sr-only">Pop the cork and open</span>
                 </button>
               </div>
             )}
