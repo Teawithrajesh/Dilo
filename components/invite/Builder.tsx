@@ -46,7 +46,7 @@ function Card({ n, title, children, locked }: { n: number; title: string; childr
   );
 }
 
-const OPENINGS: [CoverId, string][] = [["palace", "Palace doors"], ["envelope", "Sealed envelope"], ["curtain", "Velvet curtain"], ["doors", "Carved haveli doors"], ["lotus", "Lotus bloom"], ["lanterns", "Rising lanterns"], ["book", "Storybook"]];
+const OPENINGS: [CoverId, string][] = [["palace", "Palace doors"], ["envelope", "Sealed envelope"], ["curtain", "Velvet curtain"], ["doors", "Carved haveli doors"], ["lotus", "Lotus bloom"], ["lanterns", "Rising lanterns"], ["book", "Storybook"], ["mirror", "Mirror palace"], ["scroll", "Royal scroll"], ["arches", "Garden arches"], ["jewel", "Jewel box"], ["champagne", "Champagne pop"]];
 const DEVICES = { phone: { w: 375, label: "📱 Phone" }, tablet: { w: 768, label: "Tablet" }, desktop: { w: 1280, label: "🖥 Desktop" } } as const;
 type Device = keyof typeof DEVICES;
 

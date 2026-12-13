@@ -77,7 +77,8 @@ export type Invitation = {
   updatedAt: string;
 };
 
-export type CoverId = "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox" | "palace";
+export type CoverId = "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox" | "palace"
+  | "mirror" | "scroll" | "arches" | "jewel" | "champagne";
 
 export type InviteLang = "both" | "en" | "hi";
 
