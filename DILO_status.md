@@ -10,7 +10,7 @@ another session. This file is the shared memory: **read it at the start, update 
   before: Sheesh Mahal (mirror palace, Hindu wedding), Shahi Farmaan (royal scroll + wax seal, all weddings),
   Mughal Bagh (walk through arches, Nikah), Emerald Jewel Box (birthday), Champagne Toast (birthday). Luxury
   package can also pick these openings. Live site needs migration `0010_luxury_templates.sql` (adds the 5 ids)
-  — **not applied yet, waiting for founder approval**; merge only after it is applied.
+  — **applied live 13 Dec 2026 (founder approved)**; safe to merge.
 - **13 Dec — Gift finder on the front page (PR `gift-front`).** Founder: no login needed. `/welcome/` now has a
   "🎁 Gift finder" button under Invitation cards; `/gifts/` back link goes to `/welcome/`. Profile link stays.
 - **13 Dec — Gift finder v1 (PR `gift-finder`, decision T19).** `/gifts/` (Profile → 🎁 Gift finder): type a product
