@@ -116,6 +116,15 @@ T18. **(10 Dec 2026) Password login (changes decision 10).** Founder: "Jb accoun
      the email; kept only by Supabase as a hash. The Cloudflare "I'm not a robot" tick (Turnstile) guards sign in,
      create account, forgot password and "send again".
 
+T19. **(13 Dec 2026) Gift Scanner idea, small version first.** Founder's plan "DILO Gift Scanner" (photo/barcode →
+     cheapest price on Indian shops + cheaper substitutes; wishlist; affiliate income), then "Idea darj karo aur chhota
+     version banao, electronics pehle". Version 1 = `/gifts/`: type a product, model or barcode → one-tap search links to
+     Amazon.in, Flipkart, Croma, Reliance Digital; electronics ideas. No AI, no scraping (against the shops' terms), no
+     affiliate links yet. Rules for later versions: no per-person money share in group gifts (decision 3 stands); a
+     clear "DILO may earn a commission" line on affiliate links; AI photo recognition and price fetching need a cost
+     estimate and approval first, and a server function (dilowish.com is a static site). Still open: affiliate account
+     (Amazon Associates / Flipkart / EarnKaro / Cuelinks).
+
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
      sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says
