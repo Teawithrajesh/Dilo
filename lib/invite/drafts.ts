@@ -162,6 +162,9 @@ export function calendarFile(inv: Invitation, title: string) {
 
 export function inviteTitle(inv: Pick<Invitation, "occasion" | "nameA" | "nameB">) {
   if (inv.occasion === "wedding") return `${inv.nameA || "Bride"} & ${inv.nameB || "Groom"}'s Wedding`;
+  if (inv.occasion === "engagement") return `${inv.nameA || "Her"} & ${inv.nameB || "Him"}'s Engagement`;
+  if (inv.occasion === "baby") return `${inv.nameA || "Mom-to-be"}'s Baby Shower`;
+  if (inv.occasion === "griha") return `${inv.nameA || "Our"} Griha Pravesh`;
   return `${inv.nameA || "Someone"}'s Birthday`;
 }
 

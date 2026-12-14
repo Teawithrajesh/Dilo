@@ -74,7 +74,7 @@ weddings and birthdays. The plan below fills the gaps instead of rebuilding.
 | 1 ✅ | Repository audit (this file) | — |
 | 2 ✅ | Canva research (`CANVA_INTEGRATION_AUDIT.md`) | — |
 | 3 ◐ | 5-step editor ✅ (14 Dec, brand colours kept: T20). Category/style browsing comes with Phase 4 | — |
-| 4 | Template architecture: `style`, `fields`, 13 categories in code, first designs for Engagement, Haldi, Mehendi, Anniversary | — |
+| 4 ◐ | Engagement, Baby shower (godh bharai), Griha pravesh are open, 2 designs each with their own openings (14 Dec, T21; migration 0011). Still to do: `style` tags, Haldi, Mehendi, Anniversary | — |
 | 5 | Editor: steps, font pairs, category fields | — |
 | 6 | DB: migration 0011 (categories, tier, designer) + tests | applying it live |
 | 7 | Pretty `/i/<slug>` URLs via Worker | deployment change |
