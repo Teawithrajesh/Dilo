@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **14 Dec — Creative Studio brief: Phase 1–2 done, no code (PR `creative-studio-audit`).** `docs/CREATIVE_STUDIO_PLAN.md`
+  (repo audit, gaps, conflicts, 9-phase plan) and `docs/CANVA_INTEGRATION_AUDIT.md` (Canva can't make the
+  interactive same-URL card; native editor stays the core). Waiting for founder: brand colours, Urdu vs T3,
+  Canva use, AI cost.
 - **13 Dec — Luxury invitation collection (PR `lux-cards`).** Five new designs, each with a new opening never used
   before: Sheesh Mahal (mirror palace, Hindu wedding), Shahi Farmaan (royal scroll + wax seal, all weddings),
   Mughal Bagh (walk through arches, Nikah), Emerald Jewel Box (birthday), Champagne Toast (birthday). Luxury
