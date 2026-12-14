@@ -4,8 +4,13 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 10 Dec 2026)
+## Right now (updated 14 Dec 2026)
 
+- **14 Dec — Promo invitation `/nimantran/` + everything free (PR `nimantran`).** Envelope opening, all occasions with
+  every design name, 6 real tappable invitations, features, DILO app section, the founder's closing line, WhatsApp
+  share link (wa.me with the occasion list), feedback link, OG image `public/nimantran/og.jpg`. Pictures from Canva
+  AI are only small 160 px copies (canva.com is blocked here); full size is in the founder's Canva. Free for all (T22):
+  demo default package is Luxury; **migration 0012 (and 0011) NOT applied live yet**, need the founder's OK.
 - **14 Dec — Creative Studio Phase 4 (PR `studio-phase4`).** Engagement, Baby Shower, Griha Pravesh are open in the
   studio, two designs each, each with its own opening and inside look (T21): Boarding Pass to Forever (tear the
   ticket stub), The Sagai Issue (magazine cover, turn the page), Cloud Nine (pastel sky + cot mobile), Chudiyon ki

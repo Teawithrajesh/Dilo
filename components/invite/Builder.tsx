@@ -106,7 +106,7 @@ export function Builder({ id }: { id: string }) {
   const saving = useRef<Promise<boolean> | null>(null);
   const [past, setPast] = useState<Invitation[]>([]);
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [pkg, setPkg] = useState<PackageId>("premium");
+  const [pkg, setPkg] = useState<PackageId>("luxury");
   const [pub, setPub] = useState<Published | undefined>();
   const [panel, setPanel] = useState(false);
   const [pubMsg, setPubMsg] = useState("");

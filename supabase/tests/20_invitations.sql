@@ -25,7 +25,11 @@ select tests.throws($$select public.create_invitation('not-a-design')$$, 'invite
 select tests.throws($$insert into public.invitations (owner_id, template_id, slug) values (auth.uid(), 'royal-heritage', 'my-own-slug')$$, 'invites: no direct inserts');
 select tests.throws(format($$update public.invitations set package_id = 'luxury' where id = %L$$, :'inv'), 'invites: the owner cannot upgrade their own package');
 select tests.throws(format($$select public.admin_set_invitation_package(%L, 'luxury')$$, :'inv'), 'invites: only an admin can change a package');
-select tests.ok((select package_id from public.invitations where id = :'inv') = 'basic', 'invites: a new invitation starts on Basic');
+select tests.ok((select package_id from public.invitations where id = :'inv') = 'luxury', 'invites: a new invitation starts on Luxury (free for now, 0012)');
+-- The tests below check the Basic limits, so an admin puts this one on Basic first.
+select set_config('request.jwt.claim.sub', :admin, false);
+select public.admin_set_invitation_package(:'inv', 'basic');
+select set_config('request.jwt.claim.sub', :priya, false);
 
 -- Drafts: saved privately, with a stale-copy check and no pasted photos.
 select draft_updated_at as seen from public.invitations where id = :'inv' \gset
