@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 14 Dec 2026)
 
+- **14 Dec — Health & Fitness module: audit + plan only (branch `health-plan`, no code).** `docs/HEALTH_MODULE_PLAN.md`:
+  entry via the existing Daily "खाना और calories" tile, `/health/` pages, migration 0013 (owner-only tables), child
+  growth via WHO/IAP (no adult BMI for kids), safety rules. Waiting for the founder's 6 decisions (colours vs T20, premium
+  free, AI cost, food data licence, child tables, scope T23).
 - **14 Dec — Music choices (PR `music-choices`).** 8 of the founder's 9 uploaded tracks are now tunes in the editor (10 in
   all), each checked on its Pixabay page (Pixabay Content License) and listed in `public/music/CREDITS.md`; trimmed to
   ≤ 1:30, 48 kbps mono (0.2–0.54 MB). The tune list shows "for this occasion" first, and "▶ सुनें" plays 15 s before
