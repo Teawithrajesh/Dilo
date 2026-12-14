@@ -14,7 +14,7 @@
 .nim-intro { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; padding: 1rem;
   background: radial-gradient(40rem 30rem at 50% 40%, #1b2a78, var(--n-deep)); transition: opacity 0.5s 0.8s; }
 .nim-intro.is-opening { opacity: 0; pointer-events: none; }
-.nim-intro-pre { letter-spacing: 0.3em; text-transform: uppercase; font-size: 0.75rem; color: var(--n-gold); }
+.nim-intro-pre { letter-spacing: 0; font-weight: 700; font-size: 0.85rem; color: var(--n-gold); }
 .nim-intro-title { font-family: "Playfair Display", serif; font-weight: 900; font-size: clamp(2rem, 9vw, 3.2rem); text-align: center; color: #fff; }
 .nim-sparkles { position: absolute; inset: 0; pointer-events: none;
   background-image: radial-gradient(2px 2px at 20% 30%, #fff8, transparent), radial-gradient(2px 2px at 70% 20%, #f3cf7a, transparent), radial-gradient(1.5px 1.5px at 40% 80%, #fff8, transparent), radial-gradient(2px 2px at 85% 70%, #fd216e, transparent), radial-gradient(1.5px 1.5px at 10% 65%, #f3cf7a, transparent);
@@ -69,7 +69,7 @@
 
 /* ── Sections ── */
 .nim-sec { max-width: 1040px; margin: 0 auto; padding: 2.5rem 1rem; text-align: center; }
-.nim-eyebrow { letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.75rem; font-weight: 700; color: var(--n-gold); }
+.nim-eyebrow { letter-spacing: 0; font-size: 0.85rem; font-weight: 700; color: var(--n-gold); }
 .nim-h2 { margin-top: 0.4rem; font-family: "Playfair Display", serif; font-weight: 900; font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.2; }
 .nim-sub { max-width: 34rem; margin: 0.6rem auto 0; color: #ffffffcc; }
 .nim-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; margin-top: 1.5rem; text-align: left; }
@@ -84,7 +84,9 @@
 /* Live phones */
 .nim-rail { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 1.5rem 1rem 1rem; margin: 0 -1rem; scrollbar-width: thin; }
 .nim-phone-wrap { flex: 0 0 auto; scroll-snap-align: center; }
-.nim-phone { width: 250px; height: 500px; padding: 9px; border-radius: 38px; background: linear-gradient(160deg, #2a2f4a, #0d1028); box-shadow: 0 30px 60px -20px #000c, inset 0 0 0 2px #f3cf7a55; }
+.nim-phone { width: 270px; height: 540px; padding: 9px; border-radius: 38px; background: linear-gradient(160deg, #2a2f4a, #0d1028); box-shadow: 0 30px 60px -20px #000c, inset 0 0 0 2px #f3cf7a55; }
+/* Designs are made for a real phone (375 px wide): render at that size, then shrink to fit the frame. */
+.nim-scale { --s: calc(252 / 375); width: 375px; height: calc(100% * 375 / 252); transform: scale(var(--s)); transform-origin: 0 0; }
 .nim-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 30px; background: #000; transform: translateZ(0); }
 .nim-phone-wrap figcaption { margin-top: 0.7rem; font-weight: 800; }
 .nim-phone-wrap figcaption small { display: block; font-weight: 500; font-size: 0.8rem; color: #ffffffbb; }
