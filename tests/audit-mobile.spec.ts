@@ -47,6 +47,7 @@ test.describe("audit", () => {
     const bad: string[] = [];
     for (const id of TEMPLATES) {
       await page.goto("/studio/");
+      await expect(page.getByTestId(/^use-/).first()).toBeVisible(); // the list must be ready before we look for the design
       for (const o of [/Wedding/, /Birthday/, /Engagement/, /Baby Shower/, /Griha Pravesh/]) {
         if (await page.getByTestId(`use-${id}`).count()) break;
         await page.getByRole("radio", { name: o }).click();
