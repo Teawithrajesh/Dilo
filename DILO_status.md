@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **14 Dec — Creative Studio Phase 3: 5-step editor (PR `studio-steps`).** Builder now has a step bar Design →
+  Details → Appearance → Preview → Publish, "Next" buttons, an Appearance card (colours, language, opening, music)
+  and a Publish card with a ready-checklist and "same link" note. One page, nothing hidden; old tests unchanged.
+  Brand colours: kept (T20). Still open: Urdu vs T3, Canva, AI cost.
 - **14 Dec — Creative Studio brief: Phase 1–2 done, no code (PR `creative-studio-audit`).** `docs/CREATIVE_STUDIO_PLAN.md`
   (repo audit, gaps, conflicts, 9-phase plan) and `docs/CANVA_INTEGRATION_AUDIT.md` (Canva can't make the
   interactive same-URL card; native editor stays the core). Waiting for founder: brand colours, Urdu vs T3,

@@ -125,6 +125,10 @@ T19. **(13 Dec 2026) Gift Scanner idea, small version first.** Founder's plan "D
      estimate and approval first, and a server function (dilowish.com is a static site). Still open: affiliate account
      (Amazon Associates / Flipkart / EarnKaro / Cuelinks).
 
+T20. **(14 Dec 2026) Brand colours stay as they are.** Founder: "purane brand colours hi rakho". The Creative Studio
+     brief's palette (#E0457B, #6C4CE0, #F5B83D, #1B1530) is NOT adopted. Official: navy #0a1440, pink #fd216e,
+     violet #3a1ecf, orange #fe8f02, gold #ffb000, mist #f7f5fb (`app/globals.css`) and the existing logo.
+
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
      sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says
