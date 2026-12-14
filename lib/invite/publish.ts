@@ -23,10 +23,10 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 
 const allPublished = () => read<Record<string, Published>>(PUB, {});
 
-/** The package chosen for an invitation (demo: no payment, the organiser picks it). */
+/** The package chosen for an invitation (demo: no payment, the organiser picks it). Free for now (T22): everyone starts on Luxury. */
 export function getPackage(invId: string): PackageId {
   const p = read<Record<string, string>>(PKG, {})[invId];
-  return isPackage(p) ? p : "premium";
+  return isPackage(p) ? p : "luxury";
 }
 export function setPackage(invId: string, pkg: PackageId) {
   const all = read<Record<string, string>>(PKG, {});

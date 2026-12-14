@@ -14,6 +14,9 @@ select tests.ok((select passes from public.invitation_packages where id = 'basic
 set role authenticated;
 select set_config('request.jwt.claim.sub', :priya, false);
 select id as inv, slug from public.create_invitation('royal-heritage', 'Tara & Dev') \gset
+select set_config('request.jwt.claim.sub', :admin, false);
+select public.admin_set_invitation_package(:'inv', 'basic'); -- new ones start on Luxury (0012); these tests need Basic
+select set_config('request.jwt.claim.sub', :priya, false);
 select draft_updated_at as seen from public.invitations where id = :'inv' \gset
 select public.save_invitation_draft(:'inv', '{"template":"royal-heritage","nameA":"Tara","events":[{"id":"e1","name":"Haldi"},{"id":"e2","name":"Sangeet"},{"id":"e3","name":"Wedding"}]}', :'seen');
 select public.publish_invitation(:'inv');

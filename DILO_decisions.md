@@ -136,6 +136,13 @@ T21. **(14 Dec 2026) New occasions get truly different designs.** Founder: Phase
      symbols only where the occasion's tradition has them (Shubh Aangan is marked Hindu); each occasion also has a
      design for every family. Migration 0011 adds the six ids; it goes live only with the founder's approval.
 
+T22. **(14 Dec 2026) Premium and Luxury are free for everyone; a promo invitation page.** Founder: "प्रीमियम को भी
+     ऑन कर दो और सबके लिए भी फ़िलहाल फ्री करेंगे", and "ऐसा नहीं करना पेज में कि … कुछ टाइम के लिए फ्री है, उसके
+     बाद ये पेड हो जाएगा". Every invitation starts on Luxury (demo default; live via migration 0012, applied only
+     with the founder's approval). Pages say "free", never "free for now" or "paid later". `/nimantran/` is the DILO
+     promo invitation: opens like an envelope, lists every occasion and design name, shows real tappable designs,
+     the DILO app, the founder's closing line, a WhatsApp share link and a feedback request.
+
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
      sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says
