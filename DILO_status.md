@@ -6,6 +6,9 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 14 Dec 2026)
 
+- **14 Dec — `/nimantran/` fix (PR `nimantran-fix`).** Live designs were cut off in the small phone frames (designs are
+  made for a 375 px phone). Now they render at 375 px and are scaled down to fit. Hindi eyebrow lines no longer use
+  letter-spacing (it broke Devanagari letters apart).
 - **14 Dec — Promo invitation `/nimantran/` + everything free (PR `nimantran`).** Envelope opening, all occasions with
   every design name, 6 real tappable invitations, features, DILO app section, the founder's closing line, WhatsApp
   share link (wa.me with the occasion list), feedback link, OG image `public/nimantran/og.jpg`. Pictures from Canva

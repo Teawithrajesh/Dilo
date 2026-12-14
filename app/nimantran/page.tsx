@@ -120,7 +120,7 @@ export default function Nimantran() {
             const t = TEMPLATES.find((x) => x.id === id);
             return (
               <figure key={id} className="nim-phone-wrap">
-                <div className="nim-phone"><div className="nim-screen">{inv && <InvitationRenderer inv={inv} mode="embedded" />}</div></div>
+                <div className="nim-phone"><div className="nim-screen"><div className="nim-scale">{inv && <InvitationRenderer inv={inv} mode="embedded" />}</div></div></div>
                 <figcaption>{t?.name}<small>{OCCASIONS.find((o) => o.id === t?.occasion)?.hi} · sample</small></figcaption>
               </figure>
             );
