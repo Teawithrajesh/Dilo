@@ -6,6 +6,13 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **14 Dec — Creative Studio Phase 4 (PR `studio-phase4`).** Engagement, Baby Shower, Griha Pravesh are open in the
+  studio, two designs each, each with its own opening and inside look (T21): Boarding Pass to Forever (tear the
+  ticket stub), The Sagai Issue (magazine cover, turn the page), Cloud Nine (pastel sky + cot mobile), Chudiyon ki
+  Khanak (bangle stand), Nayi Chaabi (key + house lights up, blueprint inside), Shubh Aangan (kalash + rangoli,
+  Hindu). New fonts: Playfair Display, Baloo 2, Space Mono (free, OFL). Occasion words in `lib/invite/occasions.ts`
+  (`WORDS`, `isPair`). **Migration 0011 is NOT applied yet** (needs the founder's OK); until then the live site
+  cannot save invitations with these six designs (preview works). Music: still the two tracks (no new music yet).
 - **14 Dec — Smaller music (PR `music-smaller`).** Both tracks re-encoded to 48 kbps mono: wedding 1.51 MB → 0.76 MB,
   birthday 1.05 MB → 0.53 MB (same length). Music only downloads when a guest opens an invitation. Checked: invitation
   code is only on /invitations, /studio, /i (about 29 KB gz for all 16 designs). PR #82 (5-step editor) merged and live.

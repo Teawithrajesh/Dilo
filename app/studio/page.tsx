@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
 import { createDraft, deleteDraft, duplicateDraft, inviteTitle, readDrafts } from "@/lib/invite/drafts";
-import { OCCASIONS, occasionById } from "@/lib/invite/occasions";
+import { OCCASIONS, WORDS, occasionById } from "@/lib/invite/occasions";
 import { publicPath, publishedFor, unpublish, type Published } from "@/lib/invite/publish";
 import { COMMUNITY_LABEL, templateById, templatesFor, type Community } from "@/lib/invite/templates";
 import type { Invitation, OccasionId } from "@/lib/invite/types";
@@ -228,7 +228,7 @@ export default function Studio() {
                   <div className="absolute inset-3 rounded-md border" style={{ borderColor: "rgba(226,192,122,.45)" }} />
                   <div>
                     {t.blessing && <p className="mb-1 text-[0.85rem]" aria-hidden>{t.blessing.length > 2 ? "" : t.blessing}</p>}
-                    <p className="text-[0.72rem] font-bold tracking-[0.06em]" style={{ color: t.palette.coverInk, opacity: .85 }}>{t.coverPre ?? (t.occasion === "wedding" ? "A wedding invitation" : "A birthday invitation")}</p>
+                    <p className="text-[0.72rem] font-bold tracking-[0.06em]" style={{ color: t.palette.coverInk, opacity: .85 }}>{t.coverPre ?? WORDS[t.occasion].pre[1]}</p>
                     <p className="mt-2 font-serif text-[2rem] leading-none" data-testid="design-names">{t.sample.nameA}{t.sample.nameB && <><i className="block text-[1.4rem] opacity-80">&amp;</i>{t.sample.nameB}</>}</p>
                   </div>
                 </div>

@@ -9,7 +9,8 @@ const ROUTES = ["/", "/welcome/", "/invitations/", "/studio/", "/studio/view/?te
   "/letter/", "/survey/", "/feedback/", "/early-access/", "/privacy/", "/login/", "/signin/", "/join/", "/onboarding/",
   "/celebrate/wedding/", "/celebrate/birthday/", "/i/?s=missing", "/thanks/", "/account/"];
 const TEMPLATES = ["royal-heritage", "black-gold", "chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza",
-  "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift", "sheesh-mahal", "shahi-farmaan", "mughal-bagh", "emerald-jewel", "champagne-toast"];
+  "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift", "sheesh-mahal", "shahi-farmaan", "mughal-bagh", "emerald-jewel", "champagne-toast",
+  "forever-pass", "sagai-issue", "cloud-nine", "chudi-khanak", "nayi-chaabi", "shubh-aangan"];
 
 /** Elements wider than the screen (the page itself can't scroll sideways, so these get cut off). */
 const overflow = (page: Page) => page.evaluate(() => {
@@ -41,12 +42,12 @@ test.describe("audit", () => {
   }
 
   test("every design with very long names, Hindi text and a long address fits a 360px phone", async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await page.setViewportSize({ width: 360, height: 780 });
     const bad: string[] = [];
     for (const id of TEMPLATES) {
       await page.goto("/studio/");
-      for (const o of [/Wedding/, /Birthday/]) {
+      for (const o of [/Wedding/, /Birthday/, /Engagement/, /Baby Shower/, /Griha Pravesh/]) {
         if (await page.getByTestId(`use-${id}`).count()) break;
         await page.getByRole("radio", { name: o }).click();
         if (await page.getByTestId("com-all").count()) await page.getByTestId("com-all").click();

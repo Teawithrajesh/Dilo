@@ -129,6 +129,13 @@ T20. **(14 Dec 2026) Brand colours stay as they are.** Founder: "purane brand co
      brief's palette (#E0457B, #6C4CE0, #F5B83D, #1B1530) is NOT adopted. Official: navy #0a1440, pink #fd216e,
      violet #3a1ecf, orange #fe8f02, gold #ffb000, mist #f7f5fb (`app/globals.css`) and the existing logo.
 
+T21. **(14 Dec 2026) New occasions get truly different designs.** Founder: Phase 4 for engagement, baby shower and
+     griha pravesh, "design alg hone chahiye … tum ak pattern pkd kr usi mein kuch changes kr ke new invitation bna
+     rhe ho … bilkul alg bnao", "Best concept aur artistic and elegant design". So each new design is its own idea
+     (its own opening, colours, fonts and inside pages), not a recolour of the dark-and-gold wedding look. Religious
+     symbols only where the occasion's tradition has them (Shubh Aangan is marked Hindu); each occasion also has a
+     design for every family. Migration 0011 adds the six ids; it goes live only with the founder's approval.
+
 T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo account hai unko htao", then chose
      "live site से demo हटाओ". On dilowish.com there are no demo people (Priya, Amit, Neha, Ravi, DILO Admin) and no
      sample groups; "Try the demo" becomes "Sign in" (email code), and `/signin/` goes to `/login/`. The banner there says

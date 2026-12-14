@@ -13,7 +13,7 @@ import { hasSession } from "@/lib/auth";
 import { mediaSrc, useMedia, useMediaUrls } from "./useMedia";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
 import { MUSIC } from "@/lib/invite/music";
-import { FUNCTION_PRESETS } from "@/lib/invite/occasions";
+import { FUNCTION_PRESETS, WORDS, isPair } from "@/lib/invite/occasions";
 import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
 import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 
@@ -58,7 +58,8 @@ function Card({ step, title, children, locked }: { step: StepId; title: string; 
   );
 }
 
-const OPENINGS: [CoverId, string][] = [["palace", "Palace doors"], ["envelope", "Sealed envelope"], ["curtain", "Velvet curtain"], ["doors", "Carved haveli doors"], ["lotus", "Lotus bloom"], ["lanterns", "Rising lanterns"], ["book", "Storybook"], ["mirror", "Mirror palace"], ["scroll", "Royal scroll"], ["arches", "Garden arches"], ["jewel", "Jewel box"], ["champagne", "Champagne pop"]];
+const OPENINGS: [CoverId, string][] = [["palace", "Palace doors"], ["envelope", "Sealed envelope"], ["curtain", "Velvet curtain"], ["doors", "Carved haveli doors"], ["lotus", "Lotus bloom"], ["lanterns", "Rising lanterns"], ["book", "Storybook"], ["mirror", "Mirror palace"], ["scroll", "Royal scroll"], ["arches", "Garden arches"], ["jewel", "Jewel box"], ["champagne", "Champagne pop"],
+  ["ticket", "Boarding pass"], ["magazine", "Magazine cover"], ["clouds", "Cloud nine"], ["bangles", "Bangle stand"], ["key", "Key to the new home"], ["rangoli", "Kalash & rangoli"]];
 const DEVICES = { phone: { w: 375, label: "📱 Phone" }, tablet: { w: 768, label: "Tablet" }, desktop: { w: 1280, label: "🖥 Desktop" } } as const;
 type Device = keyof typeof DEVICES;
 
@@ -221,7 +222,10 @@ export function Builder({ id }: { id: string }) {
   }
   const cur = inv;
   const t = templateById(cur.template)!;
-  const wedding = cur.occasion === "wedding";
+  const wedding = isPair(cur.occasion); // two names
+  const isWedding = cur.occasion === "wedding";
+  /** Engagement, baby shower, griha pravesh: their own labels (wedding and birthday keep theirs). */
+  const w = isWedding || cur.occasion === "birthday" ? null : WORDS[cur.occasion];
   const can = PACKAGES[pkg].can;
   const minPkg = (ok: (c: typeof can) => boolean) => PACKAGE_IDS.find((p) => ok(PACKAGES[p].can)) ?? "luxury";
   const lockFor = (ok: (c: typeof can) => boolean) => (ok(can) ? undefined : minPkg(ok));
@@ -409,16 +413,16 @@ export function Builder({ id }: { id: string }) {
           </div>
           <div id="step-details" className="scroll-mt-44 space-y-5">
 
-          <Card step="details" title={wedding ? "The couple · वर-वधू" : "Birthday person · जिनका जन्मदिन है"}>
+          <Card step="details" title={w ? `Names · ${w.pre[0]}` : wedding ? "The couple · वर-वधू" : "Birthday person · जिनका जन्मदिन है"}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={wedding ? "Bride's name · दुल्हन" : "Name · नाम"}><input className={`${box} min-h-12`} {...text("nameA", LIMITS.name)} /></Field>
+              <Field label={w ? `${w.a[1]} · ${w.a[0]}` : wedding ? "Bride's name · दुल्हन" : "Name · नाम"}><input className={`${box} min-h-12`} {...text("nameA", LIMITS.name)} /></Field>
               {wedding ? (
-                <Field label="Groom's name · दूल्हा"><input className={`${box} min-h-12`} {...text("nameB", LIMITS.name)} /></Field>
-              ) : (
+                <Field label={w ? `${w.b[1]} · ${w.b[0]}` : "Groom's name · दूल्हा"}><input className={`${box} min-h-12`} {...text("nameB", LIMITS.name)} /></Field>
+              ) : cur.occasion === "birthday" && (
                 <Field label="Turning (age)" hint="(optional)"><input className={`${box} min-h-12`} inputMode="numeric" {...text("age", LIMITS.age)} onChange={(e) => change({ age: e.target.value.replace(/\D/g, "") }, true)} /></Field>
               )}
             </div>
-            {wedding && (
+            {isWedding && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {([["A", "Bride's parents", "parentsA", "photoA"], ["B", "Groom's parents", "parentsB", "photoB"]] as const).map(([k, l, pk, ph]) => (
                   <div key={k} className="space-y-2">
@@ -532,7 +536,7 @@ export function Builder({ id }: { id: string }) {
                 </div>
               </div>
             </Field>
-            <p className="mb-2 mt-5 text-small font-semibold text-white/85">{wedding ? "Our story · हमारी कहानी" : "Memories · यादें"} <span className="font-normal text-white/60">(up to {MAX_STORY} photos)</span></p>
+            <p className="mb-2 mt-5 text-small font-semibold text-white/85">{w ? `${w.story[1]} · ${w.story[0]}` : wedding ? "Our story · हमारी कहानी" : "Memories · यादें"} <span className="font-normal text-white/60">(up to {MAX_STORY} photos)</span></p>
             <ul className="space-y-3" data-testid="builder-story">
               {story.map((x, i) => (
                 <li key={x.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3" data-testid="builder-story-item">
@@ -563,7 +567,7 @@ export function Builder({ id }: { id: string }) {
             {(wedding ? (["familyA", "familyB"] as const) : (["familyA"] as const)).map((k) => {
               const list: FamilyMember[] = cur[k] ?? [];
               const set = (next: FamilyMember[], group = false) => change({ [k]: next } as Partial<Invitation>, group);
-              const label = !wedding ? "Family" : k === "familyA" ? `${cur.nameA || "Bride"}'s side · लड़की वाले` : `${cur.nameB || "Groom"}'s side · लड़के वाले`;
+              const label = w ? (k === "familyA" ? `${w.famA[1]} · ${w.famA[0]}` : `${w.famB[1]} · ${w.famB[0]}`) : !wedding ? "Family" : k === "familyA" ? `${cur.nameA || "Bride"}'s side · लड़की वाले` : `${cur.nameB || "Groom"}'s side · लड़के वाले`;
               return (
                 <div key={k} className="mb-5" data-testid={`builder-${k}`}>
                   <p className="mb-2 text-small font-semibold text-white/85">{label}</p>
