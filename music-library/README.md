@@ -1,4 +1,4 @@
-# Music library (candidates, not live yet)
+# Music library (founder's uploads; 8 of 9 now live)
 
 Tracks the founder uploaded on 14 Dec 2026 for future invitation music. They are **not used by the app yet**
 and this folder is not served on the site (only `public/music/` is). To use one: trim it, re-encode to
@@ -20,3 +20,6 @@ track by track** — open each track's Pixabay page and confirm before using it 
 | `hitslab-wedding-wedding-background-music-277976.mp3` | Wedding background | 2:14 | 4.1 MB | HitsLab | 277976 |
 | `leberch-ceremony-ceremony-music-594957.mp3` | Ceremony | 2:50 | 5.2 MB | Leberch | 594957 |
 | `echoes_of_lumen-ceremony-music-events-583426.mp3` | Ceremony / events | 0:51 | 1.6 MB | Echoes_of_Lumen | 583426 |
+
+**14 Dec 2026:** 8 tracks are now in the app (compressed copies in `public/music/`, licences in `public/music/CREDITS.md`).
+`echoes_of_lumen-…-583426.mp3` is not used: its Pixabay page could not be found to confirm the licence.

@@ -56,7 +56,7 @@ export type Invitation = {
   /** Background music is on unless the organiser turns it off. */
   musicOff?: boolean;
   /** Which approved track plays (default: the design's own). */
-  music?: "wedding" | "birthday";
+  music?: import("./music").MusicId;
   /** Wedding: the bride's and groom's parents, shown under their portraits ("Daughter of …"). */
   parentsA?: string;
   parentsB?: string;

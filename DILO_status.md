@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 14 Dec 2026)
 
+- **14 Dec — Music choices (PR `music-choices`).** 8 of the founder's 9 uploaded tracks are now tunes in the editor (10 in
+  all), each checked on its Pixabay page (Pixabay Content License) and listed in `public/music/CREDITS.md`; trimmed to
+  ≤ 1:30, 48 kbps mono (0.2–0.54 MB). The tune list shows "for this occasion" first, and "▶ सुनें" plays 15 s before
+  choosing. New-occasion designs got their own tune (engagement: Romantic Piano / Royal Ceremony; baby shower:
+  Sweet Lullaby / kids Happy Birthday; griha pravesh: Ceremony Strings / Shehnai). Not used: echoes_of_lumen (no
+  Pixabay page found). No DB change.
 - **14 Dec — Music library uploaded (PR `music-library`).** Founder's 9 tracks (3 birthday, 3 wedding invitation incl.
   one shehnai, 3 ceremony) are in `music-library/` with a table in its README. Not used by the app yet and not served
   on the site. File names look like Pixabay; licence still to be checked per track before any goes into

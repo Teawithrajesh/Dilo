@@ -12,7 +12,7 @@ import * as cloud from "@/lib/invite/cloud";
 import { hasSession } from "@/lib/auth";
 import { mediaSrc, useMedia, useMediaUrls } from "./useMedia";
 import { compressPhoto, PHOTO_INPUT_MAX_BYTES, PHOTO_TYPES } from "@/lib/image";
-import { MUSIC } from "@/lib/invite/music";
+import { MUSIC, previewTune, tuneOf, type MusicId } from "@/lib/invite/music";
 import { FUNCTION_PRESETS, WORDS, isPair } from "@/lib/invite/occasions";
 import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
 import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
@@ -107,6 +107,10 @@ export function Builder({ id }: { id: string }) {
   const [past, setPast] = useState<Invitation[]>([]);
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pkg, setPkg] = useState<PackageId>("luxury");
+  // "Listen" in the tune picker: one short preview at a time, stopped when the page closes.
+  const [listening, setListening] = useState(false);
+  const stopPreview = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopPreview.current?.(), []);
   const [pub, setPub] = useState<Published | undefined>();
   const [panel, setPanel] = useState(false);
   const [pubMsg, setPubMsg] = useState("");
@@ -646,16 +650,31 @@ export function Builder({ id }: { id: string }) {
             <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
               <span>
                 <span className="block font-semibold">🎵 Background music · संगीत</span>
-                <span className="block text-tiny text-white/65">{MUSIC[cur.music ?? t.music].en} · <span lang="hi">{MUSIC[cur.music ?? t.music].hi}</span> — plays when a guest opens the invitation</span>
+                <span className="block text-tiny text-white/65">{MUSIC[tuneOf(cur.music, t.music)].en} · <span lang="hi">{MUSIC[tuneOf(cur.music, t.music)].hi}</span> — plays when a guest opens the invitation</span>
               </span>
               <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={can.music && !cur.musicOff} disabled={!can.music} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
             </label>
             {!can.music && <p className="text-tiny text-[#f3e2b3]">🔒 Music is included in Premium.</p>}
             {can.music && !cur.musicOff && (
               <Field label="Tune · धुन" hint="(licensed tracks only)">
-                <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.music ?? t.music} onChange={(e) => change({ music: e.target.value as Invitation["music"] })} data-testid="builder-tune">
-                  {(Object.keys(MUSIC) as (keyof typeof MUSIC)[]).map((m) => <option key={m} value={m}>{MUSIC[m].en} · {MUSIC[m].hi}</option>)}
-                </select>
+                <span className="flex gap-2">
+                  <select className={`${box} min-h-12 min-w-0 flex-1 [&>option]:bg-navy [&>optgroup]:bg-navy`} value={tuneOf(cur.music, t.music)}
+                    onChange={(e) => { stopPreview.current?.(); change({ music: e.target.value as MusicId }); }} data-testid="builder-tune">
+                    {([["For this occasion · इस मौके के लिए", true], ["More tunes · और धुनें", false]] as const).map(([label, fits]) => (
+                      <optgroup key={label} label={label}>
+                        {(Object.keys(MUSIC) as MusicId[]).filter((m) => MUSIC[m].for.includes(cur.occasion) === fits).map((m) => <option key={m} value={m}>{MUSIC[m].en} · {MUSIC[m].hi}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button type="button" aria-pressed={listening} data-testid="builder-tune-listen"
+                    className="min-h-12 shrink-0 rounded-2xl border border-white/25 px-3 text-small font-bold text-white hover:bg-white/10"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (listening) return stopPreview.current?.();
+                      setListening(true);
+                      stopPreview.current = previewTune(tuneOf(cur.music, t.music), () => { setListening(false); stopPreview.current = null; });
+                    }}>{listening ? "■ रोकें" : "▶ सुनें"}</button>
+                </span>
               </Field>
             )}
           </Card>
