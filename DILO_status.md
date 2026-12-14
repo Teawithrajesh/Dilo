@@ -6,6 +6,11 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 10 Dec 2026)
 
+- **14 Dec — Smaller music (PR `music-smaller`).** Both tracks re-encoded to 48 kbps mono: wedding 1.51 MB → 0.76 MB,
+  birthday 1.05 MB → 0.53 MB (same length). Music only downloads when a guest opens an invitation. Checked: invitation
+  code is only on /invitations, /studio, /i (about 29 KB gz for all 16 designs). PR #82 (5-step editor) merged and live.
+  Also made: Instagram post + story images and caption (not in the repo). Login confirmed: email + password, email only
+  once at sign-up and for password reset (T18).
 - **14 Dec — Creative Studio Phase 3: 5-step editor (PR `studio-steps`).** Builder now has a step bar Design →
   Details → Appearance → Preview → Publish, "Next" buttons, an Appearance card (colours, language, opening, music)
   and a Publish card with a ready-checklist and "same link" note. One page, nothing hidden; old tests unchanged.
