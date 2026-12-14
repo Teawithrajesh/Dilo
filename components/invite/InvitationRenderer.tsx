@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
-import { MUSIC, startMusic, type Player } from "@/lib/invite/music";
+import { MUSIC, startMusic, tuneOf, type Player } from "@/lib/invite/music";
 import { WORDS, isPair } from "@/lib/invite/occasions";
 import { passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
@@ -330,7 +330,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
   const cal = calendarFile(inv, title);
 
   const playMusic = (on: boolean) => {
-    if (on && !player.current) player.current = startMusic(inv.music ?? t.music);
+    if (on && !player.current) player.current = startMusic(tuneOf(inv.music, t.music));
     else player.current?.setMuted(!on);
     setMusic(on && !!player.current);
   };
@@ -651,7 +651,7 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
           <button type="button" className="inv-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">
             <span aria-hidden>{music ? "♫" : "♪"}</span>
             <span className="inv-music-l">{music ? "Music on" : "Play music"}</span>
-            <span className="sr-only">: {MUSIC[inv.music ?? t.music].en}</span>
+            <span className="sr-only">: {MUSIC[tuneOf(inv.music, t.music)].en}</span>
           </button>
         </div>
       )}
