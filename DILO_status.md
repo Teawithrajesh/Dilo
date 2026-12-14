@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 14 Dec 2026)
 
+- **14 Dec — Music library uploaded (PR `music-library`).** Founder's 9 tracks (3 birthday, 3 wedding invitation incl.
+  one shehnai, 3 ceremony) are in `music-library/` with a table in its README. Not used by the app yet and not served
+  on the site. File names look like Pixabay; licence still to be checked per track before any goes into
+  `public/music/` (trim + 48 kbps mono first).
 - **14 Dec — `/nimantran/` fix (PR `nimantran-fix`).** Live designs were cut off in the small phone frames (designs are
   made for a 375 px phone). Now they render at 375 px and are scaled down to fit. Hindi eyebrow lines no longer use
   letter-spacing (it broke Devanagari letters apart).
