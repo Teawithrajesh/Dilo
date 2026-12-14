@@ -34,11 +34,23 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** One step of the form. `locked` = the package doesn't include it: the step is shown, greyed out and read-only. */
-function Card({ n, title, children, locked }: { n: number; title: string; children: React.ReactNode; locked?: PackageId }) {
+/** The five steps of the editor (Creative Studio brief, 14 Dec 2026). The form stays one page, so nothing is hidden:
+ *  the step bar jumps to each part, and "Preview" opens the live preview. */
+const STEPS = [
+  { id: "design", en: "Design", hi: "डिज़ाइन" },
+  { id: "details", en: "Details", hi: "जानकारी" },
+  { id: "look", en: "Appearance", hi: "रूप-रंग" },
+  { id: "preview", en: "Preview", hi: "देखें" },
+  { id: "publish", en: "Publish", hi: "प्रकाशित" },
+] as const;
+type StepId = (typeof STEPS)[number]["id"];
+const stepNo = (id: StepId) => STEPS.findIndex((x) => x.id === id) + 1;
+
+function Card({ step, title, children, locked }: { step: StepId; title: string; children: React.ReactNode; locked?: PackageId }) {
   return (
     <fieldset className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5" disabled={!!locked} data-locked={locked ? "true" : undefined}>
       <legend className="sr-only">{title}</legend>
-      <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#ffb36b]">Step {n}</p>
+      <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#ffb36b]">Step {stepNo(step)} · {STEPS[stepNo(step) - 1].en}</p>
       <h2 className="mb-4 mt-0.5 font-display text-heading font-bold">{title}</h2>
       {locked && <p className="-mt-2 mb-4 rounded-2xl border border-[#e8d6ac]/40 bg-[#e8d6ac]/10 px-3 py-2 text-small text-[#f3e2b3]" data-testid="builder-locked">🔒 Included in {PACKAGES[locked].name} and above. Change the package above to use it.</p>}
       <div className={`space-y-4 ${locked ? "opacity-50" : ""}`}>{children}</div>
@@ -103,6 +115,7 @@ export function Builder({ id }: { id: string }) {
   const timer = useRef<number | undefined>(undefined);
   const fresh = useRef(true); // the first value after loading is not a change
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [step, setStep] = useState<StepId>("design");
   const [replay, setReplay] = useState(0);
   const lastPush = useRef(0);
   const [photoMsg, setPhotoMsg] = useState("");
@@ -301,6 +314,28 @@ export function Builder({ id }: { id: string }) {
   const mapBad = cur.mapLink.trim() !== "" && !safeMapLink(cur.mapLink);
   const presets = (FUNCTION_PRESETS[cur.occasion] ?? []).filter((n) => !cur.events.some((e) => e.name === n));
 
+  /** Jump to a step: scroll to its part of the form, or open the live preview. */
+  const goStep = (id: StepId) => {
+    setStep(id);
+    if (id === "preview") {
+      setTab("preview"); setReplay((r) => r + 1);
+      window.requestAnimationFrame(() => document.getElementById("builder-preview-pane")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      return;
+    }
+    setTab("edit");
+    window.requestAnimationFrame(() => document.getElementById(`step-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const nextBtn = (id: StepId) => (
+    <button type="button" onClick={() => goStep(id)} data-testid={`builder-next-${id}`}
+      className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/[0.06] px-5 font-display text-small font-bold">
+      Next: {STEPS[stepNo(id) - 1].en} · {STEPS[stepNo(id) - 1].hi} →
+    </button>
+  );
+  const ready = [
+    { ok: !!cur.nameA.trim() && (!wedding || !!cur.nameB.trim()), label: wedding ? "Both names" : "Name" },
+    { ok: !!cur.date, label: "Main date" },
+    { ok: !!cur.venueName.trim(), label: "Venue" },
+  ];
   return (
     <div className="min-h-[calc(100dvh-2rem)] bg-navy pb-28 text-white">
       <header className="sticky top-8 z-30 border-b border-white/10 bg-navy/90 backdrop-blur">
@@ -327,7 +362,21 @@ export function Builder({ id }: { id: string }) {
         </p>
       )}
       <div className={`mx-auto grid gap-6 px-4 pt-6 ${device === "phone" ? "max-w-6xl lg:grid-cols-[1fr_400px]" : "max-w-[96rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"}`}>
-        <form className={`space-y-5 ${tab === "edit" ? "" : "hidden lg:block"}`} onSubmit={(e) => e.preventDefault()} data-testid="builder-form">
+        <form className={`min-w-0 space-y-5 ${tab === "edit" ? "" : "hidden lg:block"}`} onSubmit={(e) => e.preventDefault()} data-testid="builder-form">
+          <nav aria-label="Steps" className="-mx-1 overflow-x-auto pb-1">
+            <ol className="flex min-w-max gap-2 px-1">
+              {STEPS.map((x, i) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => goStep(x.id)} aria-current={step === x.id ? "step" : undefined} data-testid={`builder-step-${x.id}`}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-small font-semibold ${step === x.id ? "border-[#ffb36b] bg-[#ffb36b]/15 text-white" : "border-white/15 text-white/80"}`}>
+                    <span aria-hidden className={`grid size-6 place-items-center rounded-full text-tiny font-bold ${step === x.id ? "bg-[#ffb36b] text-navy" : "bg-white/10"}`}>{i + 1}</span>
+                    {x.en} <span lang="hi" className="text-white/60">· {x.hi}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <div id="step-design" className="scroll-mt-44 space-y-5">
           <section className="rounded-3xl border border-[#e8d6ac]/30 bg-gradient-to-br from-[#e8d6ac]/10 to-transparent p-4 sm:p-5" aria-labelledby="pkg-h">
             <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#f3e2b3]">Package · पैकेज</p>
             <h2 id="pkg-h" className="mb-1 mt-0.5 font-display text-heading font-bold">What your invitation includes</h2>
@@ -349,45 +398,18 @@ export function Builder({ id }: { id: string }) {
             </div>
           </section>
 
-          <Card n={1} title="Design">
+          <Card step="design" title="Design">
             <Field label="Design · डिज़ाइन">
               <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.template} onChange={(e) => change({ template: e.target.value })}>
                 {templatesFor(cur.occasion).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.hi}</option>)}
               </select>
             </Field>
-            {t.palettes && t.palettes.length > 1 && (
-              <div>
-                <p className="text-small font-semibold">Colours · रंग {!can.palettes && <span className="font-normal text-[#f3e2b3]">🔒 more colours in Premium</span>}</p>
-                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Colours">
-                  {t.palettes.map((x, i) => {
-                    const on = (cur.palette ?? t.palettes![0].id) === x.id;
-                    return (
-                      <button key={x.id} type="button" role="radio" aria-checked={on} disabled={i > 0 && !can.palettes} onClick={() => change({ palette: i === 0 ? undefined : x.id })} data-testid="builder-palette"
-                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-small disabled:opacity-40 ${on ? "border-white bg-white/15" : "border-white/15"}`}>
-                        <span aria-hidden className="flex">{[x.palette.bg, x.palette.accent, x.palette.gold].map((c) => <i key={c} className="-ml-1 block size-4 rounded-full border border-white/40 first:ml-0" style={{ background: c }} />)}</span>
-                        {x.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <Field label="Language · भाषा">
-              <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.lang ?? "both"} onChange={(e) => change({ lang: e.target.value as Invitation["lang"] })} data-testid="builder-lang">
-                <option value="both">Hindi + English (bilingual)</option>
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
-              </select>
-            </Field>
-            <Field label="Opening animation" hint={can.openings ? "" : "(🔒 Luxury)"}>
-              <select className={`${box} min-h-12 [&>option]:bg-navy`} disabled={!can.openings} value={cur.opening ?? ""} onChange={(e) => change({ opening: (e.target.value || undefined) as CoverId | undefined })} data-testid="builder-opening">
-                <option value="">The design&apos;s own ({OPENINGS.find(([c]) => c === t.cover)?.[1] ?? t.cover})</option>
-                {OPENINGS.filter(([c]) => c !== t.cover && TEMPLATES.some((x) => x.cover === c && x.occasion === cur.occasion)).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
-              </select>
-            </Field>
           </Card>
+            {nextBtn("details")}
+          </div>
+          <div id="step-details" className="scroll-mt-44 space-y-5">
 
-          <Card n={2} title={wedding ? "The couple · वर-वधू" : "Birthday person · जिनका जन्मदिन है"}>
+          <Card step="details" title={wedding ? "The couple · वर-वधू" : "Birthday person · जिनका जन्मदिन है"}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={wedding ? "Bride's name · दुल्हन" : "Name · नाम"}><input className={`${box} min-h-12`} {...text("nameA", LIMITS.name)} /></Field>
               {wedding ? (
@@ -421,14 +443,14 @@ export function Builder({ id }: { id: string }) {
             <Field label="Invitation message · संदेश"><textarea rows={3} className={`${box} py-3`} {...text("message", LIMITS.message)} /></Field>
           </Card>
 
-          <Card n={3} title="Main date · मुख्य तारीख़">
+          <Card step="details" title="Main date · मुख्य तारीख़">
             <div className="grid grid-cols-2 gap-4">
               <Field label="Date"><input type="date" className={`${box} min-h-12 [color-scheme:dark]`} value={cur.date} onChange={(e) => change({ date: e.target.value })} /></Field>
               <Field label="Time"><input type="time" className={`${box} min-h-12 [color-scheme:dark]`} value={cur.time} onChange={(e) => change({ time: e.target.value })} /></Field>
             </div>
           </Card>
 
-          <Card n={4} title={wedding ? "Functions · रस्में" : "Plan for the day"}>
+          <Card step="details" title={wedding ? "Functions · रस्में" : "Plan for the day"}>
             <ol className="space-y-3" data-testid="builder-events">
               {cur.events.map((e, i) => (
                 <li key={e.id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3" data-testid="builder-event">
@@ -478,7 +500,7 @@ export function Builder({ id }: { id: string }) {
             )}
           </Card>
 
-          <Card n={5} title="Venue · स्थान">
+          <Card step="details" title="Venue · स्थान">
             <Field label="Venue name"><input className={`${box} min-h-12`} {...text("venueName", LIMITS.venue)} /></Field>
             <Field label="Full address"><textarea rows={2} className={`${box} py-3`} {...text("venueAddress", LIMITS.address)} /></Field>
             <Field label="Map link" hint="(optional, from Google Maps → Share)">
@@ -487,27 +509,12 @@ export function Builder({ id }: { id: string }) {
             {mapBad && <p role="alert" className="text-small text-[#ffd0da]">That doesn&apos;t look like a web link. Directions will use the address instead.</p>}
           </Card>
 
-          <Card n={6} title="Closing · आख़िरी पंक्ति">
+          <Card step="details" title="Closing · आख़िरी पंक्ति">
             <Field label="Closing line"><input className={`${box} min-h-12`} {...text("closing", LIMITS.closing)} /></Field>
             <Field label="Signed by"><input className={`${box} min-h-12`} {...text("signOff", LIMITS.signOff)} /></Field>
-            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
-              <span>
-                <span className="block font-semibold">🎵 Background music · संगीत</span>
-                <span className="block text-tiny text-white/65">{MUSIC[cur.music ?? t.music].en} · <span lang="hi">{MUSIC[cur.music ?? t.music].hi}</span> — plays when a guest opens the invitation</span>
-              </span>
-              <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={can.music && !cur.musicOff} disabled={!can.music} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
-            </label>
-            {!can.music && <p className="text-tiny text-[#f3e2b3]">🔒 Music is included in Premium.</p>}
-            {can.music && !cur.musicOff && (
-              <Field label="Tune · धुन" hint="(licensed tracks only)">
-                <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.music ?? t.music} onChange={(e) => change({ music: e.target.value as Invitation["music"] })} data-testid="builder-tune">
-                  {(Object.keys(MUSIC) as (keyof typeof MUSIC)[]).map((m) => <option key={m} value={m}>{MUSIC[m].en} · {MUSIC[m].hi}</option>)}
-                </select>
-              </Field>
-            )}
           </Card>
 
-          <Card n={7} title={wedding ? "Photos & our story · तस्वीरें" : "Photos & memories · तस्वीरें"} locked={lockFor((c) => c.photos)}>
+          <Card step="details" title={wedding ? "Photos & our story · तस्वीरें" : "Photos & memories · तस्वीरें"} locked={lockFor((c) => c.photos)}>
             <p className="-mt-2 mb-4 text-tiny text-white/65">Photos are made small (under 200 KB) on this phone. In the demo they stay on this phone only.</p>
             <Field label={wedding ? "Couple photo · जोड़ी की तस्वीर" : "Main photo · मुख्य तस्वीर"} hint="(shown in the arch)">
               <div className="flex items-center gap-3">
@@ -551,7 +558,7 @@ export function Builder({ id }: { id: string }) {
             <p className="mt-2 min-h-5 text-small text-[#ffd0da]" role="status" data-testid="builder-photo-msg">{photoBusy ? "Making the photo small…" : photoMsg}</p>
           </Card>
 
-          <Card n={8} title="Family · परिवार" locked={lockFor((c) => c.extras)}>
+          <Card step="details" title="Family · परिवार" locked={lockFor((c) => c.extras)}>
             <p className="-mt-2 mb-4 text-tiny text-white/65">Guests tap a side to see who is who. Leave a list empty to hide it.</p>
             {(wedding ? (["familyA", "familyB"] as const) : (["familyA"] as const)).map((k) => {
               const list: FamilyMember[] = cur[k] ?? [];
@@ -579,7 +586,7 @@ export function Builder({ id }: { id: string }) {
             })}
           </Card>
 
-          <Card n={9} title="Photo gallery · तस्वीरें" locked={lockFor((c) => c.gallery > 0)}>
+          <Card step="details" title="Photo gallery · तस्वीरें" locked={lockFor((c) => c.gallery > 0)}>
             <p className="-mt-2 mb-2 text-tiny text-white/65">Up to {Math.max(can.gallery, 6)} photos{can.gallery < MAX_GALLERY ? ` (Luxury: up to ${MAX_GALLERY})` : ""}. Each is made under 200 KB.</p>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="builder-gallery">
               {gallery.map((x, i) => (
@@ -598,9 +605,82 @@ export function Builder({ id }: { id: string }) {
               <button type="button" className={small} onClick={() => change({ gallery: [...gallery, { id: newId("gl"), photo: "", year: "", caption: "" }] })} data-testid="builder-gallery-add">+ Add a photo</button>
             )}
           </Card>
+            {nextBtn("look")}
+          </div>
+          <div id="step-look" className="scroll-mt-44 space-y-5">
+          <Card step="look" title="Appearance · रूप-रंग">
+            {t.palettes && t.palettes.length > 1 && (
+              <div>
+                <p className="text-small font-semibold">Colours · रंग {!can.palettes && <span className="font-normal text-[#f3e2b3]">🔒 more colours in Premium</span>}</p>
+                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Colours">
+                  {t.palettes.map((x, i) => {
+                    const on = (cur.palette ?? t.palettes![0].id) === x.id;
+                    return (
+                      <button key={x.id} type="button" role="radio" aria-checked={on} disabled={i > 0 && !can.palettes} onClick={() => change({ palette: i === 0 ? undefined : x.id })} data-testid="builder-palette"
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-small disabled:opacity-40 ${on ? "border-white bg-white/15" : "border-white/15"}`}>
+                        <span aria-hidden className="flex">{[x.palette.bg, x.palette.accent, x.palette.gold].map((c) => <i key={c} className="-ml-1 block size-4 rounded-full border border-white/40 first:ml-0" style={{ background: c }} />)}</span>
+                        {x.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <Field label="Language · भाषा">
+              <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.lang ?? "both"} onChange={(e) => change({ lang: e.target.value as Invitation["lang"] })} data-testid="builder-lang">
+                <option value="both">Hindi + English (bilingual)</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </Field>
+            <Field label="Opening animation" hint={can.openings ? "" : "(🔒 Luxury)"}>
+              <select className={`${box} min-h-12 [&>option]:bg-navy`} disabled={!can.openings} value={cur.opening ?? ""} onChange={(e) => change({ opening: (e.target.value || undefined) as CoverId | undefined })} data-testid="builder-opening">
+                <option value="">The design&apos;s own ({OPENINGS.find(([c]) => c === t.cover)?.[1] ?? t.cover})</option>
+                {OPENINGS.filter(([c]) => c !== t.cover && TEMPLATES.some((x) => x.cover === c && x.occasion === cur.occasion)).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+              </select>
+            </Field>
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
+              <span>
+                <span className="block font-semibold">🎵 Background music · संगीत</span>
+                <span className="block text-tiny text-white/65">{MUSIC[cur.music ?? t.music].en} · <span lang="hi">{MUSIC[cur.music ?? t.music].hi}</span> — plays when a guest opens the invitation</span>
+              </span>
+              <input type="checkbox" className="size-6 shrink-0 accent-[#fe8f02]" checked={can.music && !cur.musicOff} disabled={!can.music} onChange={(e) => change({ musicOff: !e.target.checked })} data-testid="builder-music" />
+            </label>
+            {!can.music && <p className="text-tiny text-[#f3e2b3]">🔒 Music is included in Premium.</p>}
+            {can.music && !cur.musicOff && (
+              <Field label="Tune · धुन" hint="(licensed tracks only)">
+                <select className={`${box} min-h-12 [&>option]:bg-navy`} value={cur.music ?? t.music} onChange={(e) => change({ music: e.target.value as Invitation["music"] })} data-testid="builder-tune">
+                  {(Object.keys(MUSIC) as (keyof typeof MUSIC)[]).map((m) => <option key={m} value={m}>{MUSIC[m].en} · {MUSIC[m].hi}</option>)}
+                </select>
+              </Field>
+            )}
+          </Card>
+            {nextBtn("preview")}
+          </div>
+          <section id="step-publish" className="scroll-mt-44 rounded-3xl border border-[#ffb36b]/30 bg-gradient-to-br from-[#ff4f8f]/10 to-transparent p-4 sm:p-5" aria-labelledby="pub-h" data-testid="builder-step-publish-card">
+            <p className="text-tiny font-bold uppercase tracking-[0.18em] text-[#ffb36b]">Step 5 · Publish</p>
+            <h2 id="pub-h" className="mt-0.5 font-display text-heading font-bold">Save and publish · सहेजें और प्रकाशित करें</h2>
+            <ul className="mt-3 space-y-1.5 text-small" aria-label="Ready to publish?">
+              {ready.map((r) => (
+                <li key={r.label} className={r.ok ? "text-white/85" : "text-[#ffd0da]"} data-ok={r.ok ? "true" : undefined}>{r.ok ? "✓" : "•"} {r.label}{r.ok ? "" : " — please fill this in"}</li>
+              ))}
+              <li className="text-white/85">Package: {PACKAGES[pkg].name}</li>
+            </ul>
+            <p className="mt-3 text-tiny text-white/70">
+              {!pub ? "Your draft is private. Publishing gives you one link to share." : unpublished ? "You have changes guests can't see yet. Publishing updates the same link: guests never need a new one." : "Guests see your latest version. The link stays the same after every change."}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className={small} onClick={() => flush()} data-testid="builder-save-step">Save draft</button>
+              {pub && <button type="button" className={small} onClick={() => void openPanel()} data-testid="builder-share-step">Share link</button>}
+              <button type="button" onClick={() => void doPublish()} disabled={publishing} aria-busy={publishing} data-testid="builder-publish-step"
+                className="ml-auto inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy">
+                {publishing ? "Publishing…" : pub ? (unpublished ? "Publish changes" : "Published ✓") : "Publish"}
+              </button>
+            </div>
+          </section>
         </form>
 
-        <aside className={`${tab === "preview" ? "" : "hidden lg:block"}`} aria-label="Live preview">
+        <aside id="builder-preview-pane" className={`scroll-mt-44 ${tab === "preview" ? "" : "hidden lg:block"}`} aria-label="Live preview">
           <div className="lg:sticky lg:top-28">
             <div className="mx-auto mb-3 flex max-w-[380px] gap-1 rounded-full bg-white/[0.06] p-1" role="tablist" aria-label="Preview size">
               {(Object.keys(DEVICES) as Device[]).map((d) => (

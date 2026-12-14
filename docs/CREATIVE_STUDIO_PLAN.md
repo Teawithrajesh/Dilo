@@ -73,7 +73,7 @@ weddings and birthdays. The plan below fills the gaps instead of rebuilding.
 |---|---|---|
 | 1 ✅ | Repository audit (this file) | — |
 | 2 ✅ | Canva research (`CANVA_INTEGRATION_AUDIT.md`) | — |
-| 3 | UX prototype: 5-step editor + category/style browsing, demo data only | brand colours decision |
+| 3 ◐ | 5-step editor ✅ (14 Dec, brand colours kept: T20). Category/style browsing comes with Phase 4 | — |
 | 4 | Template architecture: `style`, `fields`, 13 categories in code, first designs for Engagement, Haldi, Mehendi, Anniversary | — |
 | 5 | Editor: steps, font pairs, category fields | — |
 | 6 | DB: migration 0011 (categories, tier, designer) + tests | applying it live |
