@@ -4,7 +4,13 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 14 Dec 2026)
+## Right now (updated 16 Dec 2026)
+
+- **16 Dec — Manifestation module: Phase 0 audit (branch `manifest-audit`, docs only).** Founder's brief "DILO – The Art
+  of Manifestation". `docs/DILO_MANIFESTATION_AUDIT.md` lists what can be reused (auth, DB pattern, Daily tile, streak,
+  sound/music, image, brand assets), limitations, proposed `/manifest/` pages, owner-only tables, phases, risks, tests.
+  **Founder decided: keep DILO colours (T20), not the brief's palette.** Open: section name (D2), AI cost (D3),
+  meditation audio (D4), Health or Manifestation first (D5). No code yet.
 
 - **14 Dec — Music choices (PR `music-choices`).** 8 of the founder's 9 uploaded tracks are now tunes in the editor (10 in
   all), each checked on its Pixabay page (Pixabay Content License) and listed in `public/music/CREDITS.md`; trimmed to
