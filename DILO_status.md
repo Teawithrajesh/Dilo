@@ -6,6 +6,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Special Delivery is LIVE.** PR #96 merged; migration 0016 applied to the live Supabase project (founder
+  approved; row `baby-delivery` checked). All three concept designs (Express, Chat, Delivery) are live.
 - **17 Dec — Special Delivery (PR C, branch `delivery`).** New baby-shower design `baby-delivery`: a kraft parcel
   ("FRAGILE · Handle with love", To/From label) that opens with peeling tape, lid and balloons; tracking timeline with
   the Godh bharai highlighted and an optional "Due month"; a checkpoint per function; address; note; RSVP with a
