@@ -40,6 +40,32 @@ function Emblem({ initials }: { initials: string }) {
   );
 }
 
+// Cover art: a gold compass rose with tiny hearts (our own mark, never a national emblem).
+function Compass({ initials }: { initials: string }) {
+  const rays = Array.from({ length: 16 }, (_, i) => i * 22.5);
+  return (
+    <svg className="pp-compass" viewBox="0 0 160 160" aria-hidden>
+      <circle cx="80" cy="80" r="62" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="80" cy="80" r="54" fill="none" stroke="currentColor" strokeWidth=".8" strokeDasharray="1.5 3.5" />
+      {rays.map((a) => <line key={a} x1="80" y1="22" x2="80" y2={a % 90 ? "28" : "32"} stroke="currentColor" strokeWidth="1" transform={`rotate(${a} 80 80)`} />)}
+      <path d="M80 8 88 72 152 80 88 88 80 152 72 88 8 80 72 72Z" fill="currentColor" opacity=".9" />
+      <path d="M80 34 84 76 126 80 84 84 80 126 76 84 34 80 76 76Z" fill="var(--pp-cover)" opacity=".55" transform="rotate(45 80 80)" />
+      <circle cx="80" cy="80" r="15" fill="var(--pp-cover)" stroke="currentColor" strokeWidth="1.2" />
+      <text x="80" y="85" textAnchor="middle" fontSize="13" fill="currentColor" fontFamily="Cinzel, Georgia, serif">{initials}</text>
+      {[[40, 30], [124, 40], [128, 124], [34, 120]].map(([x, y]) => <path key={x} d={`M${x} ${y + 3}c-3-3-6-5-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 3-3 5-6 8z`} fill="currentColor" />)}
+    </svg>
+  );
+}
+
+function Plane() {
+  return (
+    <svg className="pp-plane" viewBox="0 0 64 64" aria-hidden>
+      <path d="M58 32c0-2.2-1.8-3-4-3H40L26 8h-6l7 21H15l-5-6H5l3 9-3 9h5l5-6h12l-7 21h6l14-21h14c2.2 0 4-.8 4-3z" fill="url(#pp-foil)" stroke="#7a5a1e" strokeWidth=".8" />
+      <defs><linearGradient id="pp-foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff1c4" /><stop offset=".45" stopColor="#d8b25e" /><stop offset=".7" stopColor="#a47a2c" /><stop offset="1" stopColor="#f3dc9a" /></linearGradient></defs>
+    </svg>
+  );
+}
+
 function BoardingPass({ t, qr }: { t: Ticket; qr: string }) {
   return (
     <article className="pp-ticket" data-testid={`pp-ticket-${t.side}`} aria-label={`${t.title}: boarding pass for ${t.passenger}`}>
@@ -72,6 +98,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
   const showRsvp = t.sections.includes("rsvp") && !inv.rsvpOff;
   const pages = passportPages(inv, showRsvp);
   const [opened, setOpened] = useState(startOpen);
+  const [opening, setOpening] = useState(false);
   const [at, setAt] = useState(0);
   const [dirn, setDirn] = useState<"next" | "prev">("next");
   const [music, setMusic] = useState(false);
@@ -113,6 +140,9 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
     setMusic(on && !!player.current);
   };
   const open = () => { setOpened(true); if (mode === "full" && !inv.musicOff) playMusic(true); };
+  // Opening: the plane flies off the gold thread, the boarding pass slides out, the cover swings open.
+  const reduce = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const start = () => { if (opening) return; if (reduce()) return open(); setOpening(true); window.setTimeout(open, 1700); };
   const go = (i: number) => { if (i < 0 || i >= pages.length || i === at) return; setDirn(i > at ? "next" : "prev"); setAt(i); };
   const onDown = (e: React.PointerEvent) => { x0.current = e.clientX; };
   const onUp = (e: React.PointerEvent) => {
@@ -167,16 +197,27 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
     <div className={`pp pp--${mode} ${opened ? "is-open" : ""}`} style={style} data-testid="invitation" data-template={t.id}>
       {!opened && (
         <div className="pp-stage">
-          <div className="pp-cover inv-cover-in" data-testid="inv-cover" data-cover="passport">
-            <p className="pp-cover-top">The Wedding Passport</p>
-            <p className="pp-cover-rep">Republic of Love</p>
-            <Emblem initials={initials} />
-            <p className="pp-cover-line">Two souls. One journey.</p>
-            <h1 className="pp-cover-names" data-testid="inv-names">{inv.nameA || "—"} <span>&amp;</span> {inv.nameB || "—"}</h1>
-            <p className="pp-cover-ed">Wedding Edition</p>
-            {pass && <p className="pp-cover-for" data-testid="inv-for-cover">{pass.name}, you are invited</p>}
+          <div className={`pp-set ${opening ? "is-opening" : ""}`}>
+            <div className="pp-peek" aria-hidden>
+              <span className="pp-peek-band">RSVP</span>
+              <span className="pp-peek-text">Boarding pass · scan inside</span>
+              <span className="pp-peek-bars" />
+            </div>
+            <div className="pp-cover inv-cover-in" data-testid="inv-cover" data-cover="passport">
+              <p className="pp-cover-top">Passport</p>
+              <p className="pp-cover-rep">Wedding Invitation</p>
+              <div className="pp-crest">
+                <Compass initials={initials} />
+                <span className="pp-thread" aria-hidden />
+                <Plane />
+              </div>
+              <h1 className="pp-cover-names" data-testid="inv-names">{inv.nameA || "—"} <span>&amp;</span> {inv.nameB || "—"}</h1>
+              <p className="pp-cover-ed">{inv.date ? inv.date.split("-").reverse().join(" · ") : date}</p>
+              {pass && <p className="pp-cover-for" data-testid="inv-for-cover">{pass.name}, you are invited</p>}
+              <span className="pp-chip" aria-hidden />
+            </div>
           </div>
-          <button type="button" className="pp-open" onClick={open} data-testid="inv-open">Open your passport · पासपोर्ट खोलिए</button>
+          <button type="button" className="pp-open" onClick={start} disabled={opening} data-testid="inv-open">Open your passport · पासपोर्ट खोलिए</button>
           <button type="button" className="pp-skip" onClick={open} data-testid="inv-skip">Skip ›<span className="sr-only"> the opening animation</span></button>
         </div>
       )}
