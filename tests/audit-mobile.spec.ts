@@ -10,7 +10,7 @@ const ROUTES = ["/", "/welcome/", "/invitations/", "/studio/", "/studio/view/?te
   "/celebrate/wedding/", "/celebrate/birthday/", "/i/?s=missing", "/thanks/", "/account/"];
 const TEMPLATES = ["royal-heritage", "black-gold", "chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza",
   "kamal-bloom", "sitaron-ki-raat", "prem-kahani", "velvet-gift", "sheesh-mahal", "shahi-farmaan", "mughal-bagh", "emerald-jewel", "champagne-toast",
-  "forever-pass", "sagai-issue", "cloud-nine", "chudi-khanak", "nayi-chaabi", "shubh-aangan"];
+  "forever-pass", "sagai-issue", "cloud-nine", "chudi-khanak", "nayi-chaabi", "shubh-aangan", "wedding-passport"];
 
 /** Elements wider than the screen (the page itself can't scroll sideways, so these get cut off). */
 const overflow = (page: Page) => page.evaluate(() => {

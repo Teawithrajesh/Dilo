@@ -79,7 +79,7 @@ export type Invitation = {
 
 export type CoverId = "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox" | "palace"
   | "mirror" | "scroll" | "arches" | "jewel" | "champagne"
-  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli";
+  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli" | "passport";
 
 export type InviteLang = "both" | "en" | "hi";
 

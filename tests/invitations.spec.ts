@@ -8,7 +8,7 @@ test("welcome → Invitations opens the designs, no sign-in", async ({ page }) =
   await page.getByTestId("welcome-invitations").click();
   await expect(page).toHaveURL(/\/invitations\/$/);
   await expect(page.getByTestId("studio-hero")).toContainText("Premium interactive invitations");
-  await expect(page.getByTestId("studio-design")).toHaveCount(11); // wedding designs
+  await expect(page.getByTestId("studio-design")).toHaveCount(12); // wedding designs
 });
 
 test("community filter: each community has its own design", async ({ page }) => {

@@ -1,5 +1,12 @@
 # The Wedding Passport: plan (written before any code)
 
+> **Built 17 Dec 2026** after the founder's "हाँ, शुरू करो". Differences from this plan:
+> - No new `layout` field on templates: the renderer checks `cover === "passport"` (smaller change).
+> - `BoardingPass` and the stamps live inside `PassportRenderer.tsx` (one file, not three).
+> - The editor hides "Opening animation" for this design (the passport has its own opening). That is the only Builder change.
+> - `deviceKey()` moved from the renderer to `lib/invite/publish.ts` so both renderers share it.
+> - The "Open your passport" button sits under the cover, not on it: the cover floats, so the button stays still and easy to tap.
+
 This is the plan for the founder's brief "THE WEDDING PASSPORT EXPERIENCE" (17 Dec 2026). The work starts only after the
 founder says "yes". It was checked against `main` at 001a0fa3.
 

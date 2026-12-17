@@ -5,9 +5,10 @@ import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
 import { MUSIC, startMusic, tuneOf, type Player } from "@/lib/invite/music";
 import { WORDS, isPair } from "@/lib/invite/occasions";
-import { passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
+import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
+import { PassportRenderer } from "./passport/PassportRenderer";
 
 // One renderer for every template. The template config (lib/invite/templates.ts) picks colours,
 // the cover style, the reveal style and which sections appear. Styles: app/studio/invite.css.
@@ -201,16 +202,7 @@ function PhotoView({ items, index, onGo, onClose, box }: { items: StoryItem[]; i
   );
 }
 
-/** A stable key for this guest's phone, so sending an RSVP twice updates it instead of adding a duplicate. */
-function deviceKey() {
-  try {
-    let k = localStorage.getItem("dilo-guest-key");
-    if (!k || k.length < 16) { k = `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); localStorage.setItem("dilo-guest-key", k); }
-    return k;
-  } catch { return `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); }
-}
-
-export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug, pass, onReply }: {
+function ClassicRenderer({ inv, mode = "full", startOpen = false, slug, pass, onReply }: {
   inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean;
   /** Set on the public (published) page: RSVP replies are then sent to the host. */
   slug?: string;
@@ -960,4 +952,9 @@ export function InvitationRenderer({ inv, mode = "full", startOpen = false, slug
       )}
     </div>
   );
+}
+
+/** Most designs share the classic renderer; the Wedding Passport has its own page-by-page renderer. */
+export function InvitationRenderer(props: Parameters<typeof ClassicRenderer>[0]) {
+  return templateById(props.inv.template)?.cover === "passport" ? <PassportRenderer {...props} /> : <ClassicRenderer {...props} />;
 }

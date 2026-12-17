@@ -641,12 +641,14 @@ export function Builder({ id }: { id: string }) {
                 <option value="hi">हिन्दी</option>
               </select>
             </Field>
+            {t.cover !== "passport" && (
             <Field label="Opening animation" hint={can.openings ? "" : "(🔒 Luxury)"}>
               <select className={`${box} min-h-12 [&>option]:bg-navy`} disabled={!can.openings} value={cur.opening ?? ""} onChange={(e) => change({ opening: (e.target.value || undefined) as CoverId | undefined })} data-testid="builder-opening">
                 <option value="">The design&apos;s own ({OPENINGS.find(([c]) => c === t.cover)?.[1] ?? t.cover})</option>
                 {OPENINGS.filter(([c]) => c !== t.cover && TEMPLATES.some((x) => x.cover === c && x.occasion === cur.occasion)).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
               </select>
             </Field>
+            )}
             <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-2">
               <span>
                 <span className="block font-semibold">🎵 Background music · संगीत</span>
