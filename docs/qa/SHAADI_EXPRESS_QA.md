@@ -23,4 +23,4 @@
 ## Tests run
 - `tsc` OK. `tests/express.spec.ts` + passport + invitations + studio + audit-mobile: 123 passed, 7 skipped.
 - `test:contrast` 16/16. `test:db`: 160 / 52 / 38 / 15 passed, 0 failed.
-- Full suite: see the PR description.
+- Full suite: 647 passed, 7 skipped, 0 failed (654 tests, phone + desktop).
