@@ -6,6 +6,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Love Story Chat is LIVE.** PR #94 merged (with the filter names of PR #93); migration 0015 applied to the
+  live Supabase project (founder approved; rows `wedding-chat`, `engagement-chat` checked). Next: PR C Special Delivery.
 - **17 Dec — Love Story Chat (PR B, branch `chat`).** New design for wedding (`wedding-chat`) and engagement
   (`engagement-chat`): a phone lock-screen notification opens a chat where the couple "tell" the guest — story, "We're
   getting married/engaged!", date card, one card per function, venue card with directions, message, "You were added to
