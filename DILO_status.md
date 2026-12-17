@@ -4,7 +4,12 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 14 Dec 2026)
+## Right now (updated 17 Dec 2026)
+
+- **17 Dec — Wedding Passport: plan only (branch `passport-plan`).** `docs/WEDDING_PASSPORT_PLAN.md`: a new wedding design
+  inside the Studio (own renderer: passport cover, visa stamp per function, two boarding passes with QR + PNG download,
+  RSVP stamp). Reuses editor, permanent link, RSVP, music, QR lib. No new backend, dependency or editor fields; one
+  template row (migration 0013, live only with approval). Waiting for the founder's "yes".
 
 - **14 Dec — Music choices (PR `music-choices`).** 8 of the founder's 9 uploaded tracks are now tunes in the editor (10 in
   all), each checked on its Pixabay page (Pixabay Content License) and listed in `public/music/CREDITS.md`; trimmed to
