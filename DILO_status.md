@@ -6,6 +6,11 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Special Delivery (PR C, branch `delivery`).** New baby-shower design `baby-delivery`: a kraft parcel
+  ("FRAGILE · Handle with love", To/From label) that opens with peeling tape, lid and balloons; tracking timeline with
+  the Godh bharai highlighted and an optional "Due month"; a checkpoint per function; address; note; RSVP with a
+  DELIVERED stamp only after a real save. Gender-neutral by rule (PCPNDT). New optional field `dueMonth` (editor shows
+  it only for this design). Migration `0016_special_delivery.sql` — **not applied live yet**. All three concept PRs done.
 - **17 Dec — Love Story Chat is LIVE.** PR #94 merged (with the filter names of PR #93); migration 0015 applied to the
   live Supabase project (founder approved; rows `wedding-chat`, `engagement-chat` checked). Next: PR C Special Delivery.
 - **17 Dec — Love Story Chat (PR B, branch `chat`).** New design for wedding (`wedding-chat`) and engagement

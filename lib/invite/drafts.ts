@@ -11,7 +11,7 @@ export const MAX_EVENTS = 12;
 export const MAX_STORY = 6;
 export const MAX_FAMILY = 12;
 export const MAX_GALLERY = 24;
-export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3, caption: 60, year: 4, member: 60, relation: 40, parents: 90, about: 160 };
+export const LIMITS = { name: 40, hosts: 200, message: 400, venue: 80, address: 200, map: 300, event: 40, place: 60, dress: 40, closing: 80, signOff: 60, age: 3, caption: 60, year: 4, member: 60, relation: 40, parents: 90, about: 160, dueMonth: 20 };
 
 export const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -83,7 +83,7 @@ export function newInvitation(templateId: string): Invitation | null {
     story: sampleStory(t.occasion).map((x) => ({ ...x, id: newId("st") })),
     familyA: sampleFamily(t.occasion).a.map((x) => ({ ...x, id: newId("fm") })),
     familyB: sampleFamily(t.occasion).b.map((x) => ({ ...x, id: newId("fm") })),
-    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "",
+    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "", dueMonth: s.dueMonth ?? "",
     gallery: t.sections.includes("gallery") ? sampleGallery(t.occasion).map((x) => ({ ...x, id: newId("gl") })) : [],
   };
   return inv;
@@ -100,7 +100,7 @@ export function sampleInvitation(templateId: string): Invitation | null {
     venueAddress: s.venueAddress ?? "", mapLink: "", events: s.events ?? [], closing: s.closing ?? "", signOff: s.signOff ?? "",
     createdAt: "", updatedAt: "", story: sampleStory(t.occasion),
     familyA: sampleFamily(t.occasion).a, familyB: sampleFamily(t.occasion).b,
-    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "",
+    parentsA: s.parentsA ?? "", parentsB: s.parentsB ?? "", dueMonth: s.dueMonth ?? "",
     gallery: t.sections.includes("gallery") ? sampleGallery(t.occasion) : [],
   };
 }

@@ -11,7 +11,7 @@ const NEW: Record<string, string> = {
 
 test("the three new occasions are open and each shows its designs", async ({ page }) => {
   await page.goto("/invitations/");
-  for (const [occ, names] of [[/Engagement/, ["Boarding Pass to Forever", "The Sagai Issue", "Love Story Chat"]], [/Baby Shower/, ["Cloud Nine", "Chudiyon ki Khanak"]], [/Griha Pravesh/, ["Nayi Chaabi", "Shubh Aangan"]]] as const) {
+  for (const [occ, names] of [[/Engagement/, ["Boarding Pass to Forever", "The Sagai Issue", "Love Story Chat"]], [/Baby Shower/, ["Cloud Nine", "Chudiyon ki Khanak", "Special Delivery"]], [/Griha Pravesh/, ["Nayi Chaabi", "Shubh Aangan"]]] as const) {
     const radio = page.getByRole("radio", { name: occ });
     await expect(radio).toBeEnabled();
     await radio.click();

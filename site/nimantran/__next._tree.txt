@@ -3,8 +3,8 @@
 :HL["/_next/static/chunks/36fj6kjql-dml.css","style"]
 :HL["/_next/static/chunks/1v6t2tokdpx-m.css","style"]
 :HC["/",""]
-:HL["/_next/static/chunks/23aykyft0svkj.css","style"]
+:HL["/_next/static/chunks/03sejyfmcb_vx.css","style"]
 :HL["/brand/dilo-logo.png","image"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"nimantran","h":96,"c":"$Q2"}]]
-0:{"b":"EX0n9ErtrloWxfzl6FZFo","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"cwtxBfyoRKPd1RVoldp13","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

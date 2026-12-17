@@ -71,6 +71,8 @@ export type Invitation = {
   lang?: InviteLang;
   /** Luxury: open with another design's opening animation. */
   opening?: CoverId;
+  /** Baby shower: optional "Due month" for the "Arriving soon" step, e.g. "June 2027" (never a gender). */
+  dueMonth?: string;
   /** Set when the package has no RSVP: the RSVP section is left out. */
   rsvpOff?: boolean;
   createdAt: string;
@@ -79,9 +81,9 @@ export type Invitation = {
 
 export type CoverId = "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox" | "palace"
   | "mirror" | "scroll" | "arches" | "jewel" | "champagne"
-  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli" | "passport" | "train" | "chat";
+  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli" | "passport" | "train" | "chat" | "parcel";
 /** Designs that are a "book" of pages with their own renderer and own opening (no opening picker in the editor). */
-export const BOOK_COVERS: CoverId[] = ["passport", "train", "chat"];
+export const BOOK_COVERS: CoverId[] = ["passport", "train", "chat", "parcel"];
 
 export type InviteLang = "both" | "en" | "hi";
 

@@ -1,0 +1,102 @@
+/* Special Delivery design. All art is CSS (no image files). Neutral colours only: no gender colours (PCPNDT). */
+.dl { position: relative; background: radial-gradient(120% 80% at 50% 0, color-mix(in srgb, var(--dl-accent) 40%, #1d2433) 0, #1d2433 75%); color: var(--dl-ink); font-family: "Cormorant Garamond", Georgia, serif; overflow: hidden; isolation: isolate; }
+.dl--full { min-height: 100dvh; }
+.dl--embedded { height: 100%; overflow-y: auto; scrollbar-width: none; }
+.dl--embedded::-webkit-scrollbar { display: none; }
+.dl-stage { min-height: inherit; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1.2rem .8rem 4.6rem; }
+.dl--full .dl-stage { min-height: calc(100dvh - 2rem); }
+
+/* The parcel: a kraft box with tape and a shipping label. */
+.dl-parcel { position: relative; width: min(21rem, 90vw); margin-top: 1.6rem; animation: dl-float 6s ease-in-out infinite; }
+.dl-lid { position: absolute; left: -4%; right: -4%; top: -1.2rem; height: 2rem; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #d7b98a, #c9a874); box-shadow: 0 6px 10px rgba(0,0,0,.25); transform-origin: 0 100%; z-index: 2; }
+.dl-box { position: relative; border-radius: 6px; padding: 2.4rem 1rem 2.4rem; background:
+  repeating-linear-gradient(100deg, rgba(120,84,40,.06) 0 3px, transparent 3px 9px), linear-gradient(180deg, #e8cfa3, #d9b98a); box-shadow: 0 26px 50px rgba(0,0,0,.5); }
+.dl-box::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3.2rem; margin-left: -1.6rem; background: color-mix(in srgb, var(--dl-cover) 85%, transparent); opacity: .9; }
+.dl-box::after { content: ""; position: absolute; inset: auto 0 0; height: 1.4rem; background: linear-gradient(180deg, transparent, rgba(90,60,25,.25)); border-radius: 0 0 6px 6px; }
+.dl-kicker { font: 600 1.05rem/1.3 var(--font-sans); color: #f3e6c8; text-align: center; }
+.dl-kicker span { font-weight: 700; color: #ffd88a; }
+.dl-sticker { position: absolute; right: -.6rem; bottom: -.9rem; width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-content: center; text-align: center; font-size: 1.3rem; line-height: 1; background: #fff6e0; color: var(--dl-accent); border: 2px dashed var(--dl-gold); transform: rotate(10deg); box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+.dl-sticker small { font: 700 .55rem "Space Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+.dl-tape { position: absolute; z-index: 1; left: 0; right: 0; top: .4rem; padding: .35rem .5rem; text-align: center; background: var(--dl-cover); color: var(--dl-cover-ink); font: 700 .68rem/1.2 "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 4px rgba(0,0,0,.2); transform-origin: 0 50%; }
+.dl-label { position: relative; z-index: 1; margin-top: .6rem; border-radius: 6px; background: #fffdf7; color: var(--dl-ink); padding: .8rem .9rem .7rem; text-align: left; box-shadow: 0 4px 10px rgba(0,0,0,.15); transform: rotate(-1.5deg); }
+.dl-label-top { display: flex; justify-content: space-between; gap: .5rem; padding-bottom: .45rem; margin-bottom: .5rem; border-bottom: 2px dashed color-mix(in srgb, var(--dl-gold) 70%, transparent); font: 700 .74rem/1.2 "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dl-accent); }
+.dl-label-top span:last-child { font: 700 .9rem/1.2 var(--font-sans); letter-spacing: 0; }
+.dl-label dl { display: grid; gap: .4rem; }
+.dl-label dl > div { display: grid; grid-template-columns: 4.6rem 1fr; gap: .4rem; align-items: baseline; }
+.dl-label dt, .dl-facts dt { font: 700 .6rem/1.5 "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--dl-muted); }
+.dl-label dd { font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+.dl-names { font: 600 1.35rem/1.15 Cinzel, Georgia, serif; color: var(--dl-accent); }
+.dl-arrows { margin-top: .55rem; font: 700 .64rem "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--dl-muted); }
+.dl-open { margin-top: .4rem; min-height: 48px; padding: .7rem 1.3rem; border-radius: 999px; border: 0; background: #f6e7c8; color: #2b2620; font: 700 .95rem/1.2 var(--font-sans); cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.dl-skip { min-height: 44px; padding: .4rem 1rem; color: #f3e6c8; background: none; border: 0; font: 600 .9rem/1 var(--font-sans); cursor: pointer; }
+/* Opening (1.5 s): tape peels, lid lifts and flips away, balloons float up, the box drops. */
+.dl-parcel.is-opening { animation: none; }
+.dl-parcel.is-opening .dl-tape { animation: dl-peel .45s ease-in forwards; }
+.dl-parcel.is-opening .dl-lid { animation: dl-lid .6s cubic-bezier(.5,0,.3,1) .4s forwards; }
+.dl-parcel.is-opening .dl-box { animation: dl-drop .5s ease-in 1s forwards; }
+.dl-balloons { position: absolute; inset: -2rem 0 auto; height: 10rem; pointer-events: none; z-index: 3; }
+.dl-balloons i { position: absolute; bottom: 0; width: 2.2rem; height: 2.7rem; border-radius: 50% 50% 46% 46%; animation: dl-rise 1.4s ease-out .5s both; }
+.dl-balloons i::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 2.4rem; background: rgba(255,255,255,.6); }
+.dl-balloons i:nth-child(1) { background: #f2c14e; } .dl-balloons i:nth-child(2) { background: #7fc8a9; } .dl-balloons i:nth-child(3) { background: #fff6e0; }
+.dl-balloons i:nth-child(4) { background: #b8a9e3; } .dl-balloons i:nth-child(5) { background: #f29e4c; }
+
+/* Pages */
+.dl-book { width: min(30rem, 94vw); min-height: 30rem; display: flex; outline: none; touch-action: pan-y; }
+.dl-book:focus-visible { box-shadow: 0 0 0 3px var(--dl-gold); border-radius: 14px; }
+.dl-page { flex: 1; position: relative; border-radius: 14px; padding: 1.5rem 1.2rem 1.4rem; text-align: center; overflow-wrap: anywhere; background: var(--dl-paper); box-shadow: 0 18px 40px rgba(0,0,0,.45); border-top: 10px solid #d9b98a; }
+.dl-turn-next { animation: dl-slide-in .45s cubic-bezier(.2,.8,.2,1); }
+.dl-turn-prev { animation: dl-slide-back .45s cubic-bezier(.2,.8,.2,1); }
+.dl-page section > * + * { margin-top: .85rem; }
+.dl-eyebrow { font: 700 .66rem/1.4 "Space Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--dl-muted); }
+.dl-h2 { font: 600 1.4rem/1.2 Cinzel, Georgia, serif; color: var(--dl-accent); }
+.dl-text { font-size: 1.12rem; line-height: 1.45; }
+.dl-hand { font: 400 1.5rem/1.35 "Great Vibes", cursive; color: var(--dl-accent); }
+.dl-order { font: 700 .78rem "Space Mono", monospace; letter-spacing: .08em; color: var(--dl-muted); }
+.dl-order b { color: var(--dl-ink); }
+.dl-note { font: italic .85rem/1.35 "Cormorant Garamond", serif; color: var(--dl-muted); }
+.dl-photo { width: 100%; max-height: 16rem; object-fit: cover; border-radius: 10px; }
+.dl-venue { font: 600 1.3rem/1.25 Cinzel, serif; }
+
+/* Tracking timeline */
+.dl-track { list-style: none; padding: 0 0 0 2rem; text-align: left; position: relative; display: grid; gap: .9rem; }
+.dl-track::before { content: ""; position: absolute; left: .7rem; top: .6rem; bottom: .9rem; width: 3px; background: linear-gradient(var(--dl-accent) 45%, color-mix(in srgb, var(--dl-muted) 40%, transparent) 45%); }
+.dl-track li { position: relative; display: grid; gap: .1rem; }
+.dl-track b { font: 700 .95rem/1.3 var(--font-sans); color: var(--dl-ink); }
+.dl-track small { font: .9rem/1.35 var(--font-sans); color: var(--dl-muted); }
+.dl-track em { font: 700 .7rem "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dl-gold); font-style: normal; }
+.dl-dot { position: absolute; left: -1.75rem; top: .05rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; display: grid; place-items: center; font: 700 .7rem var(--font-sans); background: var(--dl-paper); border: 3px solid color-mix(in srgb, var(--dl-muted) 50%, transparent); }
+.dl-track .is-done .dl-dot { background: var(--dl-accent); border-color: var(--dl-accent); color: var(--dl-paper); }
+.dl-track .is-now { padding: .55rem .7rem; margin-left: -.5rem; border-radius: 10px; background: color-mix(in srgb, var(--dl-gold) 12%, var(--dl-paper)); box-shadow: inset 0 0 0 1.5px var(--dl-gold); }
+.dl-track .is-now .dl-dot { left: -1.25rem; top: .6rem; border-color: var(--dl-gold); animation: dl-pulse 1.8s ease-in-out infinite; }
+.dl-track .is-next b { color: var(--dl-muted); }
+
+.dl-facts { display: grid; gap: .5rem; text-align: left; border-block: 1px dashed var(--dl-gold); padding: .7rem 0; }
+.dl-facts div { display: grid; grid-template-columns: 5rem 1fr; gap: .5rem; }
+.dl-facts dd { font-size: 1.05rem; }
+.dl-scan { font: 700 .72rem "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dl-muted); }
+.dl-addr { padding: .9rem; border-radius: 10px; background: #fffdf7; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dl-gold) 60%, transparent); }
+.dl-fams { display: grid; gap: .6rem; font-size: 1.05rem; }
+.dl-fams ul { list-style: none; padding: 0; }
+.dl-fams small { color: var(--dl-muted); }
+
+/* RSVP stamp (only after a real save) */
+.dl-stamp { display: inline-grid; justify-items: center; padding: .5rem 1.1rem; border: 3px double #1f6b46; border-radius: 10px; color: #1f6b46; transform: rotate(-6deg); animation: dl-stamp .45s cubic-bezier(.3,1.6,.5,1) both; }
+.dl-stamp b { font: 700 1.4rem/1 "Space Mono", monospace; letter-spacing: .1em; }
+.dl-stamp span { font: 700 .68rem "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+
+@media (min-width: 60rem) { .dl--full .dl-book { width: min(34rem, 92vw); } .dl--full .dl-parcel { width: min(25rem, 92vw); } }
+
+@keyframes dl-float { 50% { transform: translateY(-7px) rotate(-.6deg); } }
+@keyframes dl-peel { to { transform: rotate(-12deg) translate(-10%, -40%); opacity: 0; } }
+@keyframes dl-lid { to { transform: translateY(-3rem) rotate(-28deg); opacity: 0; } }
+@keyframes dl-drop { to { transform: translateY(30px) scale(.94); opacity: 0; } }
+@keyframes dl-rise { from { transform: translateY(6rem) scale(.6); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-6rem); opacity: 0; } }
+@keyframes dl-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dl-gold) 30%, transparent); } }
+@keyframes dl-slide-in { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dl-slide-back { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dl-stamp { from { transform: scale(2) rotate(-18deg); opacity: 0; } to { opacity: 1; } }
+@keyframes dl-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dl-parcel, .dl-stamp, .dl-track .is-now .dl-dot { animation: none; }
+  .dl-turn-next, .dl-turn-prev { animation: dl-fade .2s ease; }
+}

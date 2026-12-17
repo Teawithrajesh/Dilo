@@ -5,6 +5,10 @@ Nothing is built until the founder says yes. Same rules as the Wedding Passport:
 no real brand look-alikes, no forced religious symbols, demo banner stays, tests never touch the real database.
 
 ## Status
+- **PR C built (17 Dec 2026):** Special Delivery (`baby-delivery`, migration `0016_special_delivery.sql`, not live).
+  Optional "Due month" field (D2) shows in the editor only for this design. Palettes "Kraft & sage" and
+  "Lavender & lemon" (no gender colours). Checkpoint pages appear only when there are 2+ functions.
+- PR B is live (migration 0015 applied 17 Dec).
 - **PR B built (17 Dec 2026):** Love Story Chat (`wedding-chat` + `engagement-chat`, migration `0015_love_story_chat.sql`,
   live 17 Dec). DILO navy & ivory (D1) plus a plum palette. The chat plays itself (typing dots, tap to go faster, Show all,
   Replay); reduced motion and Skip show everything at once. No real chat-app name, logo or green.
