@@ -6,7 +6,7 @@ no real brand look-alikes, no forced religious symbols, demo banner stays, tests
 
 ## Status
 - **PR B built (17 Dec 2026):** Love Story Chat (`wedding-chat` + `engagement-chat`, migration `0015_love_story_chat.sql`,
-  not live). DILO navy & ivory (D1) plus a plum palette. The chat plays itself (typing dots, tap to go faster, Show all,
+  live 17 Dec). DILO navy & ivory (D1) plus a plum palette. The chat plays itself (typing dots, tap to go faster, Show all,
   Replay); reduced motion and Skip show everything at once. No real chat-app name, logo or green.
 - PR A is live (migration 0014 applied 17 Dec).
 - **PR A built (17 Dec 2026):** shared `components/invite/book/` (page turning, music, RSVP form, footer) + Shaadi Express
