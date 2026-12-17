@@ -5,7 +5,7 @@ Nothing is built until the founder says yes. Same rules as the Wedding Passport:
 no real brand look-alikes, no forced religious symbols, demo banner stays, tests never touch the real database.
 
 ## Status
-- **PR C built (17 Dec 2026):** Special Delivery (`baby-delivery`, migration `0016_special_delivery.sql`, not live).
+- **PR C built (17 Dec 2026):** Special Delivery (`baby-delivery`, migration `0016_special_delivery.sql`, live 17 Dec).
   Optional "Due month" field (D2) shows in the editor only for this design. Palettes "Kraft & sage" and
   "Lavender & lemon" (no gender colours). Checkpoint pages appear only when there are 2+ functions.
 - PR B is live (migration 0015 applied 17 Dec).
