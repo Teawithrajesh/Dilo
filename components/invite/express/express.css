@@ -1,0 +1,119 @@
+/* Shaadi Express design. All art is CSS/SVG (no image files) so it stays light on slow phones. */
+.tx { position: relative; background: radial-gradient(120% 80% at 50% 0, color-mix(in srgb, var(--tx-accent) 55%, #0f1a3a) 0, #0f1a3a 72%); color: var(--tx-ink); font-family: "Cormorant Garamond", Georgia, serif; overflow: hidden; isolation: isolate; }
+.tx--full { min-height: 100dvh; }
+.tx--embedded { height: 100%; overflow-y: auto; scrollbar-width: none; }
+.tx--embedded::-webkit-scrollbar { display: none; }
+.tx-stage { min-height: inherit; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1.2rem .8rem 4.6rem; }
+.tx--full .tx-stage { min-height: 100dvh; }
+
+/* Departure board: dark panel, amber letters that flip in one by one. */
+.tx-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; max-width: 100%; padding: .5rem; border-radius: 8px; background: #14171f; box-shadow: inset 0 0 0 1px #2b303c, 0 10px 24px rgba(0,0,0,.4); perspective: 400px; }
+.tx-word { display: inline-flex; gap: 3px; white-space: nowrap; }
+.tx-word span { display: inline-grid; place-items: center; min-width: 1.15em; height: 1.6em; padding: 0 .1em; border-radius: 3px; background: linear-gradient(#323845 0 49%, #262b35 51%); color: #ffc15a; font: 700 clamp(.78rem, 3.6vw, 1.05rem)/1 "Space Mono", monospace; box-shadow: inset 0 -1px 0 rgba(0,0,0,.6); animation: tx-flip .5s cubic-bezier(.3,1.3,.5,1) both; }
+
+/* Cover: a long ticket under the board. */
+.tx-set { position: relative; display: grid; justify-items: center; gap: .9rem; width: min(22rem, 92vw); animation: tx-float 6s ease-in-out infinite; }
+.tx-cover { position: relative; width: 100%; border-radius: 14px; overflow: hidden; text-align: center; color: var(--tx-ink);
+  background: radial-gradient(circle at 12px 50%, transparent 9px, var(--tx-paper) 10px) left / 51% 100% no-repeat, radial-gradient(circle at calc(100% - 12px) 50%, transparent 9px, var(--tx-paper) 10px) right / 51% 100% no-repeat;
+  box-shadow: 0 24px 50px rgba(0,0,0,.5); }
+.tx-cover-band { display: flex; justify-content: space-between; gap: .6rem; padding: .75rem 1.1rem; background: var(--tx-cover); color: var(--tx-cover-ink); font: 700 .95rem/1.2 Cinzel, Georgia, serif; letter-spacing: .12em; text-transform: uppercase; }
+.tx-cover-band span:last-child { font: 700 1rem/1.2 var(--font-sans); letter-spacing: 0; }
+.tx-cover-body { padding: 1.1rem 1.4rem 1.3rem; display: grid; gap: .55rem; border-top: 2px dashed color-mix(in srgb, var(--tx-gold) 70%, transparent); }
+.tx-cover-no { font: 700 .7rem/1.3 "Space Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--tx-muted); }
+.tx-cover-names { font: 600 1.75rem/1.15 Cinzel, Georgia, serif; color: var(--tx-accent); overflow-wrap: anywhere; }
+.tx-cover-names span { color: var(--tx-gold); font-style: italic; }
+.tx-cover-route { display: flex; align-items: center; justify-content: center; gap: .5rem; font: 700 .72rem "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--tx-ink); }
+.tx-cover-route .tx-train { width: 5.5rem; animation: tx-chug 1.6s ease-in-out infinite; }
+.tx-cover-date { font-size: 1.05rem; color: var(--tx-ink); }
+.tx-cover-for { font-style: italic; color: var(--tx-accent); }
+.tx-punch { position: absolute; top: 3.4rem; right: 1.1rem; width: 18px; height: 18px; border-radius: 50%; background: #0f1a3a; transform: scale(0); }
+.tx-train { display: block; width: 7rem; height: auto; margin: 0 auto; color: var(--tx-accent); }
+.tx-open { margin-top: .4rem; min-height: 48px; padding: .7rem 1.3rem; border-radius: 999px; border: 0; background: var(--tx-gold); color: #1d1408; font: 700 .9rem/1.2 var(--font-sans); letter-spacing: .02em; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.tx-skip { min-height: 44px; padding: .4rem 1rem; color: #f3e6c8; background: none; border: 0; font: 600 .9rem/1 var(--font-sans); cursor: pointer; }
+/* Opening (1.3 s): the ticket gets punched, the board clears, the ticket slides away. */
+.tx-set.is-opening { animation: none; }
+.tx-set.is-opening .tx-punch { animation: tx-punch .3s ease-out forwards; }
+.tx-set.is-opening .tx-board { animation: tx-away .5s ease-in .35s forwards; }
+.tx-set.is-opening .tx-cover { animation: tx-depart .7s cubic-bezier(.5,0,.3,1) .55s forwards; }
+
+/* Pages */
+.tx-book { width: min(30rem, 94vw); min-height: 30rem; display: flex; outline: none; touch-action: pan-y; perspective: 1400px; }
+.tx-book:focus-visible { box-shadow: 0 0 0 3px var(--tx-gold); border-radius: 14px; }
+.tx-page { flex: 1; position: relative; border-radius: 14px; padding: 1.5rem 1.2rem 1.4rem; text-align: center; overflow-wrap: anywhere;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--tx-gold) 6%, transparent) 0 1px, transparent 1px 22px), var(--tx-paper);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); border-top: 6px solid var(--tx-accent); }
+.tx-turn-next { animation: tx-slide-in .5s cubic-bezier(.2,.8,.2,1); }
+.tx-turn-prev { animation: tx-slide-back .5s cubic-bezier(.2,.8,.2,1); }
+.tx-page section > * + * { margin-top: .85rem; }
+.tx-eyebrow { font: 700 .66rem/1.4 "Space Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--tx-muted); }
+.tx-h2 { font: 600 1.45rem/1.2 Cinzel, Georgia, serif; color: var(--tx-accent); }
+.tx-text { font-size: 1.12rem; line-height: 1.45; color: var(--tx-ink); }
+.tx-hand { font: 400 1.5rem/1.35 "Great Vibes", cursive; color: var(--tx-accent); }
+.tx-photo { width: 100%; max-height: 16rem; object-fit: cover; border-radius: 10px; }
+.tx-venue { font: 600 1.3rem/1.25 Cinzel, serif; color: var(--tx-ink); }
+
+/* The ticket */
+.tx-ticket { text-align: left; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tx-gold) 60%, transparent); background: #fffdf7; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+.tx-ticket header { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem .8rem; background: var(--tx-accent); color: var(--tx-paper); font: 700 .66rem/1.2 "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+.tx-ticket-body { display: grid; grid-template-columns: 1fr 6.4rem; }
+.tx-ticket dl { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; padding: .7rem .8rem; }
+.tx-ticket dl .wide { grid-column: 1 / -1; }
+.tx-ticket dt, .tx-facts dt { font: 700 .58rem/1.5 "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--tx-muted); }
+.tx-ticket dd { font: 700 .8rem/1.25 "Space Mono", monospace; color: var(--tx-ink); }
+.tx-ticket .tx-stub { grid-template-columns: 1fr; border-left: 2px dashed color-mix(in srgb, var(--tx-gold) 70%, transparent); }
+.tx-ticket .tx-stub dd { font-size: .66rem; }
+.tx-bars { display: flex; gap: 2px; height: 2.2rem; overflow: hidden; }
+.tx-bars i { flex: none; background: var(--tx-ink); }
+.tx-note { padding: .3rem .8rem .55rem; font: italic .8rem/1.3 "Cormorant Garamond", serif; color: var(--tx-muted); }
+
+/* Station sign */
+.tx-signboard { position: relative; display: grid; justify-items: center; gap: .45rem; padding: .9rem .6rem 1rem; border-radius: 10px; background: #14171f; color: #ffc15a; }
+.tx-signboard .tx-board { box-shadow: none; padding: 0; }
+.tx-sign-hi { font: 700 1.25rem/1.3 var(--font-sans); color: #ffe2a8; }
+.tx-platform { display: inline-block; padding: .25rem .7rem; border-radius: 999px; background: var(--tx-gold); color: #1d1408; font: 700 .72rem/1.3 "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+.tx-facts { display: grid; gap: .5rem; text-align: left; border-block: 1px dashed var(--tx-gold); padding: .7rem 0; }
+.tx-facts div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; }
+.tx-facts dd { font-size: 1.05rem; }
+
+/* Route */
+.tx-route { list-style: none; padding: 0 0 0 1.4rem; text-align: left; position: relative; display: grid; gap: .4rem; }
+.tx-route::before { content: ""; position: absolute; left: .45rem; top: .8rem; bottom: .8rem; width: 4px; border-radius: 2px; background: repeating-linear-gradient(180deg, var(--tx-accent) 0 10px, var(--tx-gold) 10px 20px); }
+.tx-route li { position: relative; }
+.tx-route li::before { content: ""; position: absolute; left: -1.25rem; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--tx-paper); border: 3px solid var(--tx-accent); }
+.tx-route button { display: grid; width: 100%; min-height: 48px; padding: .45rem .7rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--tx-gold) 50%, transparent); background: #fffdf7; text-align: left; cursor: pointer; color: var(--tx-ink); }
+.tx-route b { font: 600 1.05rem/1.25 Cinzel, serif; color: var(--tx-accent); }
+.tx-route small { font: 700 .7rem "Space Mono", monospace; color: var(--tx-muted); letter-spacing: .06em; }
+
+.tx-fams { display: grid; gap: .6rem; font-size: 1.05rem; }
+.tx-fams ul { list-style: none; padding: 0; }
+.tx-fams small { color: var(--tx-muted); }
+
+/* RSVP confirmation stamp (only after a real save) */
+.tx-cnf { display: inline-grid; justify-items: center; padding: .5rem 1.1rem; border: 3px double #1f6b46; border-radius: 10px; color: #1f6b46; transform: rotate(-6deg); animation: tx-stamp .45s cubic-bezier(.3,1.6,.5,1) both; }
+.tx-cnf b { font: 700 1.6rem/1 "Space Mono", monospace; letter-spacing: .12em; }
+.tx-cnf span { font: 700 .68rem "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+
+/* Track with a moving train (station pages) */
+.tx-track { position: relative; height: 2.6rem; margin-top: 1.2rem !important; overflow: hidden; border-bottom: 3px solid var(--tx-ink); }
+.tx-track::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; background: repeating-linear-gradient(90deg, var(--tx-ink) 0 3px, transparent 3px 14px); }
+.tx-track .tx-train { position: absolute; bottom: 2px; width: 5.5rem; animation: tx-run 7s linear infinite; }
+.tx-next { font: 600 .95rem/1.4 var(--font-sans); color: var(--tx-muted); }
+.tx-next b { color: var(--tx-accent); }
+@keyframes tx-run { from { left: -6rem; } to { left: 100%; } }
+
+@media (min-width: 60rem) { .tx--full .tx-book { width: min(34rem, 92vw); } .tx--full .tx-set { width: min(27rem, 92vw); } }
+
+@keyframes tx-float { 50% { transform: translateY(-7px); } }
+@keyframes tx-flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tx-chug { 50% { transform: translateX(4px); } }
+@keyframes tx-punch { to { transform: scale(1); } }
+@keyframes tx-away { to { transform: translateY(-20px); opacity: 0; } }
+@keyframes tx-depart { to { transform: translateX(120%) rotate(4deg); opacity: 0; } }
+@keyframes tx-slide-in { from { transform: translateX(40px) rotateY(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tx-slide-back { from { transform: translateX(-40px) rotateY(12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tx-stamp { from { transform: scale(2) rotate(-18deg); opacity: 0; } to { opacity: 1; } }
+@keyframes tx-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tx-set, .tx-word span, .tx-track .tx-train, .tx-cover-route .tx-train, .tx-cnf { animation: none; }
+  .tx-turn-next, .tx-turn-prev { animation: tx-fade .2s ease; }
+}

@@ -16,6 +16,7 @@ import { MUSIC, previewTune, tuneOf, type MusicId } from "@/lib/invite/music";
 import { FUNCTION_PRESETS, WORDS, isPair } from "@/lib/invite/occasions";
 import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
 import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
+import { BOOK_COVERS } from "@/lib/invite/types";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -641,7 +642,7 @@ export function Builder({ id }: { id: string }) {
                 <option value="hi">हिन्दी</option>
               </select>
             </Field>
-            {t.cover !== "passport" && (
+            {!BOOK_COVERS.includes(t.cover) && (
             <Field label="Opening animation" hint={can.openings ? "" : "(🔒 Luxury)"}>
               <select className={`${box} min-h-12 [&>option]:bg-navy`} disabled={!can.openings} value={cur.opening ?? ""} onChange={(e) => change({ opening: (e.target.value || undefined) as CoverId | undefined })} data-testid="builder-opening">
                 <option value="">The design&apos;s own ({OPENINGS.find(([c]) => c === t.cover)?.[1] ?? t.cover})</option>

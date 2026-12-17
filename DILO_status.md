@@ -6,6 +6,16 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Shaadi Express (PR A, branch `express`).** New wedding design `wedding-express`: departure-board cover,
+  ticket (PNR, PNG download/share), one station per function (Hindi + English names), route, destination, "Confirm your
+  berth" RSVP with a CNF stamp only after a real save. Shared `components/invite/book/` now holds page turning, music,
+  RSVP form and footer for the passport and the train. Migration `0014_shaadi_express.sql` **not applied live**.
+  Next: PR B Love Story Chat, then PR C Special Delivery (plan `docs/INVITE_CONCEPTS_PLAN.md`).
+
+- **17 Dec — Plan: 3 concept invitations (branch `concepts-plan`, no PR yet).** Shaadi Express (train), Love Story Chat
+  (wedding + engagement), Special Delivery (baby). Plan: `docs/INVITE_CONCEPTS_PLAN.md`. Waiting for founder decisions D1–D5
+  and a yes; nothing built.
+
 - **17 Dec — Wedding Passport is LIVE.** PR #89 merged, Cloudflare deploy succeeded, migration 0013 applied to the live
   Supabase project (founder approved; row `wedding-passport` checked). Round 2 added the real-passport cover (gold foil,
   compass, thread + plane, shiny chip, RSVP ticket peeking), opening sequence, passport data page, heart-loop flight

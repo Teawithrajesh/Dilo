@@ -64,7 +64,6 @@
 .pp-eyebrow { font: 700 .66rem/1.4 "Space Mono", monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--pp-muted); }
 .pp-h2 { font: 600 1.5rem/1.2 Cinzel, Georgia, serif; color: var(--pp-accent); overflow-wrap: anywhere; }
 .pp-text { font-size: 1.12rem; line-height: 1.45; color: var(--pp-ink); }
-.pp-small { font: .85rem/1.45 var(--font-sans); color: var(--pp-muted); }
 .pp-hand { font: 400 1.7rem/1.3 "Great Vibes", "Cormorant Garamond", cursive; color: var(--pp-accent); overflow-wrap: anywhere; }
 .pp-photo { width: 100%; max-height: 14rem; object-fit: cover; border-radius: 10px; border: 3px solid var(--pp-paper); box-shadow: 0 0 0 1px var(--pp-gold); }
 .pp-facts { display: grid; gap: .5rem; text-align: left; border-top: 1px dashed var(--pp-gold); border-bottom: 1px dashed var(--pp-gold); padding: .7rem 0; }
@@ -94,17 +93,6 @@
 .pp-map .pin { position: absolute; right: 6%; top: 14%; width: 14px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pp-accent); }
 .pp-venue { font: 600 1.3rem/1.25 Cinzel, serif; color: var(--pp-ink); overflow-wrap: anywhere; }
 
-.pp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .7rem 1.2rem; border-radius: 999px; border: 0; background: var(--pp-btn); color: var(--pp-btn-ink); font: 700 .95rem/1.2 var(--font-sans); cursor: pointer; text-decoration: none; }
-.pp-btn.ghost { background: transparent; color: var(--pp-accent); box-shadow: inset 0 0 0 1.5px var(--pp-accent); }
-.pp-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.pp-chip { min-height: 44px; padding: .5rem .9rem; border-radius: 999px; border: 1.5px solid var(--pp-accent); background: transparent; color: var(--pp-accent); font: 600 .9rem/1.2 var(--font-sans); cursor: pointer; }
-.pp-chip.on { background: var(--pp-btn); color: var(--pp-btn-ink); border-color: transparent; }
-.pp-stepper { display: flex; align-items: center; justify-content: center; gap: 1rem; font: 700 1.3rem var(--font-sans); }
-.pp-stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--pp-accent); background: none; color: var(--pp-accent); font-size: 1.3rem; cursor: pointer; }
-.pp-which { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem .9rem; font: .95rem var(--font-sans); }
-.pp-which label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; }
-.pp-form { display: grid; gap: .7rem; text-align: left; font: 600 .9rem var(--font-sans); }
-.pp-form input, .pp-form textarea { display: block; width: 100%; margin-top: .3rem; padding: .7rem; border-radius: 10px; border: 1px solid var(--pp-muted); background: var(--pp-paper); color: var(--pp-ink); font: 1rem var(--font-sans); }
 .pp-fams { display: grid; gap: .6rem; font-size: 1.05rem; }
 .pp-fams small { color: var(--pp-muted); }
 
@@ -130,16 +118,6 @@
 .pp-bars i { background: var(--pp-ink); flex: none; }
 .pp-ticket-note { padding: .35rem .8rem .55rem; font: italic .78rem/1.3 "Cormorant Garamond", serif; color: var(--pp-muted); }
 
-.pp-nav { display: flex; align-items: center; gap: .6rem; color: #f3e6c8; }
-.pp-nav > button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(243,230,200,.5); background: rgba(0,0,0,.2); color: inherit; font-size: 1.4rem; cursor: pointer; }
-.pp-nav > button:disabled { opacity: .35; cursor: default; }
-.pp-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem; max-width: 15rem; }
-.pp-dots button { width: 24px; height: 24px; border: 0; background: none; cursor: pointer; position: relative; }
-.pp-dots button::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgba(243,230,200,.4); }
-.pp-dots button[aria-current]::after { background: var(--pp-gold); inset: 6px; }
-.pp-music { min-height: 40px; padding: .4rem .9rem; border-radius: 999px; border: 1px solid rgba(243,230,200,.5); background: rgba(0,0,0,.2); color: #f3e6c8; font: 600 .8rem var(--font-sans); cursor: pointer; }
-.pp-made { display: flex; align-items: center; gap: .4rem; color: #f3e6c8; font: .75rem var(--font-sans); opacity: .85; }
-.pp-made img { width: 18px; height: auto; }
 
 @media (min-width: 60rem) {
   .pp--full .pp-book { width: min(58rem, 92vw); }

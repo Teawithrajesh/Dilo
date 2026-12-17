@@ -874,6 +874,57 @@ export const TEMPLATES: Template[] = [
       ],
     },
   },
+  {
+    id: "wedding-express",
+    occasion: "wedding",
+    community: "all",
+    name: "Shaadi Express",
+    hi: "शादी एक्सप्रेस",
+    blurb: "The wedding as a train journey: a ticket, a station for every function and \"Confirm your berth\" to RSVP.",
+    palette: {
+      bg: "#f1e9d8", paper: "#fbf5e8", ink: "#1f2421", muted: "#55524a", accent: "#0f4c47", gold: "#9a6516",
+      coverBg: "linear-gradient(90deg, #0f4c47 0, #13615a 100%)", coverInk: "#ffd88a",
+      button: "#0f4c47", buttonInk: "#fbf5e8",
+    },
+    palettes: [
+      { id: "marigold", name: "Peacock teal & marigold", palette: {
+        bg: "#f1e9d8", paper: "#fbf5e8", ink: "#1f2421", muted: "#55524a", accent: "#0f4c47", gold: "#9a6516",
+        coverBg: "linear-gradient(90deg, #0f4c47 0, #13615a 100%)", coverInk: "#ffd88a",
+        button: "#0f4c47", buttonInk: "#fbf5e8",
+      } },
+      { id: "maroon", name: "Maroon & gold", palette: {
+        bg: "#f3ead8", paper: "#fbf6ec", ink: "#2a1a1f", muted: "#5e4a44", accent: "#6b1a2c", gold: "#8a6a2a",
+        coverBg: "linear-gradient(90deg, #6b1a2c 0, #8a2338 100%)", coverInk: "#f0d48c",
+        button: "#6b1a2c", buttonInk: "#fbf6ec",
+      } },
+    ],
+    cover: "train",
+    music: "wedding-invite",
+    reveal: "none",
+    threadColors: ["#0f4c47", "#e0a030"],
+    eyebrow: "All aboard the journey of forever.",
+    sections: ["main", "couple", "events", "venue", "rsvp", "closing"],
+    petals: ["#e0a030", "#0f4c47", "#fbf5e8"],
+    sample: {
+      nameA: "Riya", nameB: "Arjun",
+      hosts: "With the blessings of the Sharma and Mehta families",
+      message: "Pack your bags and your best dance moves. Our forever journey leaves soon, and it isn't complete without you.",
+      parentsA: "Daughter of Mrs. Kavita & Mr. Rajesh Sharma", parentsB: "Son of Mrs. Pooja & Mr. Anil Mehta",
+      date: "2027-11-20", time: "19:30", venueName: "Rambagh Gardens, Jaipur",
+      venueAddress: "Bhawani Singh Road, Jaipur, Rajasthan 302005",
+      closing: "Come travel with us to the start of our forever. Your presence is our greatest gift.",
+      signOff: "— Sharma & Mehta families",
+      familyA: [{ id: "fa1", name: "Mrs. Kavita & Mr. Rajesh Sharma", relation: "Parents" }],
+      familyB: [{ id: "fb1", name: "Mrs. Pooja & Mr. Anil Mehta", relation: "Parents" }],
+      events: [
+        { id: "e1", name: "Haldi", date: "2027-11-18", time: "11:00", place: "Courtyard", dress: "Yellow & white" },
+        { id: "e2", name: "Mehendi", date: "2027-11-18", time: "17:00", place: "Garden Lawns", dress: "Bright & breezy" },
+        { id: "e3", name: "Sangeet", date: "2027-11-19", time: "20:00", place: "Royal Ballroom", dress: "Dance-floor ready" },
+        { id: "e4", name: "Wedding", date: "2027-11-20", time: "19:30", place: "Palace Lawns", dress: "Festive traditional" },
+        { id: "e5", name: "Reception", date: "2027-11-21", time: "20:00", place: "Rambagh Durbar Hall", dress: "Evening formal" },
+      ],
+    },
+  },
 ];
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
