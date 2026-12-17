@@ -823,6 +823,57 @@ export const TEMPLATES: Template[] = [
       ],
     },
   },
+  {
+    id: "wedding-passport",
+    occasion: "wedding",
+    community: "all",
+    name: "The Wedding Passport",
+    hi: "शादी का पासपोर्ट",
+    blurb: "A luxury passport that opens page by page: a visa stamp for every function and two boarding passes to forever.",
+    palette: {
+      bg: "#f3ead8", paper: "#fbf6ec", ink: "#2a1a1f", muted: "#5e4a44", accent: "#5b1427", gold: "#8a6a2a",
+      coverBg: "linear-gradient(160deg, #6e1a31 0, #5b1427 45%, #3a0c19 100%)", coverInk: "#ead39c",
+      button: "#5b1427", buttonInk: "#fbf6ec",
+    },
+    palettes: [
+      { id: "burgundy", name: "Royal burgundy & gold", palette: {
+        bg: "#f3ead8", paper: "#fbf6ec", ink: "#2a1a1f", muted: "#5e4a44", accent: "#5b1427", gold: "#8a6a2a",
+        coverBg: "linear-gradient(160deg, #6e1a31 0, #5b1427 45%, #3a0c19 100%)", coverInk: "#ead39c",
+        button: "#5b1427", buttonInk: "#fbf6ec",
+      } },
+      { id: "midnight", name: "Midnight navy & champagne", palette: {
+        bg: "#efe9dc", paper: "#fbf7ee", ink: "#141a2e", muted: "#4d5266", accent: "#0f1a3a", gold: "#7d6427",
+        coverBg: "linear-gradient(160deg, #1b2a55 0, #0f1a3a 50%, #080e22 100%)", coverInk: "#e3c98a",
+        button: "#0f1a3a", buttonInk: "#fbf7ee",
+      } },
+    ],
+    cover: "passport",
+    music: "wedding-invite",
+    reveal: "none",
+    threadColors: ["#5b1427", "#d6b46a"],
+    eyebrow: "Two souls. One destination. Forever.",
+    sections: ["main", "couple", "events", "venue", "rsvp", "closing"],
+    petals: ["#d6b46a", "#5b1427", "#fbf6ec"],
+    sample: {
+      nameA: "Ananya", nameB: "Kabir",
+      hosts: "With the blessings of the Malhotra and Rao families",
+      message: "Two passports, one destination. We would love you beside us as we begin our forever journey.",
+      parentsA: "Daughter of Mrs. Neha & Mr. Vikram Malhotra", parentsB: "Son of Mrs. Lakshmi & Mr. Suresh Rao",
+      date: "2027-02-14", time: "19:00", venueName: "The Grand Horizon, Udaipur",
+      venueAddress: "Lake Pichola Road, Udaipur, Rajasthan 313001",
+      closing: "We warmly invite you to join our family and celebrate the beginning of our forever journey.",
+      signOff: "— Malhotra & Rao families",
+      familyA: [{ id: "fa1", name: "Mrs. Neha & Mr. Vikram Malhotra", relation: "Parents" }],
+      familyB: [{ id: "fb1", name: "Mrs. Lakshmi & Mr. Suresh Rao", relation: "Parents" }],
+      events: [
+        { id: "e1", name: "Haldi", date: "2027-02-12", time: "10:00", place: "Courtyard Lawns", dress: "Shades of yellow" },
+        { id: "e2", name: "Mehendi", date: "2027-02-12", time: "16:00", place: "Garden Terrace", dress: "Green & pastels" },
+        { id: "e3", name: "Sangeet Night", date: "2027-02-13", time: "20:00", place: "Lakeview Ballroom", dress: "Glamour" },
+        { id: "e4", name: "Wedding Ceremony", date: "2027-02-14", time: "19:00", place: "Lake Pavilion", dress: "Festive traditional" },
+        { id: "e5", name: "Reception", date: "2027-02-15", time: "20:00", place: "The Grand Ballroom", dress: "Black tie & sarees" },
+      ],
+    },
+  },
 ];
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);

@@ -4,8 +4,15 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 14 Dec 2026)
+## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Wedding Passport design (PR `passport-plan`).** New wedding design "The Wedding Passport" (founder said yes).
+  Its own renderer (`components/invite/passport/`): leather cover → welcome → identity → a visa stamp page per function
+  → destination (directions) → two boarding passes (LOVE-001/002, PNG download, Share, QR on the published link,
+  "not a travel document" note) → final → RSVP with an "ENTRY APPROVED" stamp only after a real save. Swipe, arrows,
+  dots, desktop two-page spread, reduced motion. Same editor, link, RSVP and music as other designs. Migration
+  `0013_wedding_passport.sql` (one template row) is in the repo and **not applied live** (needs approval).
+  Plan: `docs/WEDDING_PASSPORT_PLAN.md`, QA: `docs/qa/WEDDING_PASSPORT_QA.md`.
 - **14 Dec — Music choices (PR `music-choices`).** 8 of the founder's 9 uploaded tracks are now tunes in the editor (10 in
   all), each checked on its Pixabay page (Pixabay Content License) and listed in `public/music/CREDITS.md`; trimmed to
   ≤ 1:30, 48 kbps mono (0.2–0.54 MB). The tune list shows "for this occasion" first, and "▶ सुनें" plays 15 s before

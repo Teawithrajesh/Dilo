@@ -182,3 +182,12 @@ export function unpublish(invId: string) {
     if (invId in pk) { delete pk[invId]; localStorage.setItem(PKG, JSON.stringify(pk)); }
   } catch { /* storage blocked: nothing to remove */ }
 }
+
+/** A stable key for this guest's phone, so sending an RSVP twice updates it instead of adding a duplicate. */
+export function deviceKey() {
+  try {
+    let k = localStorage.getItem("dilo-guest-key");
+    if (!k || k.length < 16) { k = `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); localStorage.setItem("dilo-guest-key", k); }
+    return k;
+  } catch { return `g-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(16, "0"); }
+}
