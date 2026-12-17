@@ -9,14 +9,14 @@ const NEW: Record<string, string> = {
   "chudi-khanak": "bangles", "nayi-chaabi": "key", "shubh-aangan": "rangoli",
 };
 
-test("the three new occasions are open and each shows its two designs", async ({ page }) => {
+test("the three new occasions are open and each shows its designs", async ({ page }) => {
   await page.goto("/invitations/");
-  for (const [occ, names] of [[/Engagement/, ["Boarding Pass to Forever", "The Sagai Issue"]], [/Baby Shower/, ["Cloud Nine", "Chudiyon ki Khanak"]], [/Griha Pravesh/, ["Nayi Chaabi", "Shubh Aangan"]]] as const) {
+  for (const [occ, names] of [[/Engagement/, ["Boarding Pass to Forever", "The Sagai Issue", "Love Story Chat"]], [/Baby Shower/, ["Cloud Nine", "Chudiyon ki Khanak"]], [/Griha Pravesh/, ["Nayi Chaabi", "Shubh Aangan"]]] as const) {
     const radio = page.getByRole("radio", { name: occ });
     await expect(radio).toBeEnabled();
     await radio.click();
     const cards = page.getByTestId("studio-design");
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(names.length);
     for (const n of names) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
 });

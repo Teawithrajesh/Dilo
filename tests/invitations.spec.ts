@@ -8,12 +8,12 @@ test("welcome → Invitations opens the designs, no sign-in", async ({ page }) =
   await page.getByTestId("welcome-invitations").click();
   await expect(page).toHaveURL(/\/invitations\/$/);
   await expect(page.getByTestId("studio-hero")).toContainText("Premium interactive invitations");
-  await expect(page.getByTestId("studio-design")).toHaveCount(13); // wedding designs
+  await expect(page.getByTestId("studio-design")).toHaveCount(14); // wedding designs
 });
 
 test("community filter: each community has its own design", async ({ page }) => {
   await page.goto("/invitations/");
-  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani, Shahi Farmaan, The Wedding Passport, Shaadi Express).
+  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani, Shahi Farmaan, The Wedding Passport, Shaadi Express, Love Story Chat).
   const want: Record<string, string[]> = {
     hindu: ["Royal Heritage", "Haveli Darwaza", "Sheesh Mahal"], muslim: ["Chandni Nikah", "Sitaron ki Raat", "Mughal Bagh"],
     sikh: ["Phulkari Karaj"], christian: ["Ivory Vows"],
@@ -21,8 +21,8 @@ test("community filter: each community has its own design", async ({ page }) => 
   for (const [c, names] of Object.entries(want)) {
     await page.getByTestId(`com-${c}`).click();
     const cards = page.getByTestId("studio-design");
-    await expect(cards).toHaveCount(names.length + 5);
-    for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan", "The Wedding Passport", "Shaadi Express"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
+    await expect(cards).toHaveCount(names.length + 6);
+    for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan", "The Wedding Passport", "Shaadi Express", "Love Story Chat"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
   for (const [c, l] of [["all", "All Wedding Designs"], ["hindu", "Hindu Wedding Design"], ["sikh", "Sikh Wedding Design"], ["muslim", "Muslim Wedding Design"], ["christian", "Christian Wedding Design"]]) {
     await expect(page.getByTestId(`com-${c}`)).toHaveText(l); // founder, 17 Dec 2026: every filter says "Wedding Design"
