@@ -13,7 +13,7 @@ test("welcome → Invitations opens the designs, no sign-in", async ({ page }) =
 
 test("community filter: each community has its own design", async ({ page }) => {
   await page.goto("/invitations/");
-  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani, Shahi Farmaan).
+  // Each community sees its own designs plus the ones made for every family (Kamal Bloom, Prem Kahani, Shahi Farmaan, The Wedding Passport).
   const want: Record<string, string[]> = {
     hindu: ["Royal Heritage", "Haveli Darwaza", "Sheesh Mahal"], muslim: ["Chandni Nikah", "Sitaron ki Raat", "Mughal Bagh"],
     sikh: ["Phulkari Karaj"], christian: ["Ivory Vows"],
@@ -21,8 +21,8 @@ test("community filter: each community has its own design", async ({ page }) => 
   for (const [c, names] of Object.entries(want)) {
     await page.getByTestId(`com-${c}`).click();
     const cards = page.getByTestId("studio-design");
-    await expect(cards).toHaveCount(names.length + 3);
-    for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
+    await expect(cards).toHaveCount(names.length + 4);
+    for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan", "The Wedding Passport"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
   await page.getByRole("radio", { name: /Birthday/ }).click();
   await expect(page.getByTestId("studio-design")).toHaveCount(5);
