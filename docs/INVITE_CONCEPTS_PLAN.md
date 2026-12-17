@@ -4,6 +4,12 @@ Founder asked for a plan for **Shaadi Express**, **Love Story Chat** and **Speci
 Nothing is built until the founder says yes. Same rules as the Wedding Passport: free (T7/T22), no payments,
 no real brand look-alikes, no forced religious symbols, demo banner stays, tests never touch the real database.
 
+## Status
+- **PR A built (17 Dec 2026):** shared `components/invite/book/` (page turning, music, RSVP form, footer) + Shaadi Express
+  (`wedding-express`, migration `0014_shaadi_express.sql`, not live). Founder said yes to D1–D5 as recommended.
+  Small changes from the plan: the route page appears only when there are 2+ functions; station pages also show
+  "Next stop" with a train running on a track; RSVP answers read "Coming / Waitlist / Can't travel".
+
 ## Why these three
 - **Shaadi Express** (wedding): the most Indian travel metaphor; reuses the passport's page engine, so it is fast to build.
 - **Love Story Chat** (wedding + engagement): speaks the phone's own language; built for screenshots and sharing.

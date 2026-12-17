@@ -8,6 +8,7 @@ import { WORDS, isPair } from "@/lib/invite/occasions";
 import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
+import { ExpressRenderer } from "./express/ExpressRenderer";
 import { PassportRenderer } from "./passport/PassportRenderer";
 
 // One renderer for every template. The template config (lib/invite/templates.ts) picks colours,
@@ -956,5 +957,8 @@ function ClassicRenderer({ inv, mode = "full", startOpen = false, slug, pass, on
 
 /** Most designs share the classic renderer; the Wedding Passport has its own page-by-page renderer. */
 export function InvitationRenderer(props: Parameters<typeof ClassicRenderer>[0]) {
-  return templateById(props.inv.template)?.cover === "passport" ? <PassportRenderer {...props} /> : <ClassicRenderer {...props} />;
+  const cover = templateById(props.inv.template)?.cover;
+  if (cover === "passport") return <PassportRenderer {...props} />;
+  if (cover === "train") return <ExpressRenderer {...props} />;
+  return <ClassicRenderer {...props} />;
 }

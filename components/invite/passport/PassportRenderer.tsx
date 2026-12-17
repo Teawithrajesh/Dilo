@@ -2,31 +2,16 @@
 
 import "./passport.css";
 import qrcode from "qrcode-generator";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { BookFooter, BookNav, fmtDate, fmtLong, fmtTime, reducedMotion, RsvpForm, savePicture, useBook, useMusic, type BookProps } from "@/components/invite/book/book";
 import { directionsLink } from "@/lib/invite/drafts";
-import { startMusic, tuneOf, type Player } from "@/lib/invite/music";
 import { bars, drawTickets, passportPages, serial, TICKET_NOTE, tickets, type Ticket } from "@/lib/invite/passport";
-import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
-import type { Invitation } from "@/lib/invite/types";
 
 // The Wedding Passport: a passport that opens page by page (welcome, identity, one visa stamp per
 // function, destination, two boarding passes, final page, RSVP). Same data and same RSVP as every
-// other design; only the look is different. Styles: ./passport.css.
+// other design; only the look is different. Styles: ./passport.css; shared parts: ../book.
 
-type Props = {
-  inv: Invitation; mode?: "full" | "embedded"; startOpen?: boolean; slug?: string;
-  pass?: { code: string; name: string; seats: number };
-  onReply?: (r: Omit<GuestReply, "id" | "at">, guestKey: string) => Promise<{ ok: true } | { ok: false; error: string }>;
-};
-
-const fmtDate = (iso: string) => (iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).toUpperCase() : "—");
-const fmtLong = (iso: string) => (iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "");
-const fmtTime = (t: string) => {
-  if (!t) return "—";
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
 const STAMPS = ["round", "rect", "oval", "hex"] as const;
 
 function Emblem({ initials }: { initials: string }) {
@@ -102,32 +87,16 @@ function BoardingPass({ t, qr }: { t: Ticket; qr: string }) {
   );
 }
 
-export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, pass, onReply }: Props) {
+export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, pass, onReply }: BookProps) {
   const t = templateById(inv.template)!;
   const p = paletteFor(t, inv.palette);
   const showRsvp = t.sections.includes("rsvp") && !inv.rsvpOff;
   const pages = passportPages(inv, showRsvp);
   const [opened, setOpened] = useState(startOpen);
   const [opening, setOpening] = useState(false);
-  const [at, setAt] = useState(0);
-  const [dirn, setDirn] = useState<"next" | "prev">("next");
-  const [music, setMusic] = useState(false);
-  const player = useRef<Player | null>(null);
-  const x0 = useRef<number | null>(null);
+  const { at, dirn, go, bind } = useBook(pages.length);
+  const { music, playMusic } = useMusic(inv, t.music);
   const [dl, setDl] = useState<"" | "ok" | "error">("");
-  // RSVP (same rules as the classic designs: honest errors, never a fake success).
-  const [answer, setAnswer] = useState<GuestReply["answer"] | null>(null);
-  const [guests, setGuests] = useState(1);
-  const [which, setWhich] = useState<Record<string, boolean>>({});
-  const [name, setName] = useState(pass?.name ?? "");
-  const [msg, setMsg] = useState("");
-  const [trap, setTrap] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<"" | "sent" | "preview" | "error" | "name">("");
-  const [err, setErr] = useState("");
-
-  useEffect(() => () => { player.current?.stop(); player.current = null; }, [inv.music, inv.musicOff]);
-  useEffect(() => { setAt((a) => Math.min(a, pages.length - 1)); }, [pages.length]);
 
   const url = slug && typeof window !== "undefined" ? window.location.href : "";
   const qr = useMemo(() => {
@@ -142,59 +111,16 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
   const style = {
     "--pp-bg": p.bg, "--pp-paper": p.paper, "--pp-ink": p.ink, "--pp-muted": p.muted, "--pp-accent": p.accent,
     "--pp-gold": p.gold, "--pp-cover": p.coverBg, "--pp-cover-ink": p.coverInk, "--pp-btn": p.button, "--pp-btn-ink": p.buttonInk,
+    "--bk-paper": p.paper, "--bk-ink": p.ink, "--bk-muted": p.muted, "--bk-accent": p.accent, "--bk-gold": p.gold, "--bk-btn": p.button, "--bk-btn-ink": p.buttonInk,
   } as React.CSSProperties;
 
-  const playMusic = (on: boolean) => {
-    if (on && !player.current) player.current = startMusic(tuneOf(inv.music, t.music));
-    else player.current?.setMuted(!on);
-    setMusic(on && !!player.current);
-  };
   const open = () => { setOpened(true); if (mode === "full" && !inv.musicOff) playMusic(true); };
   // Opening: the plane flies off the gold thread, the boarding pass slides out, the cover swings open.
-  const reduce = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const start = () => { if (opening) return; if (reduce()) return open(); setOpening(true); window.setTimeout(open, 1700); };
-  const go = (i: number) => { if (i < 0 || i >= pages.length || i === at) return; setDirn(i > at ? "next" : "prev"); setAt(i); };
-  const onDown = (e: React.PointerEvent) => { x0.current = e.clientX; };
-  const onUp = (e: React.PointerEvent) => {
-    if (x0.current === null) return;
-    const dx = e.clientX - x0.current; x0.current = null;
-    if (Math.abs(dx) > 50) go(dx < 0 ? at + 1 : at - 1);
-  };
-  const onKey = (e: React.KeyboardEvent) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); };
+  const start = () => { if (opening) return; if (reducedMotion()) return open(); setOpening(true); window.setTimeout(open, 1700); };
 
-  const download = () => {
-    try {
-      const a = document.createElement("a");
-      a.href = drawTickets(list, p); a.download = `${(inv.nameA || "bride")}-${(inv.nameB || "groom")}-tickets.png`.replace(/[^\w.-]+/g, "-");
-      a.click(); setDl("ok");
-    } catch { setDl("error"); }
-  };
-  const share = async () => {
-    try {
-      const blob = await (await fetch(drawTickets(list, p))).blob();
-      const file = new File([blob], "wedding-tickets.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "Wedding tickets" }); return; }
-    } catch { /* fall back to the download below */ }
-    download();
-  };
-
-  const send = async () => {
-    if (trap || sending || !answer) return;
-    if (!name.trim()) { setSent("name"); return; }
-    if (!slug) { setSent("preview"); return; }
-    const reply = {
-      name: name.trim().slice(0, 60), answer, guests: answer === "no" ? 0 : guests,
-      events: inv.events.filter((e) => which[e.id]).map((e) => e.name), message: msg.trim().slice(0, 200),
-    };
-    if (onReply) {
-      setSending(true);
-      const r = await onReply(reply, deviceKey());
-      setSending(false);
-      setErr(r.ok ? "" : r.error); setSent(r.ok ? "sent" : "error");
-      return;
-    }
-    setSent(saveReply(slug, reply, pass ? passReplyId(pass.code) : deviceKey()) ? "sent" : "error");
-  };
+  const pic = () => savePicture(drawTickets(list, p), `${inv.nameA || "bride"}-${inv.nameB || "groom"}-tickets.png`, "Wedding tickets");
+  const download = () => { try { pic().download(); setDl("ok"); } catch { setDl("error"); } };
+  const share = async () => { try { await pic().share(); } catch { setDl("error"); } };
 
   const pg = pages[at];
   const ev = pg.kind === "visa" ? inv.events[pg.index] : null;
@@ -235,7 +161,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
       {opened && (
         <div className="pp-stage inv-page">
           <div className="pp-book" role="region" aria-roledescription="passport" aria-label={`Page ${at + 1} of ${pages.length}: ${label(pg)}`}
-            tabIndex={0} onKeyDown={onKey} onPointerDown={onDown} onPointerUp={onUp} data-testid="pp-book">
+            {...bind} data-testid="pp-book">
             <div className="pp-left" aria-hidden><Emblem initials={initials} /><p>Republic of Love</p><p className="pp-left-names">{inv.nameA} &amp; {inv.nameB}</p><HeartPath /></div>
             <div key={at} className={`pp-page pp-turn-${dirn}`} data-testid="pp-page" data-kind={pg.kind}>
               {pg.kind === "welcome" && (
@@ -249,7 +175,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                     <div><dt>Destination</dt><dd>Forever Together</dd></div>
                     <div><dt>Journey date</dt><dd data-testid="pp-date">{fmtLong(inv.date) || "—"}</dd></div>
                   </dl>
-                  {inv.hosts && <p className="pp-small">{inv.hosts}</p>}
+                  {inv.hosts && <p className="bk-small">{inv.hosts}</p>}
                   <HeartPath />
                   <p className="pp-eyebrow">Turn the page · पन्ना पलटिए →</p>
                 </section>
@@ -269,7 +195,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                         <div className="pp-id-photo">{ph ? <img src={ph} alt={n} /> : <span aria-hidden>{(n[0] || "?").toUpperCase()}</span>}</div>
                         <p className="pp-id-role">{role}</p>
                         <p className="pp-id-name">{n || "—"}</p>
-                        {par && <p className="pp-small">{par}</p>}
+                        {par && <p className="bk-small">{par}</p>}
                       </div>
                     ))}
                   </div>
@@ -310,7 +236,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                   <div className="pp-map" aria-hidden><i className="pin" /><HeartPath /></div>
                   <p className="pp-venue" data-testid="pp-venue">{inv.venueName || "—"}</p>
                   {inv.venueAddress && <p className="pp-text">{inv.venueAddress}</p>}
-                  {dir && <a className="pp-btn" href={dir} target="_blank" rel="noopener noreferrer" data-testid="pp-directions">📍 Get directions</a>}
+                  {dir && <a className="bk-btn" href={dir} target="_blank" rel="noopener noreferrer" data-testid="pp-directions">📍 Get directions</a>}
                 </section>
               )}
               {pg.kind === "tickets" && (
@@ -318,11 +244,11 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                   <p className="pp-eyebrow">Now boarding</p>
                   <h2 className="pp-h2">Two souls. One destination.</h2>
                   <div className="pp-tickets">{list.map((k) => <BoardingPass key={k.side} t={k} qr={qr} />)}</div>
-                  <div className="pp-row">
-                    <button type="button" className="pp-btn" onClick={download} data-testid="pp-download">⬇ Download tickets</button>
-                    <button type="button" className="pp-btn ghost" onClick={() => void share()} data-testid="pp-share">Share</button>
+                  <div className="bk-row">
+                    <button type="button" className="bk-btn" onClick={download} data-testid="pp-download">⬇ Download tickets</button>
+                    <button type="button" className="bk-btn ghost" onClick={() => void share()} data-testid="pp-share">Share</button>
                   </div>
-                  <p className="pp-small" role="status" data-testid="pp-download-status">{dl === "ok" ? "Saved as a picture." : dl === "error" ? "Couldn't make the picture on this phone." : ""}</p>
+                  <p className="bk-small" role="status" data-testid="pp-download-status">{dl === "ok" ? "Saved as a picture." : dl === "error" ? "Couldn't make the picture on this phone." : ""}</p>
                 </section>
               )}
               {pg.kind === "final" && (
@@ -336,7 +262,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                     </div>
                   )}
                   <p className="pp-hand">With love,{inv.signOff ? <><br />{inv.signOff.replace(/^—\s*/, "")}</> : null}</p>
-                  {showRsvp && <button type="button" className="pp-btn" onClick={() => go(pages.length - 1)} data-testid="pp-to-rsvp">RSVP · जवाब दीजिए</button>}
+                  {showRsvp && <button type="button" className="bk-btn" onClick={() => go(pages.length - 1)} data-testid="pp-to-rsvp">RSVP · जवाब दीजिए</button>}
                 </section>
               )}
               {pg.kind === "rsvp" && (
@@ -344,58 +270,14 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                   <p className="pp-rsvpband" aria-hidden><span>✈ Boarding pass</span><span>RSVP</span></p>
                   <p className="pp-eyebrow">Immigration · RSVP</p>
                   <h2 className="pp-h2">Will you join the journey?</h2>
-                  {sent === "sent" && <div className="pp-stamp pp-stamp--approved" data-testid="pp-approved" aria-hidden><span>Entry</span><b>Approved</b><span>{date}</span></div>}
-                  <div className="pp-row" role="group" aria-label="RSVP">
-                    {([["yes", "🎉 Attending · आऊँगा"], ["maybe", "🤔 Maybe · शायद"], ["no", "🙏 Can't come · नहीं"]] as const).map(([v, l]) => (
-                      <button key={v} type="button" className={`pp-chip ${answer === v ? "on" : ""}`} aria-pressed={answer === v} onClick={() => { setAnswer(v); setSent(""); }} data-testid={`pp-rsvp-${v}`}>{l}</button>
-                    ))}
-                  </div>
-                  {answer && answer !== "no" && (
-                    <>
-                      <div className="pp-stepper">
-                        <button type="button" onClick={() => setGuests((g) => Math.max(1, g - 1))} aria-label="One less guest" disabled={guests <= 1}>−</button>
-                        <output data-testid="inv-guests" aria-live="polite">{guests}</output>
-                        <button type="button" onClick={() => setGuests((g) => Math.min(pass?.seats ?? 20, g + 1))} aria-label="One more guest" disabled={guests >= (pass?.seats ?? 20)}>+</button>
-                      </div>
-                      {inv.events.length > 1 && (
-                        <div className="pp-which">
-                          {inv.events.map((e) => (
-                            <label key={e.id}><input type="checkbox" checked={!!which[e.id]} onChange={(x) => setWhich((w) => ({ ...w, [e.id]: x.target.checked }))} data-testid="inv-which" /> {e.name || "Function"}</label>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {answer && (
-                    <div className="pp-form">
-                      <label>Your name · आपका नाम<input value={name} maxLength={60} autoComplete="name" onChange={(e) => { setName(e.target.value); setSent(""); }} data-testid="inv-rsvp-name" /></label>
-                      <label>A message <small>(optional)</small><textarea rows={2} maxLength={200} value={msg} onChange={(e) => setMsg(e.target.value)} data-testid="inv-rsvp-msg" /></label>
-                      <input className="inv-trap" tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" />
-                      <button type="button" className="pp-btn" onClick={() => void send()} disabled={sending} aria-busy={sending} data-testid="inv-rsvp-send">{sending ? "Sending…" : sent === "sent" ? "✓ Update my reply" : "Send my reply · भेजें"}</button>
-                    </div>
-                  )}
-                  <p className="pp-small" role="status" data-testid="inv-rsvp-status">
-                    {sent === "sent" ? "Sent to the family. धन्यवाद! Sending again updates your reply." : sent === "preview" ? "This is a preview, so nothing was sent." : sent === "error" ? (err || "Couldn't send. Please try again.") : sent === "name" ? "Please write your name." : ""}
-                  </p>
-                  <p className="pp-small">{slug ? "Only the family sees your reply." : "Preview only: RSVP replies are not sent yet."}</p>
+                  <RsvpForm inv={inv} slug={slug} pass={pass} onReply={onReply}
+                    stamp={<div className="pp-stamp pp-stamp--approved" data-testid="pp-approved" aria-hidden><span>Entry</span><b>Approved</b><span>{date}</span></div>} />
                 </section>
               )}
             </div>
           </div>
-          <nav className="pp-nav" aria-label="Passport pages">
-            <button type="button" onClick={() => go(at - 1)} disabled={at === 0} data-testid="pp-prev" aria-label="Previous page">‹</button>
-            <div className="pp-dots">
-              {pages.map((k, i) => <button key={i} type="button" aria-label={`Page ${i + 1}: ${label(k)}`} aria-current={i === at ? "page" : undefined} onClick={() => go(i)} data-testid="pp-dot" />)}
-            </div>
-            <button type="button" onClick={() => go(at + 1)} disabled={at === pages.length - 1} data-testid="pp-next" aria-label="Next page">›</button>
-          </nav>
-          {!inv.musicOff && (
-            <button type="button" className="pp-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">{music ? "♫ Music on" : "♪ Play music"}</button>
-          )}
-          <p className="pp-made">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/dilo-logo.png" alt="" width={666} height={705} />Made with DILO Wish
-          </p>
+          <BookNav at={at} count={pages.length} go={go} label={(i) => label(pages[i])} />
+          <BookFooter inv={inv} music={music} playMusic={playMusic} />
         </div>
       )}
     </div>
