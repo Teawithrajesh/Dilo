@@ -8,6 +8,7 @@ import { WORDS, isPair } from "@/lib/invite/occasions";
 import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
+import { ChatRenderer } from "./chat/ChatRenderer";
 import { ExpressRenderer } from "./express/ExpressRenderer";
 import { PassportRenderer } from "./passport/PassportRenderer";
 
@@ -960,5 +961,6 @@ export function InvitationRenderer(props: Parameters<typeof ClassicRenderer>[0])
   const cover = templateById(props.inv.template)?.cover;
   if (cover === "passport") return <PassportRenderer {...props} />;
   if (cover === "train") return <ExpressRenderer {...props} />;
+  if (cover === "chat") return <ChatRenderer {...props} />;
   return <ClassicRenderer {...props} />;
 }

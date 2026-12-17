@@ -6,6 +6,14 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Love Story Chat (PR B, branch `chat`).** New design for wedding (`wedding-chat`) and engagement
+  (`engagement-chat`): a phone lock-screen notification opens a chat where the couple "tell" the guest — story, "We're
+  getting married/engaged!", date card, one card per function, venue card with directions, message, "You were added to
+  …" (with the family's name on a Guest Pass link) and a reply card (RSVP). "Can't wait to see you" shows only after a
+  real save. Migration `0015_love_story_chat.sql` — **not applied live yet**. Branch also carries the filter-name commit
+  (PR #93). Next: PR C Special Delivery.
+- **17 Dec — Wedding filter names (PR `community-labels`).** Founder asked: the Studio community filters now read
+  "All Wedding Designs", "Hindu / Muslim / Sikh / Christian Wedding Design" (was "All", "Hindu", …).
 - **17 Dec — Shaadi Express is LIVE.** PR #91 merged; migration 0014 applied to the live Supabase project (founder
   approved; row `wedding-express` checked).
 - **17 Dec — Shaadi Express (PR A, branch `express`).** New wedding design `wedding-express`: departure-board cover,

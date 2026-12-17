@@ -79,9 +79,9 @@ export type Invitation = {
 
 export type CoverId = "envelope" | "curtain" | "doors" | "lotus" | "lanterns" | "book" | "giftbox" | "palace"
   | "mirror" | "scroll" | "arches" | "jewel" | "champagne"
-  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli" | "passport" | "train";
+  | "ticket" | "magazine" | "clouds" | "bangles" | "key" | "rangoli" | "passport" | "train" | "chat";
 /** Designs that are a "book" of pages with their own renderer and own opening (no opening picker in the editor). */
-export const BOOK_COVERS: CoverId[] = ["passport", "train"];
+export const BOOK_COVERS: CoverId[] = ["passport", "train", "chat"];
 
 export type InviteLang = "both" | "en" | "hi";
 

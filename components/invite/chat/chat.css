@@ -1,0 +1,65 @@
+/* Love Story Chat design. DILO navy/ivory; never a chat app's colours or logo. */
+.ch { position: relative; color: var(--ch-ink); font-family: var(--font-sans); overflow: hidden; isolation: isolate; background: var(--ch-cover); }
+.ch--full { min-height: 100dvh; }
+.ch--embedded { height: 100%; }
+
+/* Cover: a phone lock screen with one notification. */
+.ch-lock { min-height: inherit; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; padding: 2rem 1rem 4.6rem; color: var(--ch-cover-ink); text-align: center; }
+.ch--full .ch-lock { min-height: 100dvh; }
+.ch-clock { font: 300 4.2rem/1 var(--font-sans); letter-spacing: -.02em; }
+.ch-lockdate { font: 500 1rem/1.3 var(--font-sans); opacity: .85; margin-bottom: 1.2rem; }
+.ch-note { width: min(22rem, 92vw); padding: .9rem 1rem 1rem; border-radius: 22px; text-align: left; color: var(--ch-ink);
+  background: color-mix(in srgb, var(--ch-paper) 88%, transparent); backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(0,0,0,.35); animation: ch-drop .7s cubic-bezier(.2,1.2,.4,1) .3s both, ch-nudge 4s ease-in-out 1.5s infinite; }
+.ch-note-top { display: flex; align-items: center; gap: .45rem; font: 600 .78rem var(--font-sans); color: var(--ch-muted); }
+.ch-note-top img { width: 20px; height: auto; border-radius: 5px; }
+.ch-note-names { margin-top: .5rem; font: 700 1.35rem/1.2 var(--font-sans); color: var(--ch-ink); overflow-wrap: anywhere; }
+.ch-note-names span { color: #e0466a; }
+.ch-note-text { margin-top: .2rem; font: 500 1rem/1.35 var(--font-sans); }
+.ch-note-sub { margin-top: .15rem; font: .9rem/1.35 var(--font-sans); color: var(--ch-muted); }
+.ch-open { margin-top: .6rem; min-height: 48px; padding: .7rem 1.4rem; border-radius: 999px; border: 0; background: var(--ch-cover-ink); color: var(--ch-accent); font: 700 .95rem/1.2 var(--font-sans); cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.ch-skip { min-height: 44px; padding: .4rem 1rem; border: 0; background: none; color: var(--ch-cover-ink); font: 600 .9rem/1 var(--font-sans); cursor: pointer; }
+
+/* The chat */
+.ch-app { display: flex; flex-direction: column; height: 100%; max-width: 36rem; margin: 0 auto; background: var(--ch-bg); }
+.ch--full .ch-app { height: calc(100dvh - 2rem); } /* 2rem = the sticky DEMO/EARLY banner (h-8) above every screen */
+.ch-head { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; background: var(--ch-accent); color: var(--ch-btn-ink); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.ch-avs { display: flex; }
+.ch-av { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; object-fit: cover; background: var(--ch-gold); color: var(--ch-accent); font: 700 1rem var(--font-sans); border: 2px solid var(--ch-accent); }
+.ch-avs .ch-av + .ch-av { margin-left: -12px; }
+.ch-title { display: grid; line-height: 1.2; min-width: 0; }
+.ch-title b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.ch-title small { font-size: .8rem; opacity: .85; }
+.ch-body { flex: 1; overflow-y: auto; padding: 1rem .8rem 1.2rem; overscroll-behavior: contain;
+  background: radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--ch-gold) 10%, transparent) 0 2px, transparent 3px) 0 0 / 28px 28px, var(--ch-bg); }
+.ch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.ch-msg { display: grid; max-width: 82%; animation: ch-pop .28s ease-out both; }
+.ch-msg.ch-a, .ch-msg.ch-guest { justify-self: end; justify-items: end; }
+.ch-msg.ch-b { justify-self: start; justify-items: start; }
+.ch-who { font: 600 .7rem/1.4 var(--font-sans); color: var(--ch-muted); padding: 0 .4rem; }
+.ch-bubble { padding: .55rem .75rem; border-radius: 16px; font: 1rem/1.4 var(--font-sans); box-shadow: 0 1px 2px rgba(0,0,0,.12); overflow-wrap: anywhere; }
+.ch-a .ch-bubble { background: var(--ch-accent); color: var(--ch-btn-ink); border-bottom-right-radius: 4px; }
+.ch-b .ch-bubble { background: var(--ch-paper); color: var(--ch-ink); border-bottom-left-radius: 4px; }
+.ch-bubble img { display: block; width: 100%; max-width: 16rem; border-radius: 10px; margin-bottom: .35rem; }
+.ch-sys { justify-self: center; max-width: 92%; padding: .3rem .8rem; border-radius: 999px; background: color-mix(in srgb, var(--ch-gold) 18%, var(--ch-paper)); color: var(--ch-ink); font: 600 .78rem/1.4 var(--font-sans); text-align: center; animation: ch-pop .28s ease-out both; }
+.ch-card { display: grid; gap: .25rem; min-width: 12rem; }
+.ch-card small { font: 700 .66rem/1.3 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.ch-card b { font: 700 1.1rem/1.25 var(--font-sans); }
+.ch-card .bk-btn { margin-top: .4rem; }
+.ch-a .ch-card .bk-btn { background: var(--ch-btn-ink); color: var(--ch-accent); }
+.ch-date b { font-size: 1.2rem; }
+.ch-typing { display: inline-flex; gap: 4px; padding: .75rem .9rem; }
+.ch-typing i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; animation: ch-dot 1s ease-in-out infinite; }
+.ch-typing i:nth-child(2) { animation-delay: .15s; } .ch-typing i:nth-child(3) { animation-delay: .3s; }
+.ch-msg.ch-guest { max-width: 100%; width: 100%; }
+.ch-reply { width: 100%; background: var(--ch-paper); color: var(--ch-ink); border-bottom-right-radius: 4px; display: grid; gap: .7rem; text-align: center; }
+.ch-thanks { justify-self: start; padding: .55rem .75rem; border-radius: 16px 16px 16px 4px; background: color-mix(in srgb, var(--ch-gold) 16%, var(--ch-paper)); font-weight: 600; animation: ch-pop .3s ease-out both; }
+.ch-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .8rem; padding: .6rem .8rem 4.4rem; background: var(--ch-cover); }
+.ch-all { margin-left: auto; flex: none; min-height: 40px; padding: .4rem .9rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.18); color: var(--ch-btn-ink); font: 600 .85rem var(--font-sans); cursor: pointer; }
+
+@keyframes ch-drop { from { transform: translateY(-30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ch-nudge { 0%, 90%, 100% { transform: none; } 94% { transform: translateX(-3px); } 97% { transform: translateX(3px); } }
+@keyframes ch-pop { from { transform: translateY(8px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ch-dot { 50% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ch-note, .ch-msg, .ch-sys, .ch-thanks, .ch-typing i { animation: none; }
+}
