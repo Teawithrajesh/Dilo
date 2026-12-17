@@ -6,6 +6,9 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 17 Dec 2026)
 
+- **17 Dec — Wedding filter names (PR `community-labels`).** Founder asked: the Studio community filters now read
+  "All Wedding Designs", "Hindu / Muslim / Sikh / Christian Wedding Design" (was "All", "Hindu", …).
+
 - **17 Dec — Shaadi Express (PR A, branch `express`).** New wedding design `wedding-express`: departure-board cover,
   ticket (PNR, PNG download/share), one station per function (Hindi + English names), route, destination, "Confirm your
   berth" RSVP with a CNF stamp only after a real save. Shared `components/invite/book/` now holds page turning, music,

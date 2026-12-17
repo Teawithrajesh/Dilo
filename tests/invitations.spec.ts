@@ -24,6 +24,9 @@ test("community filter: each community has its own design", async ({ page }) => 
     await expect(cards).toHaveCount(names.length + 5);
     for (const n of [...names, "Kamal Bloom", "Prem Kahani", "Shahi Farmaan", "The Wedding Passport", "Shaadi Express"]) await expect(cards.filter({ hasText: n })).toHaveCount(1);
   }
+  for (const [c, l] of [["all", "All Wedding Designs"], ["hindu", "Hindu Wedding Design"], ["sikh", "Sikh Wedding Design"], ["muslim", "Muslim Wedding Design"], ["christian", "Christian Wedding Design"]]) {
+    await expect(page.getByTestId(`com-${c}`)).toHaveText(l); // founder, 17 Dec 2026: every filter says "Wedding Design"
+  }
   await page.getByRole("radio", { name: /Birthday/ }).click();
   await expect(page.getByTestId("studio-design")).toHaveCount(5);
   await expect(page.getByTestId("com-all")).toHaveCount(0);

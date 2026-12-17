@@ -929,7 +929,9 @@ export const TEMPLATES: Template[] = [
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
 export const templatesFor = (occasion: string) => TEMPLATES.filter((t) => t.occasion === occasion);
-export const COMMUNITY_LABEL: Record<Community, string> = { all: "All", hindu: "Hindu", muslim: "Muslim", sikh: "Sikh", christian: "Christian" };
+export const COMMUNITY_LABEL: Record<Community, string> = {
+  all: "All Wedding Designs", hindu: "Hindu Wedding Design", muslim: "Muslim Wedding Design", sikh: "Sikh Wedding Design", christian: "Christian Wedding Design",
+};
 
 /** The palette an invitation uses: its chosen approved palette, or the design's own. */
 export function paletteFor(t: Template, id?: string): Palette {
