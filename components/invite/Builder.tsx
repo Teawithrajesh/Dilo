@@ -427,6 +427,9 @@ export function Builder({ id }: { id: string }) {
                 <Field label="Turning (age)" hint="(optional)"><input className={`${box} min-h-12`} inputMode="numeric" {...text("age", LIMITS.age)} onChange={(e) => change({ age: e.target.value.replace(/\D/g, "") }, true)} /></Field>
               )}
             </div>
+            {t.cover === "parcel" && (
+              <Field label="Due month · कब आ रहा है" hint="(optional, e.g. June 2027 — month only, no boy/girl guess)"><input className={`${box} min-h-12`} placeholder="June 2027" {...text("dueMonth", LIMITS.dueMonth)} data-testid="builder-due" /></Field>
+            )}
             {isWedding && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {([["A", "Bride's parents", "parentsA", "photoA"], ["B", "Groom's parents", "parentsB", "photoB"]] as const).map(([k, l, pk, ph]) => (
