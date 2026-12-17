@@ -27,6 +27,13 @@
 - `tests/passport.spec.ts`: 18/18 (phone + desktop).
 - Full Playwright suite: 627 passed, 7 skipped, 2 failed — both were the community-count test; after the fix `tests/invitations.spec.ts` 54/54 passed.
 
+## Review round 2 (17 Dec 2026, owner's reference photos)
+- Cover redone like a real passport invite: gold-foil "PASSPORT", compass with hearts, gold thread with a plane, shiny chip with a glint, RSVP boarding pass peeking out. Opening: plane flies off, thread drops, ticket slides out, cover swings open (instant with reduced motion / Skip).
+- Concepts picked from the references: passport **data page** ("Passport to Wedding": type, code, passport no., date, time, location, stamp, two MRZ lines); **heart-loop flight path** (welcome, destination, desktop left page); **RSVP as a boarding-pass card** (gold band).
+- Bug found in review and fixed: the cover chip used class `pp-chip`, the same as the RSVP answer buttons → renamed `pp-passchip`.
+- Pages get bottom room so the Studio back button doesn't cover the ticket buttons.
+- Tests: passport + invitations + audit-mobile + studio 105 passed / 7 skipped; contrast 16/16. Full suite not re-run this round.
+
 ## Risks
 - Live site will show the design only after migration 0013 is applied (template row).
 - Safety: no national emblem, no date of birth, tickets say "not a travel document".

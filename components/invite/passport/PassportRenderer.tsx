@@ -5,7 +5,7 @@ import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { directionsLink } from "@/lib/invite/drafts";
 import { startMusic, tuneOf, type Player } from "@/lib/invite/music";
-import { bars, drawTickets, passportPages, TICKET_NOTE, tickets, type Ticket } from "@/lib/invite/passport";
+import { bars, drawTickets, passportPages, serial, TICKET_NOTE, tickets, type Ticket } from "@/lib/invite/passport";
 import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
 import type { Invitation } from "@/lib/invite/types";
@@ -62,6 +62,16 @@ function Plane() {
     <svg className="pp-plane" viewBox="0 0 64 64" aria-hidden>
       <path d="M58 32c0-2.2-1.8-3-4-3H40L26 8h-6l7 21H15l-5-6H5l3 9-3 9h5l5-6h12l-7 21h6l14-21h14c2.2 0 4-.8 4-3z" fill="url(#pp-foil)" stroke="#7a5a1e" strokeWidth=".8" />
       <defs><linearGradient id="pp-foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff1c4" /><stop offset=".45" stopColor="#d8b25e" /><stop offset=".7" stopColor="#a47a2c" /><stop offset="1" stopColor="#f3dc9a" /></linearGradient></defs>
+    </svg>
+  );
+}
+
+// A dotted flight path that loops into a heart, ending in a small plane.
+function HeartPath() {
+  return (
+    <svg className="pp-heartpath" viewBox="0 0 240 70" aria-hidden>
+      <path d="M8 58 C 50 58, 70 40, 104 40 C 96 22, 120 12, 126 30 C 132 12, 156 22, 148 40 C 140 52, 120 56, 126 30 M148 40 C 180 40, 196 26, 222 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round" />
+      <path d="M232 14l-12 1 4 3-3 4 3 1 3-3 3 2 1-3-3-2z" fill="currentColor" />
     </svg>
   );
 }
@@ -214,7 +224,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
               <h1 className="pp-cover-names" data-testid="inv-names">{inv.nameA || "—"} <span>&amp;</span> {inv.nameB || "—"}</h1>
               <p className="pp-cover-ed">{inv.date ? inv.date.split("-").reverse().join(" · ") : date}</p>
               {pass && <p className="pp-cover-for" data-testid="inv-for-cover">{pass.name}, you are invited</p>}
-              <span className="pp-chip" aria-hidden />
+              <span className="pp-passchip" aria-hidden />
             </div>
           </div>
           <button type="button" className="pp-open" onClick={start} disabled={opening} data-testid="inv-open">Open your passport · पासपोर्ट खोलिए</button>
@@ -226,7 +236,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
         <div className="pp-stage inv-page">
           <div className="pp-book" role="region" aria-roledescription="passport" aria-label={`Page ${at + 1} of ${pages.length}: ${label(pg)}`}
             tabIndex={0} onKeyDown={onKey} onPointerDown={onDown} onPointerUp={onUp} data-testid="pp-book">
-            <div className="pp-left" aria-hidden><Emblem initials={initials} /><p>Republic of Love</p></div>
+            <div className="pp-left" aria-hidden><Emblem initials={initials} /><p>Republic of Love</p><p className="pp-left-names">{inv.nameA} &amp; {inv.nameB}</p><HeartPath /></div>
             <div key={at} className={`pp-page pp-turn-${dirn}`} data-testid="pp-page" data-kind={pg.kind}>
               {pg.kind === "welcome" && (
                 <section>
@@ -240,11 +250,19 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                     <div><dt>Journey date</dt><dd data-testid="pp-date">{fmtLong(inv.date) || "—"}</dd></div>
                   </dl>
                   {inv.hosts && <p className="pp-small">{inv.hosts}</p>}
+                  <HeartPath />
+                  <p className="pp-eyebrow">Turn the page · पन्ना पलटिए →</p>
                 </section>
               )}
               {pg.kind === "identity" && (
-                <section>
+                <section className="pp-data">
                   <p className="pp-eyebrow">Identity · पहचान</p>
+                  <h2 className="pp-h2">Passport to Wedding</h2>
+                  <dl className="pp-data-top">
+                    <div><dt>Type</dt><dd>Wedding</dd></div>
+                    <div><dt>Code</dt><dd>LOVE</dd></div>
+                    <div><dt>Passport no.</dt><dd>{`WP-${serial(inv.id || `${inv.nameA}|${inv.nameB}`, "p")}`}</dd></div>
+                  </dl>
                   <div className="pp-ids">
                     {([["a", inv.nameA, inv.photoA, inv.parentsA, "Bride"], ["b", inv.nameB, inv.photoB, inv.parentsB, "Groom"]] as const).map(([k, n, ph, par, role]) => (
                       <div key={k} className="pp-id" data-testid={`pp-id-${k}`}>
@@ -255,8 +273,17 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                       </div>
                     ))}
                   </div>
+                  <dl className="pp-data-grid">
+                    <div><dt>Date</dt><dd>{fmtDate(inv.date) || "—"}</dd></div>
+                    <div><dt>Time</dt><dd>{fmtTime(inv.time)}</dd></div>
+                    <div><dt>Location</dt><dd>{inv.venueName || "—"}</dd></div>
+                  </dl>
+                  <div className="pp-stamp pp-stamp--round pp-data-stamp" aria-hidden><span>Love</span><b>{initials}</b><span>Forever</span></div>
                   {inv.message && <p className="pp-hand" data-testid="pp-message">{inv.message}</p>}
-                  <p className="pp-mrz" aria-hidden>{`P<LOVE<${(inv.nameA || "BRIDE").toUpperCase().replace(/\s+/g, "<")}<<${(inv.nameB || "GROOM").toUpperCase().replace(/\s+/g, "<")}`.padEnd(44, "<").slice(0, 44)}</p>
+                  <p className="pp-mrz" aria-hidden>
+                    {`P<LOVE<${(inv.nameA || "BRIDE").toUpperCase().replace(/\s+/g, "<")}<<${(inv.nameB || "GROOM").toUpperCase().replace(/\s+/g, "<")}`.padEnd(44, "<").slice(0, 44)}
+                    <br />{`${(inv.date || "").replace(/-/g, "")}<WEDDING<FOREVER<TOGETHER`.padEnd(44, "<").slice(0, 44)}
+                  </p>
                 </section>
               )}
               {ev && pg.kind === "visa" && (
@@ -280,7 +307,7 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                 <section>
                   <p className="pp-eyebrow">Destination</p>
                   <h2 className="pp-h2">Your destination awaits</h2>
-                  <div className="pp-map" aria-hidden><i className="pin" /><svg viewBox="0 0 200 80"><path d="M10 60 C 60 10, 140 90, 190 20" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6" /></svg></div>
+                  <div className="pp-map" aria-hidden><i className="pin" /><HeartPath /></div>
                   <p className="pp-venue" data-testid="pp-venue">{inv.venueName || "—"}</p>
                   {inv.venueAddress && <p className="pp-text">{inv.venueAddress}</p>}
                   {dir && <a className="pp-btn" href={dir} target="_blank" rel="noopener noreferrer" data-testid="pp-directions">📍 Get directions</a>}
@@ -313,7 +340,8 @@ export function PassportRenderer({ inv, mode = "full", startOpen = false, slug, 
                 </section>
               )}
               {pg.kind === "rsvp" && (
-                <section data-testid="inv-rsvp">
+                <section className="pp-rsvpcard" data-testid="inv-rsvp">
+                  <p className="pp-rsvpband" aria-hidden><span>✈ Boarding pass</span><span>RSVP</span></p>
                   <p className="pp-eyebrow">Immigration · RSVP</p>
                   <h2 className="pp-h2">Will you join the journey?</h2>
                   {sent === "sent" && <div className="pp-stamp pp-stamp--approved" data-testid="pp-approved" aria-hidden><span>Entry</span><b>Approved</b><span>{date}</span></div>}
