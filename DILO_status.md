@@ -4,8 +4,12 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 17 Dec 2026)
+## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DILO DreamLive: Phase 0 plan (branch `feature/dilo-dreamlive`, docs only).** Founder's brief V2.0
+  (dream board + smart Android wallpaper). Plan, data model, Android wallpaper design, device/battery/security/test
+  plans and costs: `docs/DREAMLIVE_PLAN.md`. Overlaps the Manifestation plan (vision board, affirmations) — proposed
+  to fold it in. Waiting for founder decisions DL1–DL10; nothing built.
 - **17 Dec — Special Delivery is LIVE.** PR #96 merged; migration 0016 applied to the live Supabase project (founder
   approved; row `baby-delivery` checked). All three concept designs (Express, Chat, Delivery) are live.
 - **17 Dec — Special Delivery (PR C, branch `delivery`).** New baby-shower design `baby-delivery`: a kraft parcel
