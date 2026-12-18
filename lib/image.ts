@@ -22,8 +22,14 @@ async function load(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-/** Shrinks a photo to a JPEG data: URL under 200 KB (≈ 150 KB). Throws if the file can't be read. */
-export async function compressPhoto(file: Blob, maxSide = 1280): Promise<string> {
+/** DreamLive wallpaper photos may be up to 400 KB (founder, 18 Dec 2026, T23) so a phone-size wallpaper stays sharp. */
+export const DREAM_PHOTO = { maxSide: 2160, max: 400 * 1024, target: 320 * 1024 };
+
+/**
+ * Shrinks a photo to a JPEG data: URL under 200 KB (≈ 150 KB), or under `max` when given.
+ * Re-drawing on a canvas also drops EXIF data (location, camera). Throws if the file can't be read.
+ */
+export async function compressPhoto(file: Blob, maxSide = 1280, max = PHOTO_MAX_BYTES, target = PHOTO_TARGET_BYTES): Promise<string> {
   const img = await load(file);
   let side = maxSide;
   let best = "";
@@ -39,9 +45,9 @@ export async function compressPhoto(file: Blob, maxSide = 1280): Promise<string>
     ctx.drawImage(img, 0, 0, w, h);
     for (const q of [0.82, 0.72, 0.62, 0.52]) {
       best = canvas.toDataURL("image/jpeg", q);
-      if (dataUrlBytes(best) <= PHOTO_TARGET_BYTES) return best;
+      if (dataUrlBytes(best) <= target) return best;
     }
-    if (dataUrlBytes(best) <= PHOTO_MAX_BYTES) return best;
+    if (dataUrlBytes(best) <= max) return best;
     side = Math.round(side * 0.75);
   }
   return best;

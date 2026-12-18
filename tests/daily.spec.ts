@@ -19,6 +19,7 @@ test("Daily: calendar + horoscope are live; What to wear and Mirror are gone", a
   await expect(page.getByTestId("daily-hero")).toContainText("हर दिन, आपके साथ");
   await expect(page.getByTestId("tile-calendar")).toHaveAttribute("data-status", "live");
   await expect(page.getByTestId("tile-horoscope")).toHaveAttribute("data-status", "live");
+  await expect(page.getByTestId("tile-dreamlive")).toHaveAttribute("data-status", "live");
   for (const id of ["places", "reviews", "diet"]) await expect(page.getByTestId(`tile-${id}`)).toHaveAttribute("data-status", "soon");
   await expect(page.getByTestId("tile-style")).toHaveCount(0);
   await expect(page.getByTestId("tile-mirror")).toHaveCount(0);

@@ -218,7 +218,7 @@ actually tested.
   import-pack validation; instrumented tests on an emulator in CI. Battery: manual measured run (section 6).
 - Results reported as run — never "passed" without running.
 
-## 12. Founder decisions needed
+## 12. Founder decisions — all decided 18 Dec 2026: every recommendation (DILO_decisions.md T23)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -237,7 +237,7 @@ actually tested.
 
 | Step | Work |
 |---|---|
-| 1 | Data types, local store, dashboard, create/edit dream, countdowns (demo + live, migration 0017 not live) |
+| 1 | **Built 18 Dec 2026:** data types, phone store (text in localStorage, photos in IndexedDB), dashboard, create/edit dream, countdowns. No account and no migration needed yet (T23: works without an account); migration 0017 moves to the backup/sync step |
 | 2 | Shared renderer + 10 designs + auto layout + static PNG export (lock/home, safe areas) |
 | 3 | Canvas editor (move/resize/crop, text, filters, layers, undo/redo, drafts) |
 | 4 | Achievement gallery + share card; then Phase 1 complete, migration 0017 live after approval |
