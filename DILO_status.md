@@ -6,6 +6,15 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 5 (branch `dreamlive-5`) — Android test app.** Step 4 merged (PR #102). Dashboard has
+  "📱 Android app pack": a `.zip` (pictures of the active "use for wallpapers" dreams, max 20, drawn WITHOUT the
+  countdown + `manifest.json` saying where the app writes today's "N days to go"). New `android/` (Kotlin, no
+  permissions, no internet, no AndroidX): `core/` (pack checker, rotation rules, countdown — 18 unit tests, one uses a
+  real pack made by the website) and `app/` (live wallpaper: lock picture on the lock screen, home picture after
+  unlock, new dream when the screen turns on — interval Every time / 5 / 10 / 15 / 30 / 60 min / Only when I tap,
+  in order or random). `.github/workflows/android.yml` builds a test APK (Actions → Artifacts →
+  dreamlive-test-apk, 14 days). Not yet tried on a real phone; battery not measured; some phones' lock screens
+  don't show live wallpapers (step 6). Cloudflare "Workers Builds" fails on every branch (also PR #100–102); main is fine.
 - **18 Dec — DreamLive step 4 (branch `dreamlive-4`) — Phase 1 (website) complete.** Step 3 merged (PR #101).
   Achieved dreams get "🏆 Real photo & card" and a 🏆 Gallery link. `/dreamlive/achieved/` = gallery of dreams that came
   true; `?id=` = "You did it!" page: achieved date (not in the future), real-life photo (≤ 400 KB), story (≤ 1000,
