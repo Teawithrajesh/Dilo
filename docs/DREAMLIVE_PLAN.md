@@ -79,12 +79,13 @@ Goal: a beautiful personal dream board in about 3 minutes on a phone, then dream
 app/dreamlive/page.tsx            dashboard (empty state → "Create your first dream")
 app/dreamlive/new/page.tsx        guided 3-step creation (category → details → photo)
 app/dreamlive/edit/page.tsx       ?id=… dream studio (all fields)
-app/dreamlive/canvas/page.tsx     ?id=… canvas editor + design picker + export
+app/dreamlive/wallpaper/page.tsx  ?id=… design picker, lock/home preview, PNG export (built, step 2)
+app/dreamlive/canvas/page.tsx     ?id=… free canvas editor (step 3)
 app/dreamlive/achieved/page.tsx   achievement gallery
 lib/dreamlive/types.ts            Dream, Asset, Composition, WallpaperPrefs, Manifest
 lib/dreamlive/store.ts            local store (demo + offline) and Supabase store (live), one interface
-lib/dreamlive/render.ts           THE shared renderer: composition JSON → canvas (used by preview + export)
-lib/dreamlive/designs.ts          the 10 designs as layout rules
+lib/dreamlive/render.ts           THE shared renderer: `Wall` JSON (spec 1) → canvas, with the 10 designs as
+                                  layout rules inside it (built, step 2; one file instead of render + designs)
 components/dreamlive/*            UI
 ```
 Static export means query-string ids (`?id=`), like the invitation Studio.
@@ -238,7 +239,7 @@ actually tested.
 | Step | Work |
 |---|---|
 | 1 | **Built 18 Dec 2026:** data types, phone store (text in localStorage, photos in IndexedDB), dashboard, create/edit dream, countdowns. No account and no migration needed yet (T23: works without an account); migration 0017 moves to the backup/sync step |
-| 2 | Shared renderer + 10 designs + auto layout + static PNG export (lock/home, safe areas) |
+| 2 | Shared renderer + 10 designs + auto layout + static PNG export (lock/home, safe areas) — **built 18 Dec** |
 | 3 | Canvas editor (move/resize/crop, text, filters, layers, undo/redo, drafts) |
 | 4 | Achievement gallery + share card; then Phase 1 complete, migration 0017 live after approval |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) |
