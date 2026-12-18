@@ -108,7 +108,7 @@ export function useDreams() {
     const list = readDreams();
     const d = list.find((x) => x.id === id);
     if (!d) return;
-    if (commit(list.filter((x) => x.id !== id))) { await deletePhoto(d.photo); await deletePhoto(d.personalPhoto); }
+    if (commit(list.filter((x) => x.id !== id))) { await deletePhoto(d.photo); await deletePhoto(d.personalPhoto); await deletePhoto(d.achievement?.photo ?? ""); }
   }, [commit]);
 
   /** Moves a dream one place up or down among dreams with the same status group. */

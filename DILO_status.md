@@ -6,6 +6,13 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 4 (branch `dreamlive-4`) — Phase 1 (website) complete.** Step 3 merged (PR #101).
+  Achieved dreams get "🏆 Real photo & card" and a 🏆 Gallery link. `/dreamlive/achieved/` = gallery of dreams that came
+  true; `?id=` = "You did it!" page: achieved date (not in the future), real-life photo (≤ 400 KB), story (≤ 1000,
+  private), and a "Dream vs Real" card (1080 × 1350: dream photo beside real photo, dates, days from dream to real,
+  story only if switched on) to save or share. Amount, why and personal photo never on the card. Old/unused photos are
+  removed from the phone. No migration (0017 stays with step 7 sync). Next: step 5 Android live wallpaper (needs
+  founder go-ahead: Kotlin app, test APK).
 - **18 Dec — DreamLive step 3 (branch `dreamlive-3`).** Step 2 merged (PR #100). New `/dreamlive/canvas/?id=`
   ("✏️ Edit freely" on the Wallpaper page): tap the picture to pick the photo, the design words or your own text;
   drag to move, pinch to resize (also arrow / A− A+ buttons and sliders, so it works without touch). Photo zoom

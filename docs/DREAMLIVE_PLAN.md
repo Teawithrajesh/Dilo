@@ -81,7 +81,8 @@ app/dreamlive/new/page.tsx        guided 3-step creation (category → details �
 app/dreamlive/edit/page.tsx       ?id=… dream studio (all fields)
 app/dreamlive/wallpaper/page.tsx  ?id=… design picker, lock/home preview, PNG export (built, step 2)
 app/dreamlive/canvas/page.tsx     ?id=… free canvas editor (built, step 3)
-app/dreamlive/achieved/page.tsx   achievement gallery
+app/dreamlive/achieved/page.tsx   achievement gallery + ?id= one achievement with the Dream vs Real card (built, step 4)
+lib/dreamlive/card.ts             the Dream vs Real share card (1080 × 1350)
 lib/dreamlive/types.ts            Dream, Asset, Composition, WallpaperPrefs, Manifest
 lib/dreamlive/store.ts            local store (demo + offline) and Supabase store (live), one interface
 lib/dreamlive/render.ts           THE shared renderer: `Wall` JSON (spec 1) → canvas, with the 10 designs as
@@ -241,7 +242,7 @@ actually tested.
 | 1 | **Built 18 Dec 2026:** data types, phone store (text in localStorage, photos in IndexedDB), dashboard, create/edit dream, countdowns. No account and no migration needed yet (T23: works without an account); migration 0017 moves to the backup/sync step |
 | 2 | Shared renderer + 10 designs + auto layout + static PNG export (lock/home, safe areas) — **built 18 Dec** |
 | 3 | Canvas editor (move/resize/crop, text, filters, layers, undo/redo, drafts) — **built 18 Dec** |
-| 4 | Achievement gallery + share card; then Phase 1 complete, migration 0017 live after approval |
+| 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) |
 | 6 | Device tests + battery measurement + static-mode fallback |
 | 7 | Account sync (manifest, cache, last-known-good) |
