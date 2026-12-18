@@ -141,7 +141,7 @@ a visibility event.**
 - Install only through the official picker (`WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER`); the user confirms.
 - **Fallback for phones whose lock screen doesn't show live wallpapers:** "Static mode" — the app sets a still
   image for the lock screen with `WallpaperManager.setBitmap(…, FLAG_LOCK)` after the user turns it on, and
-  rotates it at most every 15 minutes with WorkManager (Android's minimum). This is less exact and is labelled so.
+  rotates it at most every 15 minutes with JobScheduler (Android's minimum; built-in, so the app needs no extra library). This is less exact and is labelled so.
 - Everywhere else (and on iPhone): the static PNG export from Phase 1.
 
 "Screen activation" ≠ visibility: on some phones visibility also fires when leaving an app, and some OEM lock
@@ -244,7 +244,7 @@ actually tested.
 | 3 | Canvas editor (move/resize/crop, text, filters, layers, undo/redo, drafts) — **built 18 Dec** |
 | 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) — **built 18 Dec** (test APK from GitHub Actions; not yet tried on a real phone; no Play Store). Static-mode fallback stays in step 6 |
-| 6 | Device tests + battery measurement + static-mode fallback |
+| 6 | Device tests + battery measurement + static-mode fallback — **built 18 Dec**: Lock-screen picture mode (JobScheduler, ≥ 15 min, off until turned on), Phone report (CPU time counters, no dream data), emulator tests in CI (Android 8 + 14). Real-phone tests and battery figures wait for the founder's phone reports (`docs/DREAMLIVE_DEVICES.md`) |
 | 7 | Account sync (manifest, cache, last-known-good) |
 | 8 | Manifestation tools (affirmations, gratitude, reflection, planner) |
 

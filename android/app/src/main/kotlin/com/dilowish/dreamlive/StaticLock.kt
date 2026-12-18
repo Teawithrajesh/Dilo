@@ -47,6 +47,9 @@ object StaticLock {
         jobs(ctx).schedule(job)
     }
 
+    /** Waits until lock-picture work already queued has finished (tests, and before reading the result). */
+    fun drain() { worker.submit {}.get() }
+
     fun scheduled(ctx: Context): JobInfo? = jobs(ctx).getPendingJob(JOB_ID)
 
     private fun jobs(ctx: Context): JobScheduler = ctx.getSystemService(JobScheduler::class.java)!!

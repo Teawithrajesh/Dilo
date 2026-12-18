@@ -31,12 +31,15 @@ class DeviceTest {
     private val prefs = Prefs(ctx)
 
     @Before fun clean() {
+        // Earlier tests may have left a background check scheduled or lock-picture work queued: stop and finish them first.
+        StaticLock.disable(ctx)
+        StaticLock.drain()
         prefs.sp.edit().clear().commit()
         PackStore.dir(ctx).deleteRecursively()
         Diag(ctx).reset()
     }
 
-    @After fun off() { if (prefs.staticOn) StaticLock.disable(ctx) }
+    @After fun off() { StaticLock.disable(ctx); StaticLock.drain() }
 
     private fun import() = ins.context.assets.open("web-pack.zip").use { PackStore.import(ctx, it) }.also { prefs.newPack() }
 
