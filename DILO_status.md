@@ -6,6 +6,14 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 6 (branch `dreamlive-6`) — Android: lock-screen fallback + device tests.** Step 5 merged
+  (PR #103). App: **Lock-screen picture mode** (for phones whose lock screen ignores live wallpapers): puts a still
+  dream picture on the lock screen only (`SET_WALLPAPER`, FLAG_LOCK), checks with JobScheduler every 15 min or the
+  chosen interval (6 h for "only when I tap"), writes only when the dream or day changed; off until the person turns
+  it on after a warning (their old lock picture is not kept). **Phone report**: model, Android version, events,
+  dream changes, CPU time spent drawing — numbers only, shared only by the person. CI now also runs 7 device tests on
+  Android 8 and Android 14 emulators (all 7 pass on both; one lock picture ≈ 20 ms on the emulator). Real phones + battery: not yet —
+  `docs/DREAMLIVE_DEVICES.md` collects reports. Next: step 7 account sync (migration 0017, needs approval).
 - **18 Dec — DreamLive step 5 (branch `dreamlive-5`) — Android test app.** Step 4 merged (PR #102). Dashboard has
   "📱 Android app pack": a `.zip` (pictures of the active "use for wallpapers" dreams, max 20, drawn WITHOUT the
   countdown + `manifest.json` saying where the app writes today's "N days to go"). New `android/` (Kotlin, no

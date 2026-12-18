@@ -1,6 +1,7 @@
 package com.dilowish.dreamlive
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -10,6 +11,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import java.text.DateFormat
+import java.util.Date
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -34,6 +37,8 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var active: TextView
     private lateinit var list: TextView
+    private lateinit var lockSwitch: Switch
+    private lateinit var report: TextView
     private val navy = Color.rgb(10, 20, 64)
     private val gold = Color.rgb(255, 176, 0)
 
@@ -69,7 +74,9 @@ class MainActivity : Activity() {
             id = View.generateViewId(); text = labels[m]; setTextColor(Color.WHITE); minHeight = dp(44); tag = m
             isChecked = prefs.rot.minMinutes == m
         })
-        group.setOnCheckedChangeListener { g, id -> (g.findViewById<RadioButton>(id)?.tag as? Int)?.let { prefs.rot = prefs.rot.copy(minMinutes = it) } }
+        group.setOnCheckedChangeListener { g, id ->
+            (g.findViewById<RadioButton>(id)?.tag as? Int)?.let { prefs.rot = prefs.rot.copy(minMinutes = it); StaticLock.schedule(this) }
+        }
         col.addView(group)
         @Suppress("DEPRECATION")
         col.addView(Switch(this).apply {
@@ -77,11 +84,32 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _: CompoundButton, on: Boolean -> prefs.rot = prefs.rot.copy(order = if (on) Order.RANDOM else Order.SEQUENTIAL) }
         })
 
+        col.addView(text("Lock screen", 18f, bold = true).apply { setPadding(0, dp(18), 0, dp(4)) })
+        col.addView(text("If your lock screen doesn't show DreamLive (some Samsung, Xiaomi and other phones), turn this on. " +
+            "The app then puts a normal picture of your dream on the lock screen. It changes at most every 15 minutes " +
+            "(or your choice above, if longer); Android decides the exact moment, and battery savers can delay it.", 13f, Color.rgb(200, 200, 225)))
+        @Suppress("DEPRECATION")
+        lockSwitch = Switch(this).apply {
+            text = "Lock-screen picture mode"; setTextColor(Color.WHITE); minHeight = dp(48); isChecked = prefs.staticOn
+            setOnCheckedChangeListener { b: CompoundButton, on: Boolean -> if (on != prefs.staticOn) { if (on) askLockMode(b) else { StaticLock.disable(this@MainActivity); refresh() } } }
+        }
+        col.addView(lockSwitch)
+
+        col.addView(text("Phone report · फ़ोन रिपोर्ट", 18f, bold = true).apply { setPadding(0, dp(18), 0, dp(4)) })
+        col.addView(text("Helps us test phones and battery. Only numbers: phone model, Android version and how much work " +
+            "DreamLive did. No dream names, no pictures. Nothing is sent unless you share it.", 13f, Color.rgb(200, 200, 225)))
+        report = text("", 13f, Color.rgb(220, 220, 240)).apply { setTextIsSelectable(true) }
+        col.addView(report)
+        col.addView(button("Share phone report") { shareReport() })
+        col.addView(button("Start counting again") { Diag(this).reset(); refresh() })
+        col.addView(text("Tested so far: Android emulators (Android 8 and Android 14) in our automatic tests. " +
+            "Real phones: not yet — your phone report tells us.", 13f, gold))
+
         col.addView(text("Good to know", 18f, bold = true).apply { setPadding(0, dp(18), 0, dp(4)) })
         col.addView(text(
-            "• The dream changes only when the screen turns on or you go back to the home screen. Nothing runs in the background.\n" +
+            "• The dream changes only when the screen turns on or you go back to the home screen. Nothing runs in the background (unless you turn on Lock-screen picture mode).\n" +
             "• “Days to go” is worked out again every time, so it is right every day.\n" +
-            "• Some phones (for example some Samsung and Xiaomi models) show their own lock-screen picture instead of a live wallpaper. Then DreamLive shows on the home screen only.\n" +
+            "• Some phones show their own lock-screen picture instead of a live wallpaper. Then use Lock-screen picture mode above.\n" +
             "• Private: your dreams stay on this phone. The app has no internet permission.\n" +
             "• DreamLive helps you picture your goals. It is not a promise that a dream will come true.", 13f, Color.rgb(200, 200, 225)))
 
@@ -122,6 +150,7 @@ class MainActivity : Activity() {
             val msg = try {
                 val m = contentResolver.openInputStream(uri)?.use { PackStore.import(this, it) } ?: throw PackError("This file can't be opened.")
                 prefs.newPack()
+                if (prefs.staticOn) StaticLock.update(this, advance = false, force = true)
                 "✓ Pack imported: ${m.dreams.size} ${if (m.dreams.size == 1) "dream" else "dreams"}."
             } catch (e: PackError) {
                 "This pack can't be used: ${e.message}"
@@ -146,7 +175,53 @@ class MainActivity : Activity() {
         val m = PackStore.load(this) ?: run { status.text = "Import a pack first."; return }
         prefs.state = Rotation.next(prefs.state, m.dreams.map { it.id }, System.currentTimeMillis(), prefs.rot.order)
         prefs.nudge()
+        if (prefs.staticOn) StaticLock.updateAsync(this, advance = false)
         refresh()
+    }
+
+    /** Lock-screen picture mode replaces the person's lock-screen picture, so ask first. */
+    private fun askLockMode(b: CompoundButton) {
+        AlertDialog.Builder(this)
+            .setTitle("Put your dream on the lock screen?")
+            .setMessage("DreamLive will replace your current lock-screen picture. If you turn this off later, the lock screen " +
+                "shows the same picture as your home screen (your old lock-screen picture is not kept).")
+            .setPositiveButton("Turn on") { _, _ ->
+                if (PackStore.load(this) == null) { status.text = "Import a pack first."; b.isChecked = false; return@setPositiveButton }
+                StaticLock.enable(this); refresh()
+            }
+            .setNegativeButton("Cancel") { _, _ -> b.isChecked = false }
+            .setOnCancelListener { b.isChecked = false }
+            .show()
+    }
+
+    private fun reportText(): String {
+        val d = Diag(this)
+        val hours = (System.currentTimeMillis() - d.get(Diag.SINCE)) / 3_600_000.0
+        val draws = d.get(Diag.DRAWS)
+        val wm = WallpaperManager.getInstance(this)
+        val liveOnLock = if (Build.VERSION.SDK_INT >= 34) (if (wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.packageName == packageName) "yes" else "no") else "unknown (Android 13 or older)"
+        val job = StaticLock.scheduled(this)
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+        return buildString {
+            appendLine("DreamLive phone report (numbers only)")
+            appendLine("App: $version")
+            appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("DreamLive is the wallpaper: ${if (wm.wallpaperInfo?.packageName == packageName) "yes" else "no"}")
+            appendLine("Live wallpaper on the lock screen: $liveOnLock")
+            appendLine("Lock-screen picture mode: ${if (prefs.staticOn) "on" else "off"}" + (job?.let { " (check every ${it.intervalMillis / 60_000} min)" } ?: ""))
+            appendLine("Dreams in the app: ${PackStore.load(this@MainActivity)?.dreams?.size ?: 0}")
+            appendLine("Counting since ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(d.get(Diag.SINCE)))} (%.1f hours)".format(hours))
+            appendLine("Screen-on / home events: ${d.get(Diag.VISIBLE)}")
+            appendLine("Dream changes: ${d.get(Diag.CHANGES)}")
+            appendLine("Pictures drawn: $draws · CPU time %.1f s".format(d.get(Diag.DRAW_MS) / 1000.0) + (if (draws > 0) " (about ${d.get(Diag.DRAW_MS) / draws} ms each)" else ""))
+            appendLine("Lock-screen pictures set: ${d.get(Diag.LOCK_SETS)} · CPU time %.1f s · background checks: ${d.get(Diag.JOB_RUNS)}".format(d.get(Diag.LOCK_MS) / 1000.0))
+            append("Last problem: ${d.lastProblem ?: "none"}")
+        }
+    }
+
+    private fun shareReport() {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, reportText())
+        startActivity(Intent.createChooser(i, "Share phone report"))
     }
 
     private fun refresh() {
@@ -156,6 +231,8 @@ class MainActivity : Activity() {
         val on = WallpaperManager.getInstance(this).wallpaperInfo?.packageName == packageName
         active.text = if (on) "✓ DreamLive is your wallpaper" else "DreamLive is not your wallpaper yet"
         active.gravity = Gravity.START
+        if (lockSwitch.isChecked != prefs.staticOn) lockSwitch.isChecked = prefs.staticOn
+        report.text = reportText()
     }
 
     companion object { private const val PICK = 41 }
