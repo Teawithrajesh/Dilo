@@ -5,7 +5,7 @@ import { DreamShell } from "@/components/dreamlive/DreamShell";
 import { savePicture } from "@/components/invite/book/book";
 import { getPhoto, readDreams, useDreams } from "@/lib/dreamlive/store";
 import { type Dream } from "@/lib/dreamlive/types";
-import { autoWall, DESIGNS, loadWallFonts, phoneSize, renderWall, wallFileName, type DesignId, type Target, type Wall, type WallFields } from "@/lib/dreamlive/render";
+import { autoWall, DESIGNS, loadWallFonts, makePng, normWall, phoneSize, renderWall, wallFileName, type DesignId, type Target, type Wall, type WallFields } from "@/lib/dreamlive/render";
 
 // Dream wallpaper: pick one of 10 designs (or Auto), choose what shows, preview the lock and home screen,
 // then save a PNG made for this phone's screen. A website can't set the wallpaper itself, so we say how to
@@ -56,7 +56,7 @@ export default function DreamWallpaper() {
     const d = readDreams().find((x) => x.id === id);
     if (!d) { setMissing(true); return; }
     setDream(d);
-    setWall(d.wall?.spec === 1 && DESIGNS.some((x) => x.id === d.wall?.design) ? d.wall : autoWall(d));
+    setWall(normWall(d.wall, d));
     setSize(phoneSize());
     void loadWallFonts().then(() => setFonts(true));
     void getPhoto(d.photo).then((u) => (u ? loadImg(u) : null)).then(setImg);
@@ -78,16 +78,8 @@ export default function DreamWallpaper() {
   const photoOnly = Object.values(wall.fields).every((v) => !v);
   const keep = () => { if (update(dream.id, { wall })) setNote("Style saved · सेव हो गया"); };
 
-  const make = (t: Target) => {
-    const c = document.createElement("canvas");
-    c.width = size.w; c.height = size.h;
-    const x = c.getContext("2d");
-    if (!x) return null;
-    renderWall(x, size.w, size.h, dream, img, wall, t);
-    return c.toDataURL("image/png");
-  };
   const out = async (t: Target, how: "download" | "share") => {
-    const url = make(t);
+    const url = makePng(dream, img, wall, t, size);
     if (!url) { setNote("Sorry, this browser couldn't make the picture."); return; }
     update(dream.id, { wall });
     const pic = savePicture(url, wallFileName(dream, t), dream.title);
@@ -162,6 +154,7 @@ export default function DreamWallpaper() {
         <button type="button" className={`${pill} border-transparent bg-gradient-to-r from-pink to-orange font-display text-white`} onClick={() => void out(target, "download")} data-testid="dl-wall-download">⬇ Save {target === "lock" ? "lock" : "home"} picture</button>
         <button type="button" className={`${pill} bg-white text-navy`} onClick={() => void out(target, "share")} data-testid="dl-wall-share">Share / set as wallpaper</button>
         <button type="button" className={pill} onClick={keep} data-testid="dl-wall-save">Save style</button>
+        <a href={`/dreamlive/canvas/?id=${dream.id}`} onClick={() => update(dream.id, { wall })} className={pill} data-testid="dl-wall-edit">✏️ Edit freely · खुद बदलें</a>
       </div>
       <p className="mt-2 text-tiny text-white/60" data-testid="dl-wall-size">Picture size: {size.w} × {size.h} (made for this screen)</p>
 

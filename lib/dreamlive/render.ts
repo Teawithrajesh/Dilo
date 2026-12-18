@@ -28,7 +28,72 @@ export type Wall = {
   focusY: number;
   /** Photo brightness, -40…40 (%). */
   bright: number;
+  /** Free edits from the canvas editor (step 3). Missing = the design as it is. */
+  edit?: WallEdit;
 };
+
+/** The 5 fonts the canvas editor offers. */
+export const FONTS = {
+  cinzel: { name: "Cinzel", css: "Cinzel, Georgia, serif", title: "600", body: "600" },
+  playfair: { name: "Playfair", css: "'Playfair Display', Georgia, serif", title: "900", body: "italic 400" },
+  cormorant: { name: "Cormorant", css: "'Cormorant Garamond', Georgia, serif", title: "600", body: "italic 500" },
+  jakarta: { name: "Jakarta", css: "'Plus Jakarta Sans Variable', system-ui, sans-serif", title: "800", body: "500" },
+  vibes: { name: "Great Vibes", css: "'Great Vibes', cursive", title: "400", body: "400" },
+} as const;
+export type FontId = keyof typeof FONTS;
+
+/** One line of the user's own words, placed anywhere (x, y = its centre, 0–1). Size is in % of the width. */
+export type TextLayer = { id: string; text: string; x: number; y: number; size: number; font: FontId; color: string };
+export type WallEdit = {
+  /** Photo zoom (crop), 1–3, and contrast, -40…40 (%). */
+  zoom: number;
+  contrast: number;
+  /** Colour wash over the photo, to make words easier to read. */
+  overlay: { color: string; strength: number; from: "bottom" | "top" | "all" };
+  /** The design's own words: moved (fractions of the screen) and resized. */
+  block: { dx: number; dy: number; scale: number };
+  font: FontId | "";
+  ink: string;
+  texts: TextLayer[];
+  /** Drawing order, back to front: "block" and the text ids. */
+  order: string[];
+};
+export const EDIT_LIMITS = { texts: 5, text: 60 };
+export const blankEdit = (): WallEdit => ({ zoom: 1, contrast: 0, overlay: { color: "#000000", strength: 0, from: "bottom" }, block: { dx: 0, dy: 0, scale: 1 }, font: "", ink: "", texts: [], order: ["block"] });
+export type Box = { x: number; y: number; w: number; h: number };
+export type Hits = { block: Box | null; texts: Record<string, Box> };
+
+const num = (v: unknown, min: number, max: number, dflt: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : dflt);
+const hex = (v: unknown, dflt: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : dflt);
+
+/** Checks a saved wallpaper (it comes from this phone's storage) and puts every number back in range. */
+export function normWall(raw: unknown, d: Pick<Dream, "category" | "affirmation" | "targetDate" | "targetTime">): Wall {
+  const base = autoWall(d);
+  const r = (raw ?? {}) as Partial<Wall>;
+  if (r.spec !== 1 || !DESIGNS.some((x) => x.id === r.design)) return base;
+  const f = (r.fields ?? {}) as Partial<WallFields>;
+  const w: Wall = {
+    spec: 1, design: r.design!, focusX: num(r.focusX, 0, 1, 0.5), focusY: num(r.focusY, 0, 1, 0.5), bright: num(r.bright, -40, 40, 0),
+    fields: Object.fromEntries(Object.keys(DEFAULT_FIELDS).map((k) => [k, typeof f[k as keyof WallFields] === "boolean" ? f[k as keyof WallFields] : base.fields[k as keyof WallFields]])) as WallFields,
+  };
+  if (r.edit) {
+    const e = r.edit, b = blankEdit();
+    const texts = (Array.isArray(e.texts) ? e.texts : []).slice(0, EDIT_LIMITS.texts).filter((t) => t && typeof t.id === "string" && typeof t.text === "string").map((t) => ({
+      id: t.id.slice(0, 40), text: t.text.slice(0, EDIT_LIMITS.text), x: num(t.x, 0, 1, 0.5), y: num(t.y, 0, 1, 0.5), size: num(t.size, 3, 20, 7),
+      font: (t.font in FONTS ? t.font : "jakarta") as FontId, color: hex(t.color, "#ffffff"),
+    }));
+    const ids = ["block", ...texts.map((t) => t.id)];
+    const order = (Array.isArray(e.order) ? e.order : []).filter((id, i, a) => ids.includes(id) && a.indexOf(id) === i);
+    w.edit = {
+      zoom: num(e.zoom, 1, 3, 1), contrast: num(e.contrast, -40, 40, 0),
+      overlay: { color: hex(e.overlay?.color, "#000000"), strength: num(e.overlay?.strength, 0, 80, 0), from: (["bottom", "top", "all"] as const).find((v) => v === e.overlay?.from) ?? "bottom" },
+      block: { dx: num(e.block?.dx, -0.5, 0.5, 0), dy: num(e.block?.dy, -0.9, 0.9, 0), scale: num(e.block?.scale, 0.6, 1.6, 1) },
+      font: e.font && e.font in FONTS ? e.font : b.font, ink: e.ink ? hex(e.ink, "") : "",
+      texts, order: [...order, ...ids.filter((id) => !order.includes(id))],
+    };
+  }
+  return w;
+}
 export type Target = "lock" | "home";
 
 export const DEFAULT_FIELDS: WallFields = { title: true, date: true, time: false, countdown: true, affirmation: true, progress: false, next: false };
@@ -74,12 +139,13 @@ const SANS = "'Plus Jakarta Sans Variable', 'Inter Variable', system-ui, sans-se
 
 /** Draws the photo like CSS object-fit: cover, keeping the focus point in view. */
 function cover(x: Ctx, img: HTMLImageElement, dx: number, dy: number, dw: number, dh: number, w: Wall) {
-  const s = Math.max(dw / img.naturalWidth, dh / img.naturalHeight);
+  const s = Math.max(dw / img.naturalWidth, dh / img.naturalHeight) * (w.edit?.zoom ?? 1);
   const sw = dw / s, sh = dh / s;
   const sx = Math.min(Math.max(0, img.naturalWidth * w.focusX - sw / 2), img.naturalWidth - sw);
   const sy = Math.min(Math.max(0, img.naturalHeight * w.focusY - sh / 2), img.naturalHeight - sh);
   x.save();
-  if (w.bright) x.filter = `brightness(${1 + w.bright / 100})`;
+  const c = w.edit?.contrast ?? 0;
+  if (w.bright || c) x.filter = `brightness(${1 + w.bright / 100}) contrast(${1 + c / 100})`;
   x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   x.restore();
 }
@@ -212,6 +278,7 @@ const STYLES: Record<DesignId, Style> = {
 
 /** The text lines for a dream, in drawing order. Days left is worked out at draw time. */
 function lines(d: Dream, w: Wall, s: Style, u: number, t: Target, now: Date): Line[] {
+  // `u` here is already multiplied by the editor's text size.
   const f = t === "home" ? { ...w.fields, affirmation: false, progress: false, next: false, time: false } : w.fields;
   const out: Line[] = [];
   const c = countdown(d, now);
@@ -230,16 +297,70 @@ function lines(d: Dream, w: Wall, s: Style, u: number, t: Target, now: Date): Li
 }
 
 /** Draws one wallpaper. `W×H` is the export size; the same call makes the preview and the thumbnails. */
-export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImageElement | null, w: Wall, t: Target = "lock", now = new Date()) {
-  const s = STYLES[w.design] ?? STYLES.midnight;
+export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImageElement | null, w: Wall, t: Target = "lock", now = new Date()): Hits {
+  const e = w.edit;
+  const s = restyle(STYLES[w.design] ?? STYLES.midnight, e);
   const u = W / 100;
+  const hits: Hits = { block: null, texts: {} };
   x.save();
   x.clearRect(0, 0, W, H);
   s.bg(x, W, H, img, w, d);
+  if (e?.overlay.strength) overlay(x, W, H, e.overlay);
   s.deco?.(x, W, H, t);
+  for (const id of e?.order ?? ["block"]) {
+    if (id === "block") hits.block = drawBlock(x, W, H, d, w, s, u, t, now);
+    else { const l = e?.texts.find((v) => v.id === id); if (l) hits.texts[id] = drawText(x, W, H, l); }
+  }
+  x.restore();
+  return hits;
+}
 
-  const pad = u * 9, maxW = W - pad * 2;
-  const tx = s.align === "center" ? W / 2 : pad;
+/** The editor's font and colour choices, applied on top of the design. */
+function restyle(s: Style, e?: WallEdit): Style {
+  if (!e || (!e.font && !e.ink)) return s;
+  const out = { ...s };
+  if (e.font) {
+    const F = FONTS[e.font];
+    out.title = (u) => `${F.title} ${size(s.title(u))}px ${F.css}`;
+    out.body = (u) => `${F.body} ${size(s.body(u))}px ${F.css}`;
+    if (e.font === "vibes") out.caps = false;
+  }
+  if (e.ink) { out.ink = e.ink; out.muted = e.ink; }
+  return out;
+}
+
+function overlay(x: Ctx, W: number, H: number, o: WallEdit["overlay"]) {
+  const a = o.strength / 100;
+  const rgb = [1, 3, 5].map((i) => parseInt(o.color.slice(i, i + 2), 16)).join(",");
+  if (o.from === "all") { x.fillStyle = `rgba(${rgb},${a})`; x.fillRect(0, 0, W, H); return; }
+  const g = x.createLinearGradient(0, o.from === "bottom" ? H : 0, 0, o.from === "bottom" ? 0 : H);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.65, `rgba(${rgb},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+}
+
+/** One of the user's own text lines, centred on (x, y). */
+function drawText(x: Ctx, W: number, H: number, l: TextLayer): Box {
+  const u = W / 100, F = FONTS[l.font], px = l.size * u;
+  x.save();
+  x.font = `${F.title} ${px}px ${F.css}`; if ("letterSpacing" in x) x.letterSpacing = "0px";
+  const rows = wrap(x, l.text, u * 86, 3);
+  const lh = px * 1.18, h = rows.length * lh, wMax = Math.max(...rows.map((r) => x.measureText(r).width), u);
+  const cx = l.x * W, top = l.y * H - h / 2;
+  x.textAlign = "center"; x.textBaseline = "top"; x.fillStyle = l.color;
+  x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = u * 1.2;
+  rows.forEach((r, i) => x.fillText(r, cx, top + i * lh));
+  x.restore();
+  return { x: (cx - wMax / 2) / W, y: top / H, w: wMax / W, h: h / H };
+}
+
+/** The design's own words (title, date, days to go …), placed in the safe area, then moved/resized by the editor. */
+function drawBlock(x: Ctx, W: number, H: number, d: Dream, w: Wall, s: Style, u0: number, t: Target, now: Date): Box | null {
+  const b = w.edit?.block ?? { dx: 0, dy: 0, scale: 1 };
+  const u = u0 * b.scale;
+  x.save();
+
+  const pad = u0 * 9, maxW = W - pad * 2;
+  const tx = (s.align === "center" ? W / 2 : pad) + b.dx * W;
   const all = lines(d, w, s, u, t, now);
   const showProgress = t === "lock" && w.fields.progress && d.progress > 0;
   // measure
@@ -250,12 +371,15 @@ export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImag
   let y = s.place === "top" ? top : s.place === "center" ? Math.max(top, (top + bottom) / 2 - height / 2) : Math.max(top, bottom - height);
   if (w.design === "aura" && t === "lock") y = Math.max(y, H * 0.44 + W * 0.36); // under the halo
   if (w.design === "minimal" && t === "lock") y = Math.max(y, H * 0.63);
+  y = Math.min(Math.max(0, y + b.dy * H), Math.max(0, H - height));
+  if (!laid.length && !showProgress) { x.restore(); return null; }
+  const box: Box = { x: (pad + b.dx * W) / W, y: y / H, w: maxW / W, h: height / H };
 
   const darkInk = s.ink === "#1b1530" || s.ink === "#141414";
   // Home screen: the text sits over the bright top of the photo, so it gets a soft panel to stay readable.
   if (t === "home") {
     x.fillStyle = darkInk ? "rgba(255,255,255,.78)" : "rgba(0,0,0,.5)";
-    x.beginPath(); x.roundRect(pad - u * 4, y - u * 3, maxW + u * 8, height + u * 4, u * 4); x.fill();
+    x.beginPath(); x.roundRect(pad + b.dx * W - u0 * 4, y - u0 * 3, maxW + u0 * 8, height + u0 * 4, u0 * 4); x.fill();
   }
   x.textAlign = s.align; x.textBaseline = "top";
   x.shadowColor = darkInk ? "transparent" : "rgba(0,0,0,.45)"; x.shadowBlur = u * 1.2;
@@ -266,13 +390,27 @@ export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImag
   }
   if (showProgress) {
     x.shadowColor = "transparent";
-    const bw = Math.min(maxW, u * 60), bx = s.align === "center" ? (W - bw) / 2 : pad;
+    const bw = Math.min(maxW, u * 60), bx = (s.align === "center" ? (W - bw) / 2 : pad) + b.dx * W;
     x.fillStyle = "rgba(255,255,255,.25)"; x.beginPath(); x.roundRect(bx, y, bw, u * 1.4, u); x.fill();
     x.fillStyle = s.accent; x.beginPath(); x.roundRect(bx, y, (bw * d.progress) / 100, u * 1.4, u); x.fill();
-    x.font = s.small(u); x.fillStyle = s.muted; x.textAlign = s.align; x.fillText(`${d.progress}%`, s.align === "center" ? W / 2 : bx, y + u * 2.4);
+    x.font = s.small(u); x.fillStyle = s.muted; x.textAlign = s.align; x.fillText(`${d.progress}%`, s.align === "center" ? tx : bx, y + u * 2.4);
   }
   x.restore();
+  return box;
 }
+
+/** The finished PNG (data URL) at the export size, or "" if this browser can't make one. */
+export function makePng(d: Dream, img: HTMLImageElement | null, w: Wall, t: Target, sz: { w: number; h: number }) {
+  const c = document.createElement("canvas");
+  c.width = sz.w; c.height = sz.h;
+  const x = c.getContext("2d");
+  if (!x) return "";
+  renderWall(x, sz.w, sz.h, d, img, w, t);
+  return c.toDataURL("image/png");
+}
+
+/** True when a box reaches into the lock-screen clock or the bottom shortcuts. */
+export const inUnsafe = (b: Box | null | undefined) => !!b && (b.y < SAFE.lock.top - 0.005 || b.y + b.h > SAFE.lock.bottom + 0.005);
 
 /** Export size for this phone: its screen in real pixels, kept within 720–1440 px wide. */
 export function phoneSize() {

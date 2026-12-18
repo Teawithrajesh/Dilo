@@ -6,6 +6,13 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 3 (branch `dreamlive-3`).** Step 2 merged (PR #100). New `/dreamlive/canvas/?id=`
+  ("✏️ Edit freely" on the Wallpaper page): tap the picture to pick the photo, the design words or your own text;
+  drag to move, pinch to resize (also arrow / A− A+ buttons and sliders, so it works without touch). Photo zoom
+  (crop), brightness, contrast; 5 fonts; colours; colour wash (bottom/top/everywhere); up to 5 own text lines;
+  layer order; undo/redo (30 steps); draft autosave on the phone (restored on reopen, Discard); warning when words
+  go under the lock-screen clock or shortcuts; Save / Save picture / Reset. Edits live in `wall.edit` (still spec 1,
+  checked by `normWall`). Next: step 4 achievement gallery.
 - **18 Dec — DreamLive step 2 (branch `dreamlive-2`).** Step 1 merged (PR #99). New `/dreamlive/wallpaper/?id=`
   (🖼 Wallpaper button on each dream): 10 truly different designs (Royal Gold, Midnight Luxury, Cinematic Vision,
   Spiritual Aura, Billionaire Lifestyle, Elegant Minimalism, Himalayan Serenity, Modern Architectural, Golden
