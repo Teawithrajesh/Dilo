@@ -54,6 +54,7 @@ function Card({ d, first, last, ops }: { d: Dream; first: boolean; last: boolean
           <button type="button" className={pill} onClick={() => ops.update(d.id, { status: "achieved", achievedOn: todayIn(d.timezone), progress: 100 })} data-testid="dl-achieve">Achieved 🎉</button>
           <button type="button" className={pill} onClick={() => ops.update(d.id, { status: "archived" })} data-testid="dl-archive">Archive</button>
         </>}
+        {d.status === "achieved" && <Link href={`/dreamlive/achieved/?id=${d.id}`} className={`${pill} border-gold/60 text-gold`} data-testid="dl-celebrate-link">🏆 Real photo & card</Link>}
         {(d.status === "achieved" || d.status === "archived") && (
           <button type="button" className={pill} onClick={() => ops.update(d.id, { status: "active", achievedOn: "" })} data-testid="dl-restore">Back to my dreams</button>
         )}
@@ -107,7 +108,10 @@ export default function DreamLiveHome() {
       )}
       {achieved.length > 0 && (
         <section className="mt-8" aria-labelledby="dl-done">
-          <h2 id="dl-done" className="font-display text-heading font-bold">Achieved · पूरे हुए</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="dl-done" className="font-display text-heading font-bold">Achieved · पूरे हुए</h2>
+            <Link href="/dreamlive/achieved/" className={pill} data-testid="dl-gallery-link">🏆 Gallery</Link>
+          </div>
           {list(achieved)}
         </section>
       )}

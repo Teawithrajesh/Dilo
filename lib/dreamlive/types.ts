@@ -4,6 +4,8 @@
 
 export type DreamStatus = "active" | "paused" | "achieved" | "archived";
 export type DreamStep = { id: string; title: string; done: boolean };
+/** `photo` = IndexedDB key of the real-life photo; `shareStory` = put the story on the share card (off by default). */
+export type Achievement = { story: string; photo: string; shareStory: boolean };
 
 export type Dream = {
   id: string;
@@ -28,6 +30,8 @@ export type Dream = {
   onWallpaper: boolean;
   achievedOn: string; // YYYY-MM-DD or ""
   sort: number;
+  /** Filled in when the dream comes true (achievement gallery). Private unless the user shares the card. */
+  achievement?: Achievement;
   /** The chosen wallpaper look (lib/dreamlive/render.ts). Missing = Auto layout. */
   wall?: import("./render").Wall;
   version: number; // bumps on every save (the wallpaper manifest uses it later)
@@ -54,7 +58,7 @@ export const CATEGORIES = [
   { id: "custom", en: "My own", hi: "मेरी अपनी", icon: "✨" },
 ] as const;
 
-export const LIMITS = { dreams: 50, title: 80, why: 400, affirmation: 160, custom: 40, step: 80, steps: 20, amount: 13 };
+export const LIMITS = { story: 1000, dreams: 50, title: 80, why: 400, affirmation: 160, custom: 40, step: 80, steps: 20, amount: 13 };
 
 export function categoryLabel(d: Pick<Dream, "category" | "customCategory">) {
   if (d.category === "custom") return { en: d.customCategory.trim() || "My own", hi: "", icon: "✨" };
@@ -70,6 +74,12 @@ export function todayIn(timezone: string, now = new Date()) {
     return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   }
 }
+
+/** Whole days between two YYYY-MM-DD dates (b − a). */
+export const daysBetween = (a: string, b: string) => {
+  const day = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  return Math.round((day(b) - day(a)) / 86_400_000);
+};
 
 export type Countdown = { state: "none" | "future" | "today" | "passed"; days: number };
 
