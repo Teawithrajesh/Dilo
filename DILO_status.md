@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 1 (branch `dreamlive-1`).** Founder chose every recommendation (T23). `/dreamlive/` works
+  without signing in, saved only on the phone: dashboard (photo, date, days left in the dream's time zone, progress,
+  next step; reorder, pause, achieved, archive, delete with confirm), `/dreamlive/edit/` (16 categories + own category,
+  name, date, time, time zone, affirmation with one-tap suggestion, dream photo and own photo up to 400 KB with EXIF
+  removed, why, private amount, progress, milestones, action steps, "use for wallpapers"). Daily has a DreamLive tile.
+  Next: step 2 — 10 wallpaper designs, auto layout, PNG export.
 - **18 Dec — DILO DreamLive: Phase 0 plan (branch `feature/dilo-dreamlive`, docs only).** Founder's brief V2.0
   (dream board + smart Android wallpaper). Plan, data model, Android wallpaper design, device/battery/security/test
   plans and costs: `docs/DREAMLIVE_PLAN.md`. Overlaps the Manifestation plan (vision board, affirmations) — proposed

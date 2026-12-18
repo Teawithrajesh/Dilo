@@ -149,6 +149,15 @@ T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo a
      "EARLY VERSION" instead of "DEMO DATA". The phone build (`preview/`) and the tests keep the demo unchanged. The live
      database had no demo accounts to delete (only one real account, which was kept).
 
+T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1–DL10), "सब recommended".** Plan:
+     `docs/DREAMLIVE_PLAN.md`. DreamLive is the next big module; the Manifestation plan folds into it (Health after).
+     App screens use DILO brand colours (T20); wallpaper designs may use their own palettes. Phase 1 = website only
+     (dream board, dashboard, static PNG wallpaper for every phone); Android app after, first as a free test APK,
+     Google Play (US$25) before public launch. **DreamLive photos may be up to 400 KB** (all other photos stay
+     ≤ 200 KB). Web image search and paid AI images come later, AI only with a cost estimate first. Starter visuals are
+     designed backgrounds + the user's own photos; licensed stock photos later. Works without an account (saved on
+     the phone); sign-in later for backup and sync. Name on screens: "DILO DreamLive · सपनों की दीवार".
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

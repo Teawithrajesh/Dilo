@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const WIDTHS = [360, 375, 390, 412, 430];
 const ROUTES = ["/", "/welcome/", "/invitations/", "/studio/", "/studio/view/?template=royal-heritage", "/home/", "/event/", "/profile/",
-  "/settings/", "/notifications/", "/communities/", "/community/", "/daily/", "/daily/calendar/", "/daily/horoscope/", "/sparkles/",
+  "/settings/", "/notifications/", "/communities/", "/community/", "/daily/", "/daily/calendar/", "/daily/horoscope/", "/dreamlive/", "/dreamlive/edit/", "/sparkles/",
   "/letter/", "/survey/", "/feedback/", "/early-access/", "/privacy/", "/login/", "/signin/", "/join/", "/onboarding/",
   "/celebrate/wedding/", "/celebrate/birthday/", "/i/?s=missing", "/thanks/", "/account/"];
 const TEMPLATES = ["royal-heritage", "black-gold", "chandni-nikah", "phulkari-karaj", "ivory-vows", "confetti-party", "haveli-darwaza",

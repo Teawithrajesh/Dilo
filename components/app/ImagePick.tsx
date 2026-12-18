@@ -13,12 +13,15 @@ export function ImagePick({
   className = "",
   testId,
   children,
+  size,
 }: {
   label: string;
   onPick: (url: string) => void;
   className?: string;
   testId?: string;
   children: React.ReactNode;
+  /** Bigger limits for a design that needs them (e.g. DREAM_PHOTO); default under 200 KB. */
+  size?: { maxSide: number; max: number; target: number };
 }) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export function ImagePick({
     setError(null);
     setBusy(true);
     try {
-      onPick(await compressPhoto(file));
+      onPick(size ? await compressPhoto(file, size.maxSide, size.max, size.target) : await compressPhoto(file));
     } catch {
       setError("This photo couldn't be opened. Please try another one.");
     } finally {
