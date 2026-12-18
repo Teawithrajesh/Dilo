@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DreamLive</string>
+    <string name="wp_desc">Your dreams on your screen. A new dream each time the screen turns on, with days to go.</string>
+</resources>

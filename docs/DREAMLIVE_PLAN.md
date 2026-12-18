@@ -243,7 +243,7 @@ actually tested.
 | 2 | Shared renderer + 10 designs + auto layout + static PNG export (lock/home, safe areas) — **built 18 Dec** |
 | 3 | Canvas editor (move/resize/crop, text, filters, layers, undo/redo, drafts) — **built 18 Dec** |
 | 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
-| 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) |
+| 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) — **built 18 Dec** (test APK from GitHub Actions; not yet tried on a real phone; no Play Store). Static-mode fallback stays in step 6 |
 | 6 | Device tests + battery measurement + static-mode fallback |
 | 7 | Account sync (manifest, cache, last-known-good) |
 | 8 | Manifestation tools (affirmations, gratitude, reflection, planner) |
