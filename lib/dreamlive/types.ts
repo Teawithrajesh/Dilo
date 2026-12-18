@@ -28,6 +28,8 @@ export type Dream = {
   onWallpaper: boolean;
   achievedOn: string; // YYYY-MM-DD or ""
   sort: number;
+  /** The chosen wallpaper look (lib/dreamlive/render.ts). Missing = Auto layout. */
+  wall?: import("./render").Wall;
   version: number; // bumps on every save (the wallpaper manifest uses it later)
   createdAt: string;
   updatedAt: string;

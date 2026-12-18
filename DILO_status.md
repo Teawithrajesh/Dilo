@@ -6,6 +6,14 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 18 Dec 2026)
 
+- **18 Dec — DreamLive step 2 (branch `dreamlive-2`).** Step 1 merged (PR #99). New `/dreamlive/wallpaper/?id=`
+  (🖼 Wallpaper button on each dream): 10 truly different designs (Royal Gold, Midnight Luxury, Cinematic Vision,
+  Spiritual Aura, Billionaire Lifestyle, Elegant Minimalism, Himalayan Serenity, Modern Architectural, Golden
+  Manifestation, Personal Magazine Cover), ✨ Auto layout (best design per category), lock/home preview with clock and
+  icon guides, field toggles + Privacy mode (photo only), photo position/brightness, PNG sized for the phone's screen
+  (Save / Share), style saved on the dream (`wall`, spec 1). Amount, "why" and personal photo are never drawn; home
+  screen = title, date, days only. One renderer `lib/dreamlive/render.ts` (preview = export). A website can't set
+  the wallpaper itself: the page shows the Gallery steps; the Android app (step 5) will do it. Next: step 3 canvas editor.
 - **18 Dec — DreamLive step 1 (branch `dreamlive-1`).** Founder chose every recommendation (T23). `/dreamlive/` works
   without signing in, saved only on the phone: dashboard (photo, date, days left in the dream's time zone, progress,
   next step; reorder, pause, achieved, archive, delete with confirm), `/dreamlive/edit/` (16 categories + own category,
