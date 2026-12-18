@@ -12,7 +12,7 @@ another session. This file is the shared memory: **read it at the start, update 
   chosen interval (6 h for "only when I tap"), writes only when the dream or day changed; off until the person turns
   it on after a warning (their old lock picture is not kept). **Phone report**: model, Android version, events,
   dream changes, CPU time spent drawing — numbers only, shared only by the person. CI now also runs 7 device tests on
-  Android 8 and Android 14 emulators (one lock picture ≈ 35 ms on the emulator). Real phones + battery: not yet —
+  Android 8 and Android 14 emulators (all 7 pass on both; one lock picture ≈ 20 ms on the emulator). Real phones + battery: not yet —
   `docs/DREAMLIVE_DEVICES.md` collects reports. Next: step 7 account sync (migration 0017, needs approval).
 - **18 Dec — DreamLive step 5 (branch `dreamlive-5`) — Android test app.** Step 4 merged (PR #102). Dashboard has
   "📱 Android app pack": a `.zip` (pictures of the active "use for wallpapers" dreams, max 20, drawn WITHOUT the

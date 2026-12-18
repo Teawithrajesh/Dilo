@@ -18,7 +18,7 @@ Samsung, Xiaomi जैसे कई phones lock screen पर अपनी pictu
 - चालू करने से पहले चेतावनी: आपकी पुरानी lock-screen picture बदल जाएगी, वापस नहीं आएगी।
 - नई permissions सिर्फ़ दो, दोनों "normal" (अपने-आप मिलती हैं): wallpaper लगाना, और restart के बाद check चालू रखना।
   Internet अब भी नहीं।
-- Emulator पर एक lock picture बनाने में लगभग 35 ms लगे।
+- Emulator पर एक lock picture बनाने में लगभग 20 ms लगे (Android 8: 23 ms, Android 14: 18 ms)।
 
 ## 4. आपने क्या सीखा?
 - **Fallback** = मुख्य तरीका न चले तो दूसरा भरोसेमंद रास्ता।

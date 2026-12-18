@@ -7,8 +7,8 @@ Rule: a phone goes in "Tested" only after someone ran `docs/qa/DREAMLIVE_STEP6_Q
 
 | System | What runs | Result |
 |---|---|---|
-| Android 8 emulator (API 26, the oldest we support) | 7 device tests: website pack import, broken file refused, countdown drawn, lock-screen picture mode (sets / skips / next dream), background check scheduled and stopped, live wallpaper offered to Android | see the latest "Android (DreamLive)" run |
-| Android 14 emulator (API 34) | same 7 tests | passed 18 Dec 2026 (one lock picture with countdown: 35 ms) |
+| Android 8 emulator (API 26, the oldest we support) | 7 device tests: website pack import, broken file refused, countdown drawn, lock-screen picture mode (sets / skips / next dream), background check scheduled and stopped, live wallpaper offered to Android | 7/7 passed 18 Dec 2026 (one lock picture with countdown: 23 ms) |
+| Android 14 emulator (API 34) | same 7 tests | 7/7 passed 18 Dec 2026 (one lock picture with countdown: 18 ms) |
 
 An emulator is not a real phone: it says nothing about Samsung / Xiaomi lock screens or battery savers.
 
