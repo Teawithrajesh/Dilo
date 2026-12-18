@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { DreamPhoto, DreamShell } from "@/components/dreamlive/DreamShell";
 import { useDreams } from "@/lib/dreamlive/store";
+import { buildPack, packDreams } from "@/lib/dreamlive/pack";
+import { phoneSize } from "@/lib/dreamlive/render";
 import { categoryLabel, countdown, fmtDreamDate, fmtDreamTime, todayIn, type Dream } from "@/lib/dreamlive/types";
 
 // DreamLive dashboard: every dream with its photo, date, days left, progress and next step.
@@ -70,6 +72,39 @@ function Card({ d, first, last, ops }: { d: Dream; first: boolean; last: boolean
   );
 }
 
+/** Android test app: a wallpaper pack (.zip) the app imports. Made on this phone; nothing is uploaded. */
+function AndroidPack({ dreams }: { dreams: Dream[] }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const n = packDreams(dreams).length;
+  const make = async () => {
+    setBusy(true); setNote("");
+    try {
+      const { bytes, manifest } = await buildPack(dreams, phoneSize());
+      const file = new File([bytes as BlobPart], "dreamlive-pack.zip", { type: "application/zip" });
+      let shared = false;
+      try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "DreamLive pack" }); shared = true; } } catch { /* fall back to download */ }
+      if (!shared) {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      }
+      setNote(`Pack ready: ${manifest.dreams.length} ${manifest.dreams.length === 1 ? "dream" : "dreams"} (${Math.round(bytes.length / 1024).toLocaleString("en-IN")} KB). Open it with the DreamLive app.`);
+    } catch {
+      setNote("Sorry, the pack couldn't be made on this browser.");
+    } finally { setBusy(false); }
+  };
+  return (
+    <section className="mt-10 rounded-3xl border border-white/10 bg-white/[0.04] p-5" aria-labelledby="dl-android" data-testid="dl-android">
+      <h2 id="dl-android" className="font-display text-heading font-bold">📱 Android app (test) · ऐप</h2>
+      <p className="mt-1 text-small text-white/80">The DreamLive Android app changes your wallpaper to a new dream each time you turn the screen on, and keeps “days to go” right every day. It is in testing.</p>
+      <p className="mt-2 text-small text-white/70">1. Make the pack below. 2. Open it with the app (Import pack). Your {n} active {n === 1 ? "dream" : "dreams"} with “use for wallpapers” on go in. The amount, your “why” and personal photos never do.</p>
+      <button type="button" className={`${pill} mt-3 bg-white text-navy`} onClick={() => void make()} disabled={busy || n === 0} data-testid="dl-pack">{busy ? "Making…" : "⬇ Make wallpaper pack"}</button>
+      {note && <p role="status" className="mt-3 text-small" data-testid="dl-pack-note">{note}</p>}
+    </section>
+  );
+}
+
 export default function DreamLiveHome() {
   const ops = useDreams();
   const { dreams, ready, error } = ops;
@@ -121,6 +156,7 @@ export default function DreamLiveHome() {
           {list(archived)}
         </details>
       )}
+      {ready && dreams.length > 0 && <AndroidPack dreams={dreams} />}
       <p className="mt-10 text-tiny text-white/60">DreamLive helps you picture your goals and plan small steps. It is not a promise that a dream will come true.</p>
     </DreamShell>
   );

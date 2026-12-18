@@ -122,7 +122,28 @@ export const WALL_FONTS = ["600 40px Cinzel", "900 40px 'Playfair Display'", "it
 export const loadWallFonts = () => Promise.all(WALL_FONTS.map((f) => document.fonts.load(f).catch(() => []))).then(() => undefined);
 
 type Ctx = CanvasRenderingContext2D;
-type Line = { text: string; font: string; color: string; gap: number; spacing?: number; maxLines?: number };
+/** `cd` marks a countdown line and holds its template ({n} = days, {DAYS} = DAY/DAYS) for the Android app. */
+type Line = { text: string; font: string; color: string; gap: number; spacing?: number; maxLines?: number; cd?: string };
+
+/**
+ * A countdown line the Android app draws itself, so "days to go" stays right every day.
+ * Positions and sizes are fractions of the picture's width (x, size, spacing, shadow) or height (y).
+ */
+export type CdItem = {
+  tpl: string; x: number; y: number; align: "left" | "center";
+  font: { family: "cinzel" | "playfair" | "spacemono" | "jakarta" | "cormorant" | "vibes"; weight: number; italic: boolean; size: number };
+  color: string; spacing: number; shadow: number;
+};
+/** Filled by renderWall when the countdown is left out of the picture: what to draw before / on the day. */
+export type Live = { future: CdItem[]; today: CdItem[] };
+
+function fontSpec(css: string, W: number): CdItem["font"] {
+  const m = /^(italic )?(\d+) ([\d.]+)px (.+)$/.exec(css.trim());
+  const fam = m?.[4] ?? "";
+  const family = /Cinzel/.test(fam) ? "cinzel" : /Playfair/.test(fam) ? "playfair" : /Space Mono/.test(fam) ? "spacemono"
+    : /Cormorant/.test(fam) ? "cormorant" : /Great Vibes/.test(fam) ? "vibes" : "jakarta";
+  return { family, weight: Number(m?.[2] ?? 700), italic: !!m?.[1], size: Number(m?.[3] ?? 16) / W };
+}
 type Style = {
   align: "left" | "center";
   /** Where the text block sits inside the safe area. */
@@ -288,16 +309,17 @@ function lines(d: Dream, w: Wall, s: Style, u: number, t: Target, now: Date): Li
   const when = [f.date && d.targetDate ? fmtDreamDate(d.targetDate) : "", f.time && d.targetTime ? fmtDreamTime(d.targetTime) : ""].filter(Boolean).join(" · ");
   if (when) out.push({ text: when, font: s.small(u), color: s.muted, gap: u * 2, spacing: u * 0.2 });
   if (f.countdown && c.state === "future") {
-    if (s.big && t === "lock") out.push({ text: c.days.toLocaleString("en-IN"), font: `900 ${u * 16}px 'Playfair Display', Georgia, serif`, color: s.accent, gap: 0 }, { text: c.days === 1 ? "DAY TO GO" : "DAYS TO GO", font: s.small(u), color: s.muted, gap: u * 3, spacing: u * 0.6 });
-    else out.push({ text: `${c.days.toLocaleString("en-IN")} ${c.days === 1 ? "day" : "days"} to go`.toUpperCase(), font: s.small(u), color: s.accent, gap: u * 2.4, spacing: u * 0.4 });
-  } else if (f.countdown && c.state === "today") out.push({ text: "TODAY IS THE DAY", font: s.small(u), color: s.accent, gap: u * 2.4, spacing: u * 0.4 });
+    if (s.big && t === "lock") out.push({ text: c.days.toLocaleString("en-IN"), font: `900 ${u * 16}px 'Playfair Display', Georgia, serif`, color: s.accent, gap: 0, cd: "{n}" }, { text: c.days === 1 ? "DAY TO GO" : "DAYS TO GO", font: s.small(u), color: s.muted, gap: u * 3, spacing: u * 0.6, cd: "{DAYS} TO GO" });
+    else out.push({ text: `${c.days.toLocaleString("en-IN")} ${c.days === 1 ? "day" : "days"} to go`.toUpperCase(), font: s.small(u), color: s.accent, gap: u * 2.4, spacing: u * 0.4, cd: "{n} {DAYS} TO GO" });
+  } else if (f.countdown && c.state === "today") out.push({ text: "TODAY IS THE DAY", font: s.small(u), color: s.accent, gap: u * 2.4, spacing: u * 0.4, cd: "TODAY IS THE DAY" });
   if (f.affirmation && d.affirmation.trim()) out.push({ text: d.affirmation.trim(), font: s.body(u), color: s.ink, gap: u * 2.4, maxLines: s.script ? 3 : 4 });
   if (f.next) { const n = d.actions.find((a) => !a.done); if (n) out.push({ text: `Next step: ${n.title}`, font: s.small(u), color: s.muted, gap: u * 2 }); }
   return out;
 }
 
 /** Draws one wallpaper. `W×H` is the export size; the same call makes the preview and the thumbnails. */
-export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImageElement | null, w: Wall, t: Target = "lock", now = new Date()): Hits {
+/** `live` given = the countdown is left out of the picture and described in `live` instead (Android pack). */
+export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImageElement | null, w: Wall, t: Target = "lock", now = new Date(), live?: Live): Hits {
   const e = w.edit;
   const s = restyle(STYLES[w.design] ?? STYLES.midnight, e);
   const u = W / 100;
@@ -308,7 +330,7 @@ export function renderWall(x: Ctx, W: number, H: number, d: Dream, img: HTMLImag
   if (e?.overlay.strength) overlay(x, W, H, e.overlay);
   s.deco?.(x, W, H, t);
   for (const id of e?.order ?? ["block"]) {
-    if (id === "block") hits.block = drawBlock(x, W, H, d, w, s, u, t, now);
+    if (id === "block") hits.block = drawBlock(x, W, H, d, w, s, u, t, now, live);
     else { const l = e?.texts.find((v) => v.id === id); if (l) hits.texts[id] = drawText(x, W, H, l); }
   }
   x.restore();
@@ -354,7 +376,7 @@ function drawText(x: Ctx, W: number, H: number, l: TextLayer): Box {
 }
 
 /** The design's own words (title, date, days to go …), placed in the safe area, then moved/resized by the editor. */
-function drawBlock(x: Ctx, W: number, H: number, d: Dream, w: Wall, s: Style, u0: number, t: Target, now: Date): Box | null {
+function drawBlock(x: Ctx, W: number, H: number, d: Dream, w: Wall, s: Style, u0: number, t: Target, now: Date, live?: Live): Box | null {
   const b = w.edit?.block ?? { dx: 0, dy: 0, scale: 1 };
   const u = u0 * b.scale;
   x.save();
@@ -383,8 +405,20 @@ function drawBlock(x: Ctx, W: number, H: number, d: Dream, w: Wall, s: Style, u0
   }
   x.textAlign = s.align; x.textBaseline = "top";
   x.shadowColor = darkInk ? "transparent" : "rgba(0,0,0,.45)"; x.shadowBlur = u * 1.2;
+  const shadow = darkInk ? 0 : 1.2 / 100;
   for (const l of laid) {
     x.font = l.font; x.fillStyle = l.color; if ("letterSpacing" in x) x.letterSpacing = `${l.spacing ?? 0}px`;
+    if (live && l.cd) {
+      const item: CdItem = { tpl: l.cd, x: tx / W, y: y / H, align: s.align, font: fontSpec(l.font, W), color: l.color, spacing: (l.spacing ?? 0) / W, shadow };
+      if (l.cd === "TODAY IS THE DAY") live.today.push(item);
+      else {
+        // On the day itself the app shows "TODAY IS THE DAY" where the countdown starts.
+        if (!live.future.length) live.today.push({ ...item, tpl: "TODAY IS THE DAY", font: fontSpec(s.small(u), W), color: s.accent, spacing: (u * 0.4) / W });
+        live.future.push(item);
+      }
+      y += size(l.font) * 1.18 + l.gap;
+      continue;
+    }
     for (const r of l.rows) { x.fillText(r, tx, y); y += size(l.font) * 1.18; }
     y += l.gap;
   }
