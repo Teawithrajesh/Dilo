@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DILO DreamLive test app. No permissions at all: no internet, no storage, no location. -->
+<!-- DILO DreamLive test app. No internet, no storage, no location, no contacts.
+     Only two "normal" permissions, both for Lock-screen picture mode (off until the person turns it on):
+     SET_WALLPAPER puts the dream picture on the lock screen; RECEIVE_BOOT_COMPLETED keeps its check after a restart. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
 
     <application
@@ -41,5 +45,10 @@
             </intent-filter>
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/dream_wallpaper" />
         </service>
+
+        <service
+            android:name=".StaticJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

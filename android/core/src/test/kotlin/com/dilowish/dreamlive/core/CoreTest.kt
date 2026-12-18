@@ -16,6 +16,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RotationTest {
+    @Test fun lockModeChecksNoMoreOftenThanAndroidAllows() {
+        assertEquals(listOf(15, 15, 15, 15, 30, 60, 360), RotPrefs.CHOICES.map { Rotation.lockCheckMinutes(it) })
+    }
+
     private val ids = listOf("a", "b", "c")
     private val min = 60_000L
 

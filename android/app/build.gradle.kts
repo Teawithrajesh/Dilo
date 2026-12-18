@@ -13,7 +13,10 @@ android {
         // Each CI build gets a higher number, so a newer test APK installs over the older one.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.$versionCode-test"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The device tests import the same real website pack the core tests use.
+    sourceSets { getByName("androidTest").assets.srcDir("../core/src/test/resources") }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -27,4 +30,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // Test-only (emulator tests in CI). Not inside the app.
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

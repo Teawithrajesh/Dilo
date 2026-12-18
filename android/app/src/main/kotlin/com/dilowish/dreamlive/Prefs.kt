@@ -25,5 +25,15 @@ class Prefs(ctx: Context) {
     /** "Next dream" from the app: the wallpaper redraws. */
     fun nudge() { sp.edit().putLong(NUDGE, System.nanoTime()).apply() }
 
+    /** Lock-screen picture mode is on (the person turned it on). */
+    var staticOn: Boolean
+        get() = sp.getBoolean("static", false)
+        set(v) { sp.edit().putBoolean("static", v).apply() }
+
+    /** Which dream + day is on the lock screen now, so the same picture is not written twice. */
+    var staticKey: String
+        get() = sp.getString("staticKey", "") ?: ""
+        set(v) { sp.edit().putString("staticKey", v).apply() }
+
     companion object { const val STAMP = "stamp"; const val NUDGE = "nudge" }
 }

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -15,11 +14,8 @@ import android.graphics.Rect
 import android.os.Build
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
-import com.dilowish.dreamlive.core.Countdown
 import com.dilowish.dreamlive.core.Manifest
 import com.dilowish.dreamlive.core.Rotation
-import java.io.File
-import java.time.Instant
 
 /**
  * The live wallpaper. It draws ONE still picture and then does nothing:
@@ -34,6 +30,7 @@ class DreamWallpaperService : WallpaperService() {
         private val ctx: Context get() = this@DreamWallpaperService
         private val prefs by lazy { Prefs(ctx) }
         private val painter by lazy { Painter(ctx) }
+        private val diag by lazy { Diag(ctx) }
         private var manifest: Manifest? = null
         private var loadedStamp = -1L
         private var cacheKey = ""
@@ -67,7 +64,14 @@ class DreamWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             if (!visible) return
             val m = pack()
-            if (m != null && !isPreview) prefs.state = Rotation.onVisible(prefs.state, m.dreams.map { it.id }, System.currentTimeMillis(), prefs.rot)
+            if (m != null && !isPreview) {
+                diag.count(Diag.VISIBLE)
+                val before = prefs.state.lastId
+                prefs.state = Rotation.onVisible(prefs.state, m.dreams.map { it.id }, System.currentTimeMillis(), prefs.rot)
+                if (prefs.state.lastId != before) diag.count(Diag.CHANGES)
+                // Lock-screen picture mode: get the next lock picture ready in the background (only if it changed).
+                if (prefs.staticOn) StaticLock.updateAsync(ctx, advance = false)
+            }
             draw()
         }
 
@@ -87,16 +91,12 @@ class DreamWallpaperService : WallpaperService() {
         /** The picture for now: which dream, lock or home version, with today's days-to-go. */
         private fun picture(): Bitmap? {
             val m = pack() ?: return null
-            if (m.dreams.isEmpty()) return null
-            val d = m.dreams.firstOrNull { it.id == prefs.state.lastId } ?: m.dreams.first()
+            val d = Pictures.current(m, prefs) ?: return null
             val locked = (ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
-            val v = if (locked) d.lock else d.home
-            val days = Countdown.days(d.targetDate, d.timezone, Instant.now())
-            val key = "$loadedStamp|${d.id}|${v.image}|$days"
+            val days = Pictures.days(d)
+            val key = "$loadedStamp|${d.id}|$locked|$days"
             if (key == cacheKey && cache?.isRecycled == false) return cache
-            val base = BitmapFactory.decodeFile(File(PackStore.dir(ctx), v.image).path) ?: return null
-            val out = painter.compose(base, v.countdown, days)
-            if (out !== base) base.recycle()
+            val out = Pictures.make(ctx, painter, d, locked, days) ?: return null
             cache?.takeIf { it !== out }?.recycle()
             cache = out; cacheKey = key
             return out
@@ -106,8 +106,11 @@ class DreamWallpaperService : WallpaperService() {
             val holder = surfaceHolder
             val c: Canvas = runCatching { holder.lockCanvas() }.getOrNull() ?: return
             try {
-                val bmp = runCatching { picture() }.getOrNull()
-                if (bmp == null) empty(c) else cover(c, bmp)
+                diag.timed(Diag.DRAW_MS) {
+                    val bmp = runCatching { picture() }.onFailure { diag.problem("draw: ${it.javaClass.simpleName}") }.getOrNull()
+                    if (bmp == null) empty(c) else cover(c, bmp)
+                }
+                if (!isPreview) diag.count(Diag.DRAWS)
             } finally {
                 runCatching { holder.unlockCanvasAndPost(c) }
             }

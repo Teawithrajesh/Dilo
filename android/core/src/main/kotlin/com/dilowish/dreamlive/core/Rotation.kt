@@ -40,5 +40,11 @@ object Rotation {
         return RotState(i, now, ids[i])
     }
 
+    /**
+     * Lock-screen picture mode checks in the background with Android's JobScheduler, whose shortest period is 15 minutes.
+     * So: the person's interval, but never under 15; "only by hand" still checks every 6 hours to keep "days to go" right.
+     */
+    fun lockCheckMinutes(minMinutes: Int): Int = when { minMinutes < 0 -> 360; minMinutes < 15 -> 15; else -> minMinutes }
+
     private fun RotState.named(ids: List<String>) = copy(lastId = ids[index])
 }
