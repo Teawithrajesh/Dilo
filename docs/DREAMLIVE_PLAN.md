@@ -250,7 +250,7 @@ actually tested.
 | 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) — **built 18 Dec** (test APK from GitHub Actions; not yet tried on a real phone; no Play Store). Static-mode fallback stays in step 6 |
 | 6 | Device tests + battery measurement + static-mode fallback — **built 18 Dec**: Lock-screen picture mode (JobScheduler, ≥ 15 min, off until turned on), Phone report (CPU time counters, no dream data), emulator tests in CI (Android 8 + 14). Real-phone tests and battery figures wait for the founder's phone reports (`docs/DREAMLIVE_DEVICES.md`) |
-| 7 | Account sync (manifest, cache, last-known-good) — **7a built 19 Dec (website)**: opt-in backup & sync, migration 0017 (one private JSON row per dream + private photo bucket; NOT applied live until the founder approves). **7b (Android app signs in and syncs instead of the pack)** next, needs internet permission in the app |
+| 7 | Account sync (manifest, cache, last-known-good) — **7a built 19 Dec (website)**: opt-in backup & sync, migration 0017 (one private JSON row per dream + private photo bucket; applied live 19 Dec 2026 with the founder's approval). **7b (Android app signs in and syncs instead of the pack)** next, needs internet permission in the app |
 | 8 | Manifestation tools (affirmations, gratitude, reflection, planner) |
 
 ## 14. Honest limits

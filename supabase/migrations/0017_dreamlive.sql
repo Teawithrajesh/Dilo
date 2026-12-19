@@ -1,4 +1,4 @@
--- DILO DreamLive backup & sync (19 Dec 2026, plan step 7). NOT applied to the live project until the founder approves.
+-- DILO DreamLive backup & sync (19 Dec 2026, plan step 7). APPLIED to the live project on 19 Dec 2026 (founder's approval).
 -- DreamLive works without an account (T23); signing in only adds a private backup that keeps phones/browsers in step.
 --
 -- One row per dream: the whole dream as the app already keeps it (a JSON document, ≤ 40 KB), like invitation drafts.

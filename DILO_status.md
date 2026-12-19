@@ -11,8 +11,8 @@ another session. This file is the shared memory: **read it at the start, update 
   when the dashboard opens + "Sync now": newer copy wins both ways, deletes reach the other phones (tombstones),
   replaced photos leave the backup, "Delete my backup" (dreams stay on the phone), "Turn off". Migration
   `0017_dreamlive.sql` (one private JSON row per dream, private `dreamlive-media` bucket, 50-dream limit, owner-only
-  functions) is **written and tested locally (30/30), NOT applied live** — needs the founder's approval before merge,
-  otherwise the live site's backup button would fail. Phone build shows "available on dilowish.com". PR #105 (live
+  functions) was tested locally (30/30) and **APPLIED to the live project on 19 Dec 2026** (founder's approval; checked: RLS on,
+  anon can't read or save, no direct inserts, private 400 KB bucket, 0 rows). PR #106 can be merged. Phone build shows "available on dilowish.com". PR #105 (live
   countdown) was still open; it also got a "✏️ Change photo, date or time" link. Next: 7b (Android app sync).
 - **18 Dec — DreamLive step 6 (branch `dreamlive-6`) — Android: lock-screen fallback + device tests.** Step 5 merged
   (PR #103). App: **Lock-screen picture mode** (for phones whose lock screen ignores live wallpapers): puts a still
