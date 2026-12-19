@@ -1,0 +1,196 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+// DreamLive backup & sync (plan step 7) on the LIVE build (site/). Supabase is FAKED with an in-memory copy of
+// migration 0017's rules (tests/../supabase/tests/50_dreamlive_0017.sql checks the real SQL); nothing reaches the real project.
+test.use({ baseURL: "http://localhost:4174" });
+
+const SB = "https://ieaczkseiggwyaetjcdd.supabase.co";
+const ME = "11111111-1111-1111-1111-111111111111";
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+const PHOTO = `data:image/png;base64,${PNG}`;
+const WHY = "Because my family deserves a calm place";
+
+type Row = { id: string; doc: Record<string, unknown>; version: number; changed_at: string; deleted: boolean };
+type Db = { rows: Row[]; files: Map<string, Buffer>; calls: string[] };
+const newDb = (): Db => ({ rows: [], files: new Map(), calls: [] });
+
+async function fake(page: Page, db: Db) {
+  await page.route(`${SB}/**`, async (route) => {
+    const r = route.request();
+    const url = new URL(r.url());
+    const path = url.pathname;
+    db.calls.push(`${r.method()} ${path}`);
+    const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+    const err = (message: string) => json({ message }, 400);
+    if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+    // A signed link works without signing in (like the real Storage).
+    const signed = path.match(/^\/storage\/v1\/object\/sign\/dreamlive-media\/(.+)$/);
+    if (signed) return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: db.files.get(decodeURIComponent(signed[1])) });
+    if (r.headers()["authorization"] !== "Bearer test-access") return r.method() === "GET" ? json([]) : json({ message: "JWT expired" }, 401);
+    const a = () => (r.postData() ? r.postDataJSON() : {});
+    const rpc = path.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
+
+    if (path === "/rest/v1/dl_dreams") return json(db.rows);
+    if (rpc === "dl_save_dream") {
+      const { p_id, p_doc, p_version, p_changed_at } = a();
+      if (JSON.stringify(p_doc).includes('"data:')) return err("Photos must be uploaded, not pasted into the dream.");
+      if (p_doc.id !== p_id) return err("This dream could not be saved.");
+      const cur = db.rows.find((x) => x.id === p_id);
+      if (!cur) { db.rows.push({ id: p_id, doc: p_doc, version: p_version, changed_at: p_changed_at, deleted: false }); return json(true); }
+      if (cur.deleted && p_version <= cur.version) return json(false);
+      if (!cur.deleted && (cur.version > p_version || (cur.version === p_version && cur.changed_at >= p_changed_at))) return json(false);
+      Object.assign(cur, { doc: p_doc, version: p_version, changed_at: p_changed_at, deleted: false });
+      return json(true);
+    }
+    if (rpc === "dl_delete_dream") {
+      const cur = db.rows.find((x) => x.id === a().p_id);
+      if (cur) Object.assign(cur, { doc: {}, deleted: true, version: Math.max(cur.version, a().p_version), changed_at: new Date().toISOString() });
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (rpc === "dl_delete_backup") { db.rows = []; return route.fulfill({ status: 204, body: "" }); }
+
+    if (path === "/storage/v1/object/list/dreamlive-media") {
+      const prefix = a().prefix as string;
+      return json([...db.files.keys()].filter((k) => k.startsWith(prefix)).map((k) => ({ name: k.slice(prefix.length) })));
+    }
+    if (path === "/storage/v1/object/sign/dreamlive-media") return json((a().paths as string[]).map((p) => ({ path: p, error: db.files.has(p) ? null : "not found", signedURL: db.files.has(p) ? `/object/sign/dreamlive-media/${p}?token=t` : null })));
+    if (path === "/storage/v1/object/dreamlive-media" && r.method() === "DELETE") {
+      for (const p of a().prefixes as string[]) db.files.delete(p);
+      return json([]);
+    }
+    const up = path.match(/^\/storage\/v1\/object\/dreamlive-media\/(.+)$/);
+    if (up && r.method() === "POST") {
+      const key = decodeURIComponent(up[1]);
+      if (!key.startsWith(`${ME}/ph_`)) return json({ message: "denied" }, 403);
+      if (db.files.has(key)) return json({ message: "Duplicate" }, 409);
+      db.files.set(key, r.postDataBuffer() ?? Buffer.alloc(0));
+      return json({ Key: key });
+    }
+    return r.method() === "GET" ? json([]) : json({});
+  });
+}
+
+const dream = (id: string, title: string, extra: Record<string, unknown> = {}) => {
+  const now = "2026-12-19T05:00:00.000Z";
+  return { id, category: "home", customCategory: "", title, why: WHY, targetDate: "2028-12-31", targetTime: "", timezone: "Asia/Kolkata", amount: "5000000",
+    affirmation: "", photo: "", personalPhoto: "", milestones: [], actions: [], progress: 0, status: "active", onWallpaper: true, achievedOn: "",
+    sort: 0, version: 1, createdAt: now, updatedAt: now, ...extra };
+};
+
+/** A phone (its own browser storage), signed in, sharing one fake database with the other phones. */
+async function phone(browser: Browser, db: Db, dreams: unknown[] = [], photos: Record<string, string> = {}) {
+  const ctx = await browser.newContext({ timezoneId: "Asia/Kolkata" });
+  const page = await ctx.newPage();
+  await fake(page, db);
+  await page.addInitScript(({ uid }) => {
+    localStorage.setItem("dilo-auth", JSON.stringify({ access_token: "test-access", refresh_token: "test-refresh", expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: uid, email: "sunita@example.com" } }));
+  }, { uid: ME });
+  await page.goto("/dreamlive/");
+  await page.evaluate(async ({ dreams, photos }) => {
+    localStorage.setItem("dilo-dreamlive:v1", JSON.stringify({ v: 1, dreams }));
+    const d = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open("dilo-dreamlive", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => ok(r.result); });
+    for (const [k, v] of Object.entries(photos)) await new Promise((ok) => { const t = d.transaction("photos", "readwrite"); t.objectStore("photos").put(v, k); t.oncomplete = ok; });
+    d.close();
+  }, { dreams, photos });
+  await page.reload();
+  return { page, close: () => ctx.close() };
+}
+
+const local = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("dilo-dreamlive:v1") ?? "{}").dreams ?? []);
+const photoOnPhone = (page: Page, key: string) => page.evaluate((k) => new Promise((ok) => { const r = indexedDB.open("dilo-dreamlive", 1); r.onsuccess = () => { const g = r.result.transaction("photos").objectStore("photos").get(k); g.onsuccess = () => ok(g.result ?? null); }; }), key);
+
+test("backup is off until turned on; then a second phone gets the same dreams and photos", async ({ browser }) => {
+  const db = newDb();
+  const a = await phone(browser, db, [dream("dr_goa001", "Our sea-facing home in Goa", { photo: "ph_goa001" })], { ph_goa001: PHOTO });
+  await expect(a.page.getByTestId("dl-backup-on")).toBeVisible();
+  expect(db.calls.filter((c) => c.includes("dl_dreams") || c.includes("dreamlive-media"))).toEqual([]); // nothing sent before consent
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("1 sent");
+  expect(db.rows).toHaveLength(1);
+  expect(JSON.stringify(db.rows[0].doc)).not.toContain("data:");
+  expect(db.rows[0].doc).toMatchObject({ title: "Our sea-facing home in Goa", photo: "ph_goa001", why: WHY });
+  expect([...db.files.keys()]).toEqual([`${ME}/ph_goa001`]);
+
+  const b = await phone(browser, db);
+  await b.page.getByTestId("dl-backup-on").click();
+  await expect(b.page.getByTestId("dl-sync-note")).toContainText("1 brought to this phone");
+  await expect(b.page.getByTestId("dl-title")).toHaveText("Our sea-facing home in Goa");
+  expect(await photoOnPhone(b.page, "ph_goa001")).toMatch(/^data:image\/png;base64,/);
+  await expect(b.page.getByTestId("dl-photo")).toBeVisible();
+  await a.close(); await b.close();
+});
+
+test("newer wins both ways; deletes and replaced photos reach the backup and the other phone", async ({ browser }) => {
+  const db = newDb();
+  const a = await phone(browser, db, [dream("dr_goa001", "Goa home", { photo: "ph_old001" }), dream("dr_car001", "Red car", { sort: 1 })], { ph_old001: PHOTO });
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("2 sent");
+  const b = await phone(browser, db);
+  await b.page.getByTestId("dl-backup-on").click();
+  await expect(b.page.getByTestId("dl-card")).toHaveCount(2);
+
+  // Phone B edits the Goa dream (new title, new photo): version 2.
+  await b.page.evaluate((photo) => {
+    const s = JSON.parse(localStorage.getItem("dilo-dreamlive:v1")!);
+    s.dreams = s.dreams.map((d: { id: string; version: number }) => (d.id === "dr_goa001" ? { ...d, title: "Goa sea home", photo: "ph_new001", version: 2, updatedAt: "2026-12-19T06:00:00.000Z" } : d));
+    localStorage.setItem("dilo-dreamlive:v1", JSON.stringify(s));
+    return new Promise((ok) => { const r = indexedDB.open("dilo-dreamlive", 1); r.onsuccess = () => { const t = r.result.transaction("photos", "readwrite"); t.objectStore("photos").put(photo, "ph_new001"); t.oncomplete = ok; }; });
+  }, PHOTO);
+  await b.page.getByTestId("dl-sync").click();
+  await expect(b.page.getByTestId("dl-sync-note")).toContainText("1 sent");
+  expect([...db.files.keys()].sort()).toEqual([`${ME}/ph_new001`]); // the replaced photo left the backup
+
+  // Phone A still has the old copy: syncing brings the new one and never sends the old one back.
+  await a.page.reload(); // opening the dashboard syncs by itself
+  await expect(a.page.getByText("Goa sea home")).toBeVisible();
+  expect(db.rows.find((r) => r.id === "dr_goa001")!.doc.title).toBe("Goa sea home");
+  expect(await photoOnPhone(a.page, "ph_new001")).toMatch(/^data:image/);
+
+  // Phone A deletes the car → tombstone → phone B loses it too.
+  await a.page.getByTestId("dl-card").filter({ hasText: "Red car" }).getByTestId("dl-delete").click();
+  await a.page.getByTestId("dl-delete-yes").click();
+  await a.page.getByTestId("dl-sync").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText(/backed up/i);
+  const car = db.rows.find((r) => r.id === "dr_car001")!;
+  expect(car).toMatchObject({ deleted: true, doc: {} });
+  await b.page.getByTestId("dl-sync").click();
+  await expect(b.page.getByTestId("dl-card")).toHaveCount(1);
+  expect((await local(b.page)).map((d: { id: string }) => d.id)).toEqual(["dr_goa001"]);
+  await a.close(); await b.close();
+});
+
+test("delete my backup empties the account but keeps the dreams on this phone; turning off stops syncing", async ({ browser }) => {
+  const db = newDb();
+  const a = await phone(browser, db, [dream("dr_goa001", "Goa home", { photo: "ph_goa001" })], { ph_goa001: PHOTO });
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("1 sent");
+  await a.page.getByTestId("dl-backup-delete").click();
+  await a.page.getByTestId("dl-backup-delete-yes").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("Backup deleted");
+  expect(db.rows).toHaveLength(0);
+  expect(db.files.size).toBe(0);
+  await expect(a.page.getByTestId("dl-card")).toHaveCount(1);
+  await expect(a.page.getByTestId("dl-backup-on")).toBeVisible();
+
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("1 sent");
+  await a.page.getByTestId("dl-backup-off").click();
+  const before = db.calls.length;
+  await a.page.reload();
+  await expect(a.page.getByTestId("dl-backup-on")).toBeVisible();
+  expect(db.calls.slice(before).filter((c) => c.includes("dl_dreams"))).toEqual([]);
+  await a.close();
+});
+
+test("signed out: a sign-in link that comes back here", async ({ page }) => {
+  await page.goto("/dreamlive/");
+  await expect(page.getByTestId("dl-backup-signin")).toHaveAttribute("href", "/login/?next=/dreamlive/");
+});
+
+test.describe("phone build", () => {
+  test.use({ baseURL: "http://localhost:4173" });
+  test("says backup lives on dilowish.com", async ({ page }) => {
+    await page.goto("/dreamlive/");
+    await expect(page.getByTestId("dl-backup-none")).toContainText("dilowish.com");
+  });
+});
