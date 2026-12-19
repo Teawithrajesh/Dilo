@@ -6,6 +6,10 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 19 Dec 2026)
 
+- **19 Dec — DreamLive 1-minute demo video (not in the repo, 6–7 MB).** Recorded from the phone build (main) with a
+  Playwright script, with a Hindi/Hinglish voiceover. The founder chose the reel-style voice "Raunak M" for all DILO
+  videos (DILO_decisions.md 11b). The founder's reference reel was someone else's voice, so it was not cloned.
+
 - **19 Dec — Storage safeguards + admin storage (same branch `dreamlive-7`, PR #106).** Founder: "admin board par storage
   dikhana laga do aur 1,2,3 point ok kro". (1) Backup photo copies ≤ 250 KB (big photos are re-made as a smaller JPEG for
   the backup; the phone keeps its own); (2) max 20 backup photos per person, extra ones stay on the phone with a note;
