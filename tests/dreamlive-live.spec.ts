@@ -88,6 +88,7 @@ test("dashboard link, home-screen help, no sideways scroll, and an empty state",
   await page.getByTestId("dl-live-link").click();
   await expect(page).toHaveURL(/\/dreamlive\/live\/\?id=dr_a/);
   await expect(page.getByTestId("dl-live-timer")).toBeVisible();
+  await expect(page.getByTestId("dl-live-edit")).toHaveAttribute("href", "/dreamlive/edit/?id=dr_a");
   await expect(page.getByTestId("dl-live-help")).toHaveCount(0);
   await page.getByTestId("dl-live-howto").click();
   await expect(page.getByTestId("dl-live-help")).toContainText("Add to Home screen");

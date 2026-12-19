@@ -137,6 +137,7 @@ export default function LiveCountdown() {
 
           {d.targetDate && <p className="mt-4 text-small text-white/85" data-testid="dl-live-date">{fmtDreamDate(d.targetDate)} · {d.targetTime ? fmtDreamTime(d.targetTime) : "12:00 AM"} ({d.timezone})</p>}
           {d.affirmation && <p className="mx-auto mt-4 max-w-md font-display text-body italic text-white/90">“{d.affirmation}”</p>}
+          <Link href={`/dreamlive/edit/?id=${d.id}`} className={`${pill} mt-5`} data-testid="dl-live-edit">✏️ Change photo, date or time</Link>
         </div>
 
         {dreams.length > 1 && (
