@@ -105,3 +105,35 @@ export const fmtDreamTime = (t: string) => {
 /** A one-tap affirmation in the user's own words (they can edit it). */
 export const suggestAffirmation = (title: string) =>
   title.trim() ? `Every day I take one more step toward ${title.trim().replace(/^my\s+/i, "my ")}.` : "Every day I take one more step toward my dream.";
+
+/** How far `zone` is ahead of UTC at instant `ms` (in ms). */
+function zoneOffset(zone: string, ms: number) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+  } catch { return 0; }
+}
+
+/** The moment the dream's date (and time, else midnight) arrives in its own time zone, as ms since 1970; null without a date. */
+export function targetInstant(d: Pick<Dream, "targetDate" | "targetTime" | "timezone">): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.targetDate)) return null;
+  const [h, m] = /^\d{2}:\d{2}$/.test(d.targetTime) ? d.targetTime.split(":").map(Number) : [0, 0];
+  const wall = Date.UTC(+d.targetDate.slice(0, 4), +d.targetDate.slice(5, 7) - 1, +d.targetDate.slice(8, 10), h, m);
+  // Two passes handle a daylight-saving change between "now" and the target.
+  let t = wall - zoneOffset(d.timezone, wall);
+  t = wall - zoneOffset(d.timezone, t);
+  return t;
+}
+
+export type TimeLeft = { state: "none" | "future" | "today" | "passed"; days: number; hours: number; minutes: number; seconds: number };
+
+/** A live countdown to the exact moment: days, hours, minutes, seconds. "today" = the moment came, and it is still that date there. */
+export function timeLeft(d: Pick<Dream, "targetDate" | "targetTime" | "timezone">, now = new Date()): TimeLeft {
+  const t = targetInstant(d);
+  if (t === null) return { state: "none", days: 0, hours: 0, minutes: 0, seconds: 0 };
+  const left = Math.floor((t - now.getTime()) / 1000);
+  if (left > 0) return { state: "future", days: Math.floor(left / 86400), hours: Math.floor(left / 3600) % 24, minutes: Math.floor(left / 60) % 60, seconds: left % 60 };
+  const c = countdown(d, now);
+  return { state: c.state === "today" ? "today" : "passed", days: c.state === "passed" ? c.days : 0, hours: 0, minutes: 0, seconds: 0 };
+}
