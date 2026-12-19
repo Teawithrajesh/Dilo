@@ -14,6 +14,27 @@ import { templateById } from "@/lib/invite/templates";
 // check on the server that the signed-in person is a DILO admin. Read-only, except an invitation's package
 // (allowed for admins while there is no payment, T7).
 
+type Store = { bucket: string; files: number; bytes: number; db_bytes: number; backup_people: number };
+// Supabase free plan: 1 GB for files, 500 MB for the database (checked 19 Dec 2026). Yellow from 70 %, red from 90 %.
+const FREE_FILES = 1024 ** 3;
+const FREE_DB = 500 * 1024 ** 2;
+const mb = (b: number) => (b >= 1024 ** 3 ? `${+(b / 1024 ** 3).toFixed(1)} GB` : b < 1024 ** 2 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 ** 2).toFixed(b < 100 * 1024 ** 2 ? 1 : 0)} MB`);
+
+function Meter({ label, used, of, id }: { label: string; used: number; of: number; id: string }) {
+  const pct = Math.min(100, (used / of) * 100);
+  const tone = pct >= 90 ? "bg-[#ff6b81]" : pct >= 70 ? "bg-gold" : "bg-[#5ee0a0]";
+  return (
+    <div className={card} data-testid={id}>
+      <p className="text-tiny text-white/65">{label}</p>
+      <p className="mt-1 font-display text-title font-extrabold">{mb(used)} <span className="text-small font-semibold text-white/65">of {mb(of)}</span></p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+        <div className={`h-full ${tone}`} style={{ width: `${Math.max(pct, 1)}%` }} />
+      </div>
+      <p className="mt-1 text-tiny text-white/65">{pct < 0.1 ? "under 0.1" : pct.toFixed(1)} % used{pct >= 90 ? " · almost full" : pct >= 70 ? " · getting full" : ""}</p>
+    </div>
+  );
+}
+
 type Overview = { accounts: number; communities: number; members: number; celebrations: number; invitations: number; invitations_published: number; rsvps: number; feedback: number; early_access: number; survey: number; open_reports: number };
 type Fb = { id: number; created_at: string; rating: number | null; kind: string | null; message: string; name: string | null; contact: string | null; source: string | null };
 type Ea = { id: number; created_at: string; email: string; name: string | null; city: string | null };
@@ -47,16 +68,17 @@ export function LiveAdmin() {
   const [ea, setEa] = useState<Ea[]>([]);
   const [sv, setSv] = useState<Sv[]>([]);
   const [inv, setInv] = useState<Inv[]>([]);
+  const [st, setSt] = useState<Store[]>([]);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
   async function load() {
     setErr("");
-    const [a, b, c, d, e, f] = await Promise.all([
+    const [a, b, c, d, e, f, g] = await Promise.all([
       rpc<Overview[]>("admin_overview"), rpc<City[]>("admin_city_demand"), rpc<Fb[]>("admin_feedback"),
-      rpc<Ea[]>("admin_early_access"), rpc<Sv[]>("admin_survey"), rpc<Inv[]>("admin_invitations"),
+      rpc<Ea[]>("admin_early_access"), rpc<Sv[]>("admin_survey"), rpc<Inv[]>("admin_invitations"), rpc<Store[]>("admin_storage"),
     ]);
-    const bad = [a, b, c, d, e, f].find((r) => !r.ok);
+    const bad = [a, b, c, d, e, f, g].find((r) => !r.ok);
     if (bad && !bad.ok) setErr(bad.error);
     if (a.ok) setO(a.value[0] ?? null);
     if (b.ok) setCities(b.value);
@@ -64,6 +86,7 @@ export function LiveAdmin() {
     if (d.ok) setEa(d.value);
     if (e.ok) setSv(e.value);
     if (f.ok) setInv(f.value);
+    if (g.ok) setSt(g.value);
   }
 
   useEffect(() => {
@@ -130,6 +153,22 @@ export function LiveAdmin() {
                 </div>
               ))}
             </dl>
+            <SectionTitle>Storage · जगह</SectionTitle>
+            {st.length === 0 ? <Empty text="Storage use could not be read." /> : (
+              <div data-testid="admin-storage">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Meter id="admin-storage-files" label="Photos & files" used={st.reduce((n, x) => n + Number(x.bytes), 0)} of={FREE_FILES} />
+                  <Meter id="admin-storage-db" label="Database" used={Number(st[0].db_bytes)} of={FREE_DB} />
+                </div>
+                <ul className={`${card} mt-3 space-y-1 text-small text-white/80`}>
+                  {st.map((x) => (
+                    <li key={x.bucket} className="flex justify-between gap-3"><span>{x.bucket}</span><span>{x.files} files · {mb(Number(x.bytes))}</span></li>
+                  ))}
+                  <li className="flex justify-between gap-3"><span>DreamLive backup users</span><span>{st[0].backup_people}</span></li>
+                </ul>
+                <p className="mt-2 text-tiny text-white/65">Limits are Supabase's free plan. DreamLive backup: up to 20 photos × 250 KB per person.</p>
+              </div>
+            )}
             <SectionTitle>शहर के हिसाब से · By city</SectionTitle>
             {cities.length === 0 ? <Empty text="No communities yet." /> : (
               <ul className="space-y-2">

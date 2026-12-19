@@ -62,7 +62,7 @@ select tests.ok((select count(*) from public.dl_dreams) = 0, 'dreamlive: delete 
 select set_config('request.jwt.claim.sub', :amit, false);
 select tests.ok((select count(*) from public.dl_dreams) = 1, 'dreamlive: and nobody else''s');
 reset role;
-select tests.ok((select file_size_limit = 409600 and not public from storage.buckets where id = 'dreamlive-media'), 'dreamlive media: private bucket, 400 KB');
+select tests.ok((select file_size_limit = 256000 and not public from storage.buckets where id = 'dreamlive-media'), 'dreamlive media: private bucket, 250 KB (0018)');
 
 \echo
 select format('%s passed, %s failed (dreamlive 0017)', count(*) filter (where ok), count(*) filter (where not ok)) as result from tests.results;

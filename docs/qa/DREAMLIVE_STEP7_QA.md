@@ -6,3 +6,6 @@
 4. Phone 1 पर एक सपना delete → Sync now → Phone 2 पर Sync now → वहाँ से भी हट जाए।
 5. **Delete my backup** → "Backup deleted"; phone के सपने बचे रहें।
 6. Sign out की हालत में: "Sign in to back up" बटन।
+7. **Admin board** (admin account) → Overview → **Storage · जगह**: "Photos & files … of 1 GB" और "Database … of 500 MB" दिखें।
+8. 400 KB वाली बड़ी photo वाला सपना backup करें → Sync ठीक हो (backup में छोटी copy जाती है, phone की photo वैसी ही रहती है)।
+9. 20 से ज़्यादा photos होने पर note: "… stays on this phone only (backup keeps up to 20 photos, 250 KB each)"।

@@ -6,6 +6,15 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 19 Dec 2026)
 
+- **19 Dec — Storage safeguards + admin storage (same branch `dreamlive-7`, PR #106).** Founder: "admin board par storage
+  dikhana laga do aur 1,2,3 point ok kro". (1) Backup photo copies ≤ 250 KB (big photos are re-made as a smaller JPEG for
+  the backup; the phone keeps its own); (2) max 20 backup photos per person, extra ones stay on the phone with a note;
+  (3) Admin → Overview → **Storage · जगह**: photos & files vs 1 GB, database vs 500 MB (green / yellow 70 % / red 90 %),
+  per-bucket files and size, DreamLive backup users. Migration `0018_dreamlive_limits_admin_storage.sql` (bucket limit
+  256000, `dl_media_room()` in the upload policy, admin-only `admin_storage()`): tested locally (10/10) and **APPLIED
+  live 19 Dec 2026** (checked: limit 256000, new upload policy, anon can't call admin_storage). Live use then: photos 3
+  files / 0.19 MB, database 13 MB.
+
 - **19 Dec — DreamLive step 7a (branch `dreamlive-7`) — backup & sync on the website.** Dashboard "☁️ Backup & sync":
   off until the signed-in person turns it on (consent text says notes, amount and photos are saved privately). Sync
   when the dashboard opens + "Sync now": newer copy wins both ways, deletes reach the other phones (tombstones),

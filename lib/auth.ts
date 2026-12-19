@@ -233,7 +233,7 @@ export async function publicRpc<T = unknown>(name: string, args: Record<string, 
 }
 
 /** Supabase Storage as the signed-in person (its own rules decide what is allowed). */
-export async function storageFetch(path: string, init: { method?: string; body?: BodyInit; json?: unknown; type?: string } = {}): Promise<AuthResult<unknown>> {
+export async function storageFetch(path: string, init: { method?: string; body?: BodyInit; json?: unknown; type?: string } = {}): Promise<AuthResult<unknown> & { status?: number }> {
   const s = await getSession();
   if (!s) return { ok: false, error: "Please sign in again." };
   try {
@@ -243,7 +243,7 @@ export async function storageFetch(path: string, init: { method?: string; body?:
       body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
     });
     const text = await res.text();
-    if (!res.ok) return { ok: false, error: res.status === 413 ? "That photo is too big. Please choose another." : "The photo could not be saved. Please try again." };
+    if (!res.ok) return { ok: false, status: res.status, error: res.status === 413 ? "That photo is too big. Please choose another." : "The photo could not be saved. Please try again." };
     return { ok: true, value: text ? JSON.parse(text) : null };
   } catch {
     return { ok: false, error: "No internet? Please check your connection and try again." };

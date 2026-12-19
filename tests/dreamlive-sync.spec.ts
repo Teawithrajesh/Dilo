@@ -63,6 +63,9 @@ async function fake(page: Page, db: Db) {
       const key = decodeURIComponent(up[1]);
       if (!key.startsWith(`${ME}/ph_`)) return json({ message: "denied" }, 403);
       if (db.files.has(key)) return json({ message: "Duplicate" }, 409);
+      // 0018: up to 250 KB per file, 20 files per person (bucket limit + insert policy).
+      if ((r.postDataBuffer()?.length ?? 0) > 256000) return json({ statusCode: "413", message: "The object exceeded the maximum allowed size" }, 400);
+      if ([...db.files.keys()].filter((k) => k.startsWith(`${ME}/`)).length >= 20) return json({ statusCode: "403", message: "new row violates row-level security policy" }, 400);
       db.files.set(key, r.postDataBuffer() ?? Buffer.alloc(0));
       return json({ Key: key });
     }
@@ -157,6 +160,34 @@ test("newer wins both ways; deletes and replaced photos reach the backup and the
   await expect(b.page.getByTestId("dl-card")).toHaveCount(1);
   expect((await local(b.page)).map((d: { id: string }) => d.id)).toEqual(["dr_goa001"]);
   await a.close(); await b.close();
+});
+
+test("backup copies are at most 250 KB (a big photo is made smaller) and 20 per person; extra photos stay on the phone", async ({ browser }) => {
+  const db = newDb();
+  // A noisy 420×420 PNG: far over 250 KB, like a big wallpaper photo.
+  const make = await browser.newPage();
+  const big = await make.evaluate(() => {
+    const c = document.createElement("canvas"); c.width = 420; c.height = 420;
+    const x = c.getContext("2d")!; const img = x.createImageData(420, 420);
+    for (let i = 0; i < img.data.length; i++) img.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+    x.putImageData(img, 0, 0); return c.toDataURL("image/png");
+  });
+  await make.close();
+  expect(Buffer.from(big.split(",")[1], "base64").length).toBeGreaterThan(256000);
+  const dreams = Array.from({ length: 21 }, (_, i) => dream(`dr_d${String(i).padStart(4, "0")}`, `Dream ${i}`, { sort: i, photo: `ph_p${String(i).padStart(4, "0")}` }));
+  const photos = Object.fromEntries(dreams.map((d, i) => [d.photo as string, i === 0 ? big : PHOTO]));
+  const a = await phone(browser, db, dreams, photos);
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("21 sent");
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("1 photo stays on this phone only (backup keeps up to 20 photos, 250 KB each)");
+  expect(db.rows).toHaveLength(21); // every dream is backed up
+  expect(db.files.size).toBe(20);
+  const first = db.files.get(`${ME}/ph_p0000`)!;
+  expect(first.length).toBeLessThanOrEqual(256000);
+  expect(first.subarray(0, 3).toString("hex")).toBe("ffd8ff"); // re-made as a JPEG
+  expect(await photoOnPhone(a.page, "ph_p0000")).toBe(big); // the phone keeps its own photo unchanged
+  expect(await photoOnPhone(a.page, "ph_p0020")).toBe(PHOTO);
+  await a.close();
 });
 
 test("delete my backup empties the account but keeps the dreams on this phone; turning off stops syncing", async ({ browser }) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { authEnabled, db, getSession, rpc, storageFetch, supabaseUrl } from "@/lib/auth";
+import { compressPhoto } from "@/lib/image";
 import { blankDream, deletePhoto, getPhoto, putPhotoAt, readDreams, readGone, writeDreams, writeGone } from "./store";
 import type { Dream } from "./types";
 
@@ -16,6 +17,9 @@ const ON = "dilo-dreamlive:sync";
 const LAST = "dilo-dreamlive:synced";
 const BUCKET = "dreamlive-media";
 const PHOTO_KEY = /^ph_[a-z0-9]{4,40}$/;
+/** Backup copies are at most 250 KB and 20 per person (founder, 19 Dec 2026); the database enforces both (0018). */
+export const BACKUP_PHOTO_MAX = 250 * 1024;
+export const BACKUP_PHOTO_LIMIT = 20;
 
 export const backupAvailable = () => authEnabled();
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -25,7 +29,7 @@ export const setBackupOn = (on: boolean) => set(ON, on ? "on" : null);
 export const lastSync = () => get(LAST);
 
 type Row = { id: string; doc: Partial<Dream>; version: number; changed_at: string; deleted: boolean };
-export type SyncResult = { ok: true; sent: number; received: number; removed: number } | { ok: false; error: string };
+export type SyncResult = { ok: true; sent: number; received: number; removed: number; phoneOnly: number } | { ok: false; error: string };
 
 const keysOf = (d: Dream) => [d.photo, d.personalPhoto, d.achievement?.photo ?? ""].filter((k) => PHOTO_KEY.test(k));
 const iso = (t: string) => { const n = Date.parse(t); return Number.isNaN(n) ? "1970-01-01T00:00:00.000Z" : new Date(n).toISOString(); };
@@ -44,13 +48,20 @@ async function listRemotePhotos(uid: string): Promise<Set<string> | null> {
   return new Set((r.value as { name: string }[]).map((x) => x.name).filter((n) => PHOTO_KEY.test(n)));
 }
 
-async function upload(uid: string, key: string): Promise<boolean> {
+/** "sent", "skip" (stays on this phone only: too big even after shrinking, or the 20-photo backup limit) or "fail". */
+async function upload(uid: string, key: string): Promise<"sent" | "skip" | "fail"> {
   const src = await getPhoto(key);
-  if (!src) return true; // nothing on this phone to send (the dream simply shows without it)
+  if (!src) return "sent"; // nothing on this phone to send (the dream simply shows without it)
   let blob: Blob;
-  try { blob = await (await fetch(src)).blob(); } catch { return false; }
+  try {
+    blob = await (await fetch(src)).blob();
+    if (blob.size > BACKUP_PHOTO_MAX) blob = await (await fetch(await compressPhoto(blob, 2160, BACKUP_PHOTO_MAX, 200 * 1024))).blob();
+  } catch { return "fail"; }
+  if (blob.size > BACKUP_PHOTO_MAX) return "skip";
   const r = await storageFetch(`object/${BUCKET}/${uid}/${key}`, { method: "POST", body: blob, type: blob.type || "image/jpeg" });
-  return r.ok;
+  if (r.ok) return "sent";
+  const status = r.ok ? 0 : r.status ?? 0;
+  return [400, 403, 413].includes(status) ? "skip" : "fail"; // the server said no (size or 20-photo limit), not a network problem
 }
 
 async function download(uid: string, keys: string[]) {
@@ -62,7 +73,7 @@ async function download(uid: string, keys: string[]) {
     try {
       const res = await fetch(`${supabaseUrl()}/storage/v1${x.signedURL}`);
       const blob = await res.blob();
-      if (!res.ok || !/^image\/(jpeg|png|webp)$/.test(blob.type) || blob.size > 409_600) continue; // only a real photo is kept
+      if (!res.ok || !/^image\/(jpeg|png|webp)$/.test(blob.type) || blob.size > BACKUP_PHOTO_MAX) continue; // only a real photo is kept
       const url = await new Promise<string>((ok, fail) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => fail(f.error); f.readAsDataURL(blob); });
       await putPhotoAt(x.path.split("/")[1], url);
     } catch { /* this photo comes next time */ }
@@ -86,7 +97,7 @@ async function run(): Promise<SyncResult> {
   const remote = new Map(rows.value.map((r) => [r.id, r]));
   const photos = await listRemotePhotos(uid);
   if (!photos) return { ok: false, error: "Your photos could not be checked. Please try again." };
-  let sent = 0, received = 0, removed = 0;
+  let sent = 0, received = 0, removed = 0, phoneOnly = 0;
 
   // 1. Dreams deleted on this phone → deleted in the backup.
   const gone = readGone();
@@ -103,7 +114,13 @@ async function run(): Promise<SyncResult> {
   const local = readDreams();
   const next = new Map(local.map((d) => [d.id, d]));
   const push = async (d: Dream): Promise<SyncResult | null> => {
-    for (const k of keysOf(d)) if (!photos.has(k)) { if (!(await upload(uid, k))) return { ok: false, error: "A photo could not be backed up. Please try again." }; photos.add(k); }
+    for (const k of keysOf(d)) {
+      if (photos.has(k)) continue;
+      if (photos.size >= BACKUP_PHOTO_LIMIT) { phoneOnly++; continue; } // the dream is backed up; this photo stays on this phone
+      const u = await upload(uid, k);
+      if (u === "fail") return { ok: false, error: "A photo could not be backed up. Please try again." };
+      if (u === "skip") phoneOnly++; else photos.add(k);
+    }
     const r = await rpc<boolean>("dl_save_dream", { p_id: d.id, p_doc: d, p_version: d.version, p_changed_at: iso(d.updatedAt) });
     if (!r.ok) return r;
     sent++;
@@ -142,7 +159,7 @@ async function run(): Promise<SyncResult> {
     if (r.ok) removed = extra.length;
   }
   set(LAST, new Date().toISOString());
-  return { ok: true, sent, received, removed };
+  return { ok: true, sent, received, removed, phoneOnly };
 }
 
 /** "Delete my backup": every photo, then every row. The dreams on this phone stay. */

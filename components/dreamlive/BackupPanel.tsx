@@ -25,7 +25,8 @@ export function BackupPanel({ onChange }: { onChange: () => void }) {
     setBusy(false);
     if (!r.ok) { setNote(r.error); return; }
     setLast(lastSync());
-    setNote(r.sent || r.received ? `✓ Backed up. ${r.sent} sent, ${r.received} brought to this phone.` : "✓ Everything is backed up.");
+    const only = r.phoneOnly ? ` ${r.phoneOnly} photo${r.phoneOnly > 1 ? "s stay" : " stays"} on this phone only (backup keeps up to 20 photos, 250 KB each).` : "";
+    setNote((r.sent || r.received ? `✓ Backed up. ${r.sent} sent, ${r.received} brought to this phone.` : "✓ Everything is backed up.") + only);
     if (r.received) onChange();
   };
 

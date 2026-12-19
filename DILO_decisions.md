@@ -48,6 +48,10 @@ The family calendar and reminders are already in the plan and need nothing new.
     - weekly in the pilot, daily once real users arrive (or Pro with daily backups), and always before a big change;
     - password-protected zips in two places (a laptop and a separate DILO Google account);
     - a test restore once a month.
+11a. **DreamLive backup limits (founder, 19 Dec 2026).** Backup copies of DreamLive photos are at most **250 KB** each
+    (the app makes a smaller JPEG copy; the photo on the phone may still be up to 400 KB, T23) and at most **20 backup photos
+    per person**; extra photos stay on that phone only (the dream itself is still backed up). The database enforces both
+    (migration 0018). The admin board shows storage use against the free plan (1 GB files, 500 MB database).
 12. **Account security.** Turn on two-step verification on Supabase, Cloudflare, the domain, email and the backup Google account.
 
 ## Templates business (founder's decisions, 9 Dec 2026)
