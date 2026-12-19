@@ -4,8 +4,15 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 18 Dec 2026)
+## Right now (updated 19 Dec 2026)
 
+- **19 Dec — DreamLive live countdown page (branch `dreamlive-live`).** Step 6 merged (PR #104). Founder asked for a
+  wallpaper whose countdown moves by itself on the website. Honest answer given: a website can't set or change the
+  wallpaper; it built instead `/dreamlive/live/?id=` (dashboard "⏳ Live countdown" on active dreams with a date):
+  full-screen dream photo, days · hours · minutes · seconds ticking every second to the exact date + time in the
+  dream's own time zone (`timeLeft`/`targetInstant` in `lib/dreamlive/types.ts`), today / passed / no-date wording,
+  ← → / swipe / arrow keys between active dreams, "Keep screen on" (Wake Lock, only where offered), Full screen,
+  "Put it on my home screen" steps (Android Chrome, iPhone Safari). No amount, why or personal photo. On the phone only.
 - **18 Dec — DreamLive step 6 (branch `dreamlive-6`) — Android: lock-screen fallback + device tests.** Step 5 merged
   (PR #103). App: **Lock-screen picture mode** (for phones whose lock screen ignores live wallpapers): puts a still
   dream picture on the lock screen only (`SET_WALLPAPER`, FLAG_LOCK), checks with JobScheduler every 15 min or the

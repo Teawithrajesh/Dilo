@@ -48,6 +48,7 @@ function Card({ d, first, last, ops }: { d: Dream; first: boolean; last: boolean
       </div>
       <div className="flex flex-wrap gap-2 border-t border-white/10 p-3">
         <Link href={`/dreamlive/edit/?id=${d.id}`} className={`${pill} bg-white text-navy`} data-testid="dl-edit">Edit</Link>
+        {d.status === "active" && d.targetDate && <Link href={`/dreamlive/live/?id=${d.id}`} className={pill} data-testid="dl-live-link">⏳ Live countdown</Link>}
         {d.status !== "archived" && <Link href={`/dreamlive/wallpaper/?id=${d.id}`} className={`${pill} bg-gradient-to-r from-pink to-orange border-transparent text-white`} data-testid="dl-wallpaper">🖼 Wallpaper</Link>}
         {(d.status === "active" || paused) && <>
           <button type="button" className={pill} onClick={() => ops.move(d.id, -1)} disabled={first} aria-label={`Move ${d.title} up`} data-testid="dl-up">↑</button>
