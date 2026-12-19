@@ -4,8 +4,16 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 18 Dec 2026)
+## Right now (updated 19 Dec 2026)
 
+- **19 Dec — DreamLive step 7a (branch `dreamlive-7`) — backup & sync on the website.** Dashboard "☁️ Backup & sync":
+  off until the signed-in person turns it on (consent text says notes, amount and photos are saved privately). Sync
+  when the dashboard opens + "Sync now": newer copy wins both ways, deletes reach the other phones (tombstones),
+  replaced photos leave the backup, "Delete my backup" (dreams stay on the phone), "Turn off". Migration
+  `0017_dreamlive.sql` (one private JSON row per dream, private `dreamlive-media` bucket, 50-dream limit, owner-only
+  functions) is **written and tested locally (30/30), NOT applied live** — needs the founder's approval before merge,
+  otherwise the live site's backup button would fail. Phone build shows "available on dilowish.com". PR #105 (live
+  countdown) was still open; it also got a "✏️ Change photo, date or time" link. Next: 7b (Android app sync).
 - **18 Dec — DreamLive step 6 (branch `dreamlive-6`) — Android: lock-screen fallback + device tests.** Step 5 merged
   (PR #103). App: **Lock-screen picture mode** (for phones whose lock screen ignores live wallpapers): puts a still
   dream picture on the lock screen only (`SET_WALLPAPER`, FLAG_LOCK), checks with JobScheduler every 15 min or the
