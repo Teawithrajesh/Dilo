@@ -6,6 +6,27 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 19 Dec 2026)
 
+- **19 Dec — DreamLive 1-minute demo video (kept out of the repo; `docs/demo/` is in .gitignore).** Recorded from the phone build (main) with a
+  Playwright script, with a Hindi/Hinglish voiceover. The founder chose the reel-style voice "Raunak M" for all DILO
+  videos (DILO_decisions.md 11b). The founder's reference reel was someone else's voice, so it was not cloned.
+
+- **19 Dec — Storage safeguards + admin storage (same branch `dreamlive-7`, PR #106).** Founder: "admin board par storage
+  dikhana laga do aur 1,2,3 point ok kro". (1) Backup photo copies ≤ 250 KB (big photos are re-made as a smaller JPEG for
+  the backup; the phone keeps its own); (2) max 20 backup photos per person, extra ones stay on the phone with a note;
+  (3) Admin → Overview → **Storage · जगह**: photos & files vs 1 GB, database vs 500 MB (green / yellow 70 % / red 90 %),
+  per-bucket files and size, DreamLive backup users. Migration `0018_dreamlive_limits_admin_storage.sql` (bucket limit
+  256000, `dl_media_room()` in the upload policy, admin-only `admin_storage()`): tested locally (10/10) and **APPLIED
+  live 19 Dec 2026** (checked: limit 256000, new upload policy, anon can't call admin_storage). Live use then: photos 3
+  files / 0.19 MB, database 13 MB.
+
+- **19 Dec — DreamLive step 7a (branch `dreamlive-7`) — backup & sync on the website.** Dashboard "☁️ Backup & sync":
+  off until the signed-in person turns it on (consent text says notes, amount and photos are saved privately). Sync
+  when the dashboard opens + "Sync now": newer copy wins both ways, deletes reach the other phones (tombstones),
+  replaced photos leave the backup, "Delete my backup" (dreams stay on the phone), "Turn off". Migration
+  `0017_dreamlive.sql` (one private JSON row per dream, private `dreamlive-media` bucket, 50-dream limit, owner-only
+  functions) was tested locally (30/30) and **APPLIED to the live project on 19 Dec 2026** (founder's approval; checked: RLS on,
+  anon can't read or save, no direct inserts, private 400 KB bucket, 0 rows). PR #106 can be merged. Phone build shows "available on dilowish.com". PR #105 (live
+  countdown) was still open; it also got a "✏️ Change photo, date or time" link. Next: 7b (Android app sync).
 - **19 Dec — DreamLive live countdown page (branch `dreamlive-live`).** Step 6 merged (PR #104). Founder asked for a
   wallpaper whose countdown moves by itself on the website. Honest answer given: a website can't set or change the
   wallpaper; it built instead `/dreamlive/live/?id=` (dashboard "⏳ Live countdown" on active dreams with a date):

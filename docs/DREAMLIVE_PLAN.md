@@ -109,6 +109,11 @@ preview and the installed wallpaper cannot drift apart.
 
 ## 5. Data model (migration `0017_dreamlive.sql`, not applied live without approval)
 
+> **19 Dec 2026, as built (step 7a):** simpler than the table below — `dl_dreams` keeps each dream as ONE private JSON
+> document (the same shape the phone keeps, ≤ 40 KB) with version + last-change time (newer wins, deletes leave a wiped
+> tombstone), and photos in the private `dreamlive-media` bucket (`<user id>/<photo key>`, ≤ 400 KB). No joins needed;
+> the Android manifest can be built from these rows in step 7b. The table below was the Phase-0 sketch.
+
 | Table | Key columns | Rules |
 |---|---|---|
 | `dl_dreams` | id uuid, owner_id, category, title (≤ 80), why (≤ 400), target_date, target_time, timezone, affirmation (≤ 160), amount (optional, private), progress 0–100, status (active/paused/achieved/archived), on_wallpaper bool, sort, version int, created_at, updated_at | owner-only RLS; max 50 per owner (trigger) |
@@ -245,7 +250,7 @@ actually tested.
 | 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) — **built 18 Dec** (test APK from GitHub Actions; not yet tried on a real phone; no Play Store). Static-mode fallback stays in step 6 |
 | 6 | Device tests + battery measurement + static-mode fallback — **built 18 Dec**: Lock-screen picture mode (JobScheduler, ≥ 15 min, off until turned on), Phone report (CPU time counters, no dream data), emulator tests in CI (Android 8 + 14). Real-phone tests and battery figures wait for the founder's phone reports (`docs/DREAMLIVE_DEVICES.md`) |
-| 7 | Account sync (manifest, cache, last-known-good) |
+| 7 | Account sync (manifest, cache, last-known-good) — **7a built 19 Dec (website)**: opt-in backup & sync, migration 0017 (one private JSON row per dream + private photo bucket; applied live 19 Dec 2026 with the founder's approval; 0018 adds backup limits — 250 KB per photo, 20 photos per person — and storage use on the admin board, also applied 19 Dec). **7b (Android app signs in and syncs instead of the pack)** next, needs internet permission in the app |
 | 8 | Manifestation tools (affirmations, gratitude, reflection, planner) |
 
 ## 14. Honest limits

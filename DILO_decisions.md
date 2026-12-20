@@ -48,6 +48,16 @@ The family calendar and reminders are already in the plan and need nothing new.
     - weekly in the pilot, daily once real users arrive (or Pro with daily backups), and always before a big change;
     - password-protected zips in two places (a laptop and a separate DILO Google account);
     - a test restore once a month.
+11a. **DreamLive backup limits (founder, 19 Dec 2026).** Backup copies of DreamLive photos are at most **250 KB** each
+    (the app makes a smaller JPEG copy; the photo on the phone may still be up to 400 KB, T23) and at most **20 backup photos
+    per person**; extra photos stay on that phone only (the dream itself is still backed up). The database enforces both
+    (migration 0018). The admin board shows storage use against the free plan (1 GB files, 500 MB database).
+11b. **Voice for DILO demo videos (founder, 19 Dec 2026): "Voice acha hai, esko memories kro".** Use the ElevenLabs
+    library voice **"Raunak M – Viral & Relatable Reel Voice"** (voice_id `oHxj8sUpVpscBK7Mmroq`), model
+    `eleven_multilingual_v2`, casual reel-style Hinglish in Devanagari ("यार…", "दबाओ", "Boom!", "try करो!").
+    It is a stock library voice that sounds like the reel style the founder liked; nobody's real voice is cloned.
+    ElevenLabs is on the free plan (10,000 credits a month; a 1-minute video ≈ 700 credits). Paid plan only with approval.
+    First video: the 1-minute DreamLive wallpaper demo (19 Dec 2026).
 12. **Account security.** Turn on two-step verification on Supabase, Cloudflare, the domain, email and the backup Google account.
 
 ## Templates business (founder's decisions, 9 Dec 2026)
