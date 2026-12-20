@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BackupPanel } from "@/components/dreamlive/BackupPanel";
 import { DreamPhoto, DreamShell } from "@/components/dreamlive/DreamShell";
 import { useDreams } from "@/lib/dreamlive/store";
 import { buildPack, packDreams } from "@/lib/dreamlive/pack";
@@ -122,7 +123,7 @@ export default function DreamLiveHome() {
         <p className="text-tiny font-semibold uppercase tracking-[0.25em] text-gold">DILO DreamLive</p>
         <h1 className="mt-2 font-display text-title font-extrabold">See your dreams. Live your dreams.</h1>
         <p className="mt-1 text-white/85" lang="hi">सपने देखिए, सपने जिइए।</p>
-        <p className="mt-3 text-small text-white/75">Private: your dreams are saved only on this phone. Nobody else sees them.</p>
+        <p className="mt-3 text-small text-white/75">Private: your dreams are saved on this phone (and in your account only if you turn on backup). Nobody else sees them.</p>
         <Link href="/dreamlive/edit/" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-gradient-to-r from-pink to-orange px-6 font-display font-bold text-white" data-testid="dl-new">＋ New dream · नया सपना</Link>
       </section>
 
@@ -157,6 +158,7 @@ export default function DreamLiveHome() {
           {list(archived)}
         </details>
       )}
+      {ready && <BackupPanel onChange={ops.reload} />}
       {ready && dreams.length > 0 && <AndroidPack dreams={dreams} />}
       <p className="mt-10 text-tiny text-white/60">DreamLive helps you picture your goals and plan small steps. It is not a promise that a dream will come true.</p>
     </DreamShell>

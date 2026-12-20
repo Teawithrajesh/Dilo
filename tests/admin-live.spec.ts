@@ -21,6 +21,10 @@ async function live(page: Page, admin: boolean) {
     if (rpc === "is_platform_admin") return json(admin);
     if (rpc?.startsWith("admin_") && !admin) return json({ message: "Not allowed." }, 400);
     if (rpc === "admin_overview") return json([{ accounts: 3, communities: 1, members: 2, celebrations: 0, invitations: 1, invitations_published: 1, rsvps: 4, feedback: 1, early_access: 2, survey: 1, open_reports: 0 }]);
+    if (rpc === "admin_storage") return json([
+      { bucket: "dreamlive-media", files: 4, bytes: 800 * 1024, db_bytes: 13 * 1024 ** 2, backup_people: 2 },
+      { bucket: "photos", files: 3, bytes: 190 * 1024, db_bytes: 13 * 1024 ** 2, backup_people: 2 },
+    ]);
     if (rpc === "admin_city_demand") return json([{ city: "jaipur", communities: 1, members: 2, weddings: 0, engagements: 0, birthdays: 0, anniversaries: 0, next_90_days: 0 }]);
     if (rpc === "admin_feedback") return json([{ id: 1, created_at: "2026-12-10T10:00:00Z", rating: 5, kind: "idea", message: "Very nice app", name: "Reena", contact: "reena@example.com", source: "landing" }]);
     if (rpc === "admin_early_access") return json([{ id: 1, created_at: "2026-12-09T10:00:00Z", email: "esha@example.com", name: "Esha", city: "Jaipur" }]);
@@ -43,6 +47,12 @@ test("a DILO admin sees the live dashboard: totals, invitations (change the pack
   await expect(page.getByTestId("live-admin")).toBeVisible();
   await expect(page.getByTestId("admin-overview")).toContainText("Accounts");
   await expect(page.getByTestId("admin-overview")).toContainText("3");
+  // Storage use against the free plan (1 GB files, 500 MB database), per bucket.
+  await expect(page.getByTestId("admin-storage-files")).toContainText("990 KB of 1 GB");
+  await expect(page.getByTestId("admin-storage-db")).toContainText("13.0 MB of 500 MB");
+  await expect(page.getByTestId("admin-storage-db")).toContainText("2.6 % used");
+  await expect(page.getByTestId("admin-storage")).toContainText("dreamlive-media4 files · 800 KB");
+  await expect(page.getByTestId("admin-storage")).toContainText("DreamLive backup users2");
   await expect(page.getByText("Jaipur").first()).toBeVisible();
 
   await page.getByTestId("admin-tab-invitations").click();

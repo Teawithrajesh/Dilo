@@ -13,3 +13,6 @@ android/.gradle/
 android/**/build/
 android/.kotlin/
 android/local.properties
+
+# Demo videos stay out of the repo (founder, 19 Dec 2026)
+docs/demo/
