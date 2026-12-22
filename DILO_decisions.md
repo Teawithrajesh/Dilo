@@ -159,6 +159,10 @@ T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo a
      "EARLY VERSION" instead of "DEMO DATA". The phone build (`preview/`) and the tests keep the demo unchanged. The live
      database had no demo accounts to delete (only one real account, which was kept).
 
+T25. **(22 Dec 2026) Splash: no "Tap to begin" line.** Founder (screenshot of dilowish.com): "Esmein likha hai dbayen
+     tab to begin esko htao". The splash `/` shows only the logo, the tagline "Connecting Hearts, Creating Happiness"
+     and "dilowish.com". The O is still the button that opens `/welcome/` (for screen readers it is "Enter DILO").
+
 T24. **(22 Dec 2026) DILO in Google search.** Founder: "dilo ko google mein search ke liye competable bnao". Only the
      live site (dilowish.com) may appear in Google, and only its public pages: `/welcome/` (the home page; the splash
      `/` points to it), `/invitations/`, `/studio/`, `/nimantran/`, `/early-access/`, `/privacy/` (list in
