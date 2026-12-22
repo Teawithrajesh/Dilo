@@ -6,6 +6,31 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Business Invitation Studio, step 3 of 3 (branch `biz-studio-3`, founder decisions T26 + T27).**
+  - **Saved in the DILO account (live site):** every business invitation (details, guests, photos) is saved in the
+    account automatically and opens on any phone after sign-in. The phone copy is written first, so the editor works
+    without internet; the account copy follows (`lib/biz/cloud.ts`).
+  - Status everywhere: editor "Saving to your account…" / "Saved to your account" / "Saved on this phone · goes to your
+    account when you're online" / "Slow internet…"; dashboard line + "✓ In your account" on each card.
+  - Newer wins (revision `rev` + time; the database refuses older copies). Changed on two phones → the other version
+    becomes "· this phone's copy" (nothing lost). The open invitation is never replaced while editing.
+    Delete → content wiped in the account at once → removed on other phones; unused photos leave the account.
+  - Photos: private bucket `biz-media`, `<user>/<photo hash>`, ≤ 200 KB, **20 per person** (founder: "20 photo rakho").
+    Extra photos stay on the phone and the app says so; another phone explains a missing photo.
+  - **Migration 0020 written, NOT applied** (`supabase/migrations/0020_business_invitations.sql`): table
+    `biz_invitations` (owner-only read, writes only via `biz_save_invitation` / `biz_delete_invitation` with
+    `auth.uid()`), payment-detail / amount rules checked by the database too, limits 20 invitations · 300 guests ·
+    450 KB · 500 rows. **Needs the founder's separate approval** before it runs on the live project.
+    Order: apply 0020 first, then merge the PR. (If merged before, nothing breaks or is lost: invitations stay on the
+    phone and the editor says "Saved on this phone · Something went wrong. Please try again.")
+  - Phone build (`preview/`) unchanged: "Saved on this phone" (demo, no Supabase).
+  - Tests (all really run): `npm run test:db` 0020: 46/46 (both migration orders, all older suites pass too);
+    `tests/biz-studio-3.spec.ts` 7 tests × phone + desktop pass (two phones, conflict copy, delete + photo cleanup,
+    slow internet 3.5 s per request, offline → online, lost reply, 20-photo limit, payment details refused);
+    the three business spec files with `--repeat-each=2`: 132 passed, 16 skipped, 0 failed;
+    full suite 869 passed, 0 failed, 15 skipped (14.8 min); contrast 16/16; secrets: none in 1211 files.
+  - Not done: a bulk "delete everything from my account" button (each invitation can be deleted); account photos of
+    a deleted DILO account are not removed automatically (same as the other buckets).
 - **22 Dec — PR #116 merged by the founder and checked live on dilowish.com.**
   - Cloudflare build on main (686df53c): success.
   - `/invitations/business/mine/`: 200, "noindex, nofollow", not in the sitemap. Signed out it shows

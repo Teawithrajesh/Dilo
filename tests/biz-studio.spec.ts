@@ -438,7 +438,8 @@ test.describe("live site", () => {
     await expect(page.getByTestId("biz-canvas")).toHaveAttribute("data-template", "biz-leadership");
     await expect(page.getByTestId("real-banner")).toBeVisible();
     await page.getByTestId("f-event-title").fill("Growth Seminar");
-    await expect(page.getByTestId("biz-saved")).toContainText("Saved on this");
+    // Live site: saved to the DILO account too (step 3; this fake account accepts nothing, so it keeps trying).
+    await expect(page.getByTestId("biz-saved")).toContainText("to your account");
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("dilo-biz:")));
     expect(keys).toEqual([`dilo-biz:${"22222222-2222-2222-2222-222222222222"}`]);
   });

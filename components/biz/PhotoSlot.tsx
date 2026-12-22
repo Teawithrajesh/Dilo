@@ -28,13 +28,17 @@ export function PhotoSlot({ slot, value, aspect, onChange, highlight = false }: 
   const [src, setSrc] = useState("");
   const [crop, setCrop] = useState(false);
   const [fresh, setFresh] = useState(false);
+  /** The invitation points to a photo that is not on this phone (it stayed on the phone where it was added). */
+  const [absent, setAbsent] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let on = true, url = "";
+    setAbsent(false);
     if (!value) { setMedia(undefined); setSrc(""); return; }
     void getMedia(value.id).then((m) => {
-      if (!on || !m) return;
+      if (!on) return;
+      if (!m) { setMedia(undefined); setSrc(""); setAbsent(true); return; }
       setMedia(m); url = URL.createObjectURL(m.blob); setSrc(url);
     });
     return () => { on = false; if (url) URL.revokeObjectURL(url); };
@@ -76,6 +80,7 @@ export function PhotoSlot({ slot, value, aspect, onChange, highlight = false }: 
           <p id={`${id}-hint`} className="text-tiny text-white/60" data-testid={`slot-${slot}-note`}>
             {busy ? "Optimizing the photo on your phone…"
               : media ? <>{media.orig && fresh ? <>{kb(media.orig.bytes)} → <b className="text-[#9be7b8]">{kb(media.bytes)}</b> · {Math.max(0, Math.round((1 - media.bytes / media.orig.bytes) * 100))}% smaller · </> : <>{kb(media.bytes)} · </>}{media.w}×{media.h} · {media.type.replace("image/", "").toUpperCase()}</>
+              : absent ? <span className="text-[#ffd9a8]">This photo is not on this phone (your account keeps up to 20 photos). Replace it here, or edit on the phone where it was added.</span>
               : "Optional. Leave it empty and the design closes the gap."}
           </p>
         </div>

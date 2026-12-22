@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { authEnabled, getSession } from "@/lib/auth";
+import { cloudState, onCloud, startCloud, type CloudState } from "@/lib/biz/cloud";
 import { picture } from "@/lib/biz/media";
 import { loadFonts, type Img } from "@/lib/biz/paint";
 import { photoRefs, type BizInvite } from "@/lib/biz/types";
@@ -16,6 +17,13 @@ export function useOwner(): { state: "loading" | "signin" | "ready"; owner: stri
     return () => { on = false; };
   }, []);
   return v;
+}
+
+/** The DILO account sync (live site, signed in): starts it for this page and re-renders when its state changes. */
+export function useCloud(owner: string, live: boolean): CloudState {
+  const st = useSyncExternalStore(onCloud, cloudState, cloudState);
+  useEffect(() => { if (live && owner) startCloud(owner); }, [live, owner]);
+  return st;
 }
 
 /** True once the invitation fonts are ready (the canvas can't wait for a font by itself). */

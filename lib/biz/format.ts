@@ -102,7 +102,7 @@ export function newBizInvite(templateId: string, categoryId = "custom"): BizInvi
     amount: { label: "Expected contribution", value: "" },
     recipients: [],
     style: { palette: t.palettes[0].id, background: t.backgrounds[0].id, ornament: t.ornaments[0].id, spacing: "balanced", labels: "en", qr: true, text: {} },
-    history: [{ at: now, what: "Created" }],
+    rev: 1, history: [{ at: now, what: "Created" }],
     createdAt: now, updatedAt: now,
   };
 }
@@ -141,3 +141,7 @@ export function problems(inv: BizInvite): Problem[] {
   if (BANNED_AMOUNT_WORDS.test(inv.amount.label)) out.push({ field: "amount.label", message: "DILO does not take payments, so the label cannot say paid or received. · DILO पैसे नहीं लेता।" });
   return out;
 }
+
+/** The problems that also keep an invitation out of the DILO account: the database refuses them too (migration 0020). */
+export const cloudProblem = (inv: BizInvite): string | undefined =>
+  problems(inv).find((p) => p.field.startsWith("amount.") || p.message.startsWith("Payment details"))?.message;
