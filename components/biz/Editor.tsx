@@ -1,0 +1,260 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { problems as findProblems } from "@/lib/biz/format";
+import { getDraft, saveDraft, saveThumb } from "@/lib/biz/store";
+import { persistent } from "@/lib/biz/media";
+import type { RenderResult } from "@/lib/biz/render";
+import { bizTemplateById } from "@/lib/biz/templates";
+import { STYLE_TARGETS, type BizInvite, type ElementId, type PhotoRef, type SlotId, type StyleTarget } from "@/lib/biz/types";
+import { BizCanvas } from "./BizCanvas";
+import { fieldId, setAt } from "./Fields";
+import { useFonts, useHistory, useImages, useOwner } from "./hooks";
+import { ContentPanel, DesignPanel, TARGET_NAMES, TextPanel, type Change } from "./Panels";
+import { ExportSheet, PreviewSheet } from "./Sheets";
+
+// The Business Invitation editor: live canvas preview (tap anything to edit it), form, design and text controls,
+// undo/redo, autosave on this device, previews, downloads and sharing.
+
+type Tab = "content" | "design" | "text";
+const MODE_KEY = "dilo-biz-mode";
+
+/** Where each part of the card is edited: the form section, the field to focus, the text style target. */
+const WHERE: Partial<Record<ElementId, { sec: string; field?: string; slot?: SlotId; target?: StyleTarget; name: string }>> = {
+  eyebrow: { sec: "event", field: "event.kind", target: "eyebrow", name: "Category line" },
+  greeting: { sec: "guest", field: "recipient.name", target: "greeting", name: "Greeting" },
+  title: { sec: "event", field: "event.title", target: "title", name: "Title" },
+  purpose: { sec: "event", field: "event.purpose", target: "purpose", name: "Description" },
+  details: { sec: "event", field: "event.date", target: "details", name: "Date, time & venue" },
+  speaker: { sec: "people", field: "speaker.name", target: "people", name: "Speaker" },
+  chief: { sec: "people", field: "chief.name", target: "people", name: "Chief guest" },
+  people: { sec: "people", field: "speaker.name", target: "people", name: "Speaker & guest" },
+  host: { sec: "host", field: "host.name", target: "host", name: "Organizer" },
+  logo: { sec: "host", slot: "logo", name: "Logo" },
+  notes: { sec: "more", field: "more.dress", target: "notes", name: "More details" },
+  extra: { sec: "more", slot: "extra", name: "Additional photo" },
+  venuePhoto: { sec: "venue", slot: "venue", name: "Venue photo" },
+  qr: { sec: "venue", field: "venue.map", name: "Map QR code" },
+};
+
+export function BizEditor({ id }: { id: string }) {
+  const who = useOwner();
+  const fonts = useFonts();
+  const [missing, setMissing] = useState(false);
+  const hist = useHistory<BizInvite | null>(null);
+  const inv = hist.value;
+  const images = useImages(inv);
+  const [tab, setTab] = useState<Tab>("content");
+  const [pro, setPro] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({ event: true });
+  const [selected, setSelected] = useState<ElementId | null>(null);
+  const [target, setTarget] = useState<StyleTarget>("title");
+  const [focusSlot, setFocusSlot] = useState<SlotId | null>(null);
+  const [sheet, setSheet] = useState<"" | "preview" | "export">("");
+  const [saved, setSaved] = useState<"" | "saving" | "saved" | string>("");
+  const [result, setResult] = useState<RenderResult | null>(null);
+  const [aspects, setAspects] = useState<Record<SlotId, number>>({ venue: 16 / 9, speaker: 1, chief: 1, extra: 4 / 3, logo: 2 });
+  const [onDevice, setOnDevice] = useState(true);
+  const what = useRef<string>("");
+  const edited = useRef(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const thumbTimer = useRef<number>(0);
+
+  // Load the draft once we know whose it is.
+  useEffect(() => {
+    if (who.state !== "ready") return;
+    const d = getDraft(who.owner, id);
+    if (!d) { setMissing(true); return; }
+    hist.reset(d);
+    try { setPro(localStorage.getItem(MODE_KEY) === "pro"); } catch { /* storage blocked */ }
+    void persistent().then(setOnDevice);
+  }, [who.state, who.owner, id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const change: Change = useCallback((next, group = "", label = "") => {
+    if (label) what.current = label;
+    hist.change((cur) => (cur ? (typeof next === "function" ? next(cur) : next) : cur), group);
+  }, [hist.change]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onSet = useCallback((path: string, value: string) => {
+    if (!edited.current) { edited.current = true; what.current ||= "Edited the details"; }
+    change((c) => setAt(c, path, value), path);
+  }, [change]);
+
+  const onPhoto = useCallback((slot: SlotId, ref: PhotoRef | undefined, label: string) => {
+    const path = slot === "venue" ? "venue.photo" : slot === "logo" ? "host.logo" : slot === "extra" ? "extra.photo" : `${slot}.photo`;
+    change((c) => setAt(c, path, ref), "", label);
+  }, [change]);
+
+  // Autosave on this device, shortly after each change. Undo/redo are saved too.
+  const first = useRef(true);
+  useEffect(() => {
+    if (!inv) return;
+    if (first.current) { first.current = false; return; }
+    setSaved("saving");
+    const t = window.setTimeout(() => {
+      const r = saveDraft(who.owner, inv, what.current || undefined);
+      what.current = "";
+      setSaved(r.ok ? "saved" : r.error);
+    }, 450);
+    return () => window.clearTimeout(t);
+  }, [inv, who.owner]);
+
+  // Undo / redo from the keyboard (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y), except while typing in a field.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || sheet) return;
+      const el = e.target as HTMLElement;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if (e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); hist.undo(); }
+      else if ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y") { e.preventDefault(); hist.redo(); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [hist.undo, hist.redo, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rendered = useCallback((r: RenderResult, c: HTMLCanvasElement) => {
+    setResult(r);
+    canvasRef.current = c;
+    // The crop view uses the exact frame each photo has in this design.
+    const a: Partial<Record<SlotId, number>> = {};
+    for (const b of r.boxes) {
+      const slot: SlotId | undefined = b.id === "venuePhoto" ? "venue" : b.id === "speaker" || b.id === "chief" || b.id === "extra" ? b.id : undefined;
+      if (slot && !a[slot] && b.h > 0) a[slot] = b.w / b.h;
+    }
+    setAspects((p) => ({ ...p, ...a }));
+    window.clearTimeout(thumbTimer.current);
+    thumbTimer.current = window.setTimeout(() => { if (canvasRef.current) void saveThumb(id, canvasRef.current); }, 1500);
+  }, [id]);
+
+  function select(el: ElementId | null) {
+    setSelected(el);
+    const w = el ? WHERE[el] : undefined;
+    if (!w) return;
+    if (w.target) setTarget(w.target);
+    if (tab !== "content" && !(tab === "text" && w.target)) setTab("content");
+    if (tab === "text" && w.target) return;
+    setOpen((o) => ({ ...o, [w.sec]: true }));
+    setFocusSlot(w.slot ?? null);
+    if (w.field) window.setTimeout(() => { const f = document.getElementById(fieldId(w.field!)); f?.focus({ preventScroll: true }); f?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
+  }
+
+  const problems = useMemo(() => (inv ? findProblems(inv) : []), [inv]);
+  const warnings = useMemo(() => {
+    const out: string[] = [];
+    if (!result) return out;
+    if (result.hidden.includes("extra")) out.push("There is a lot on this card, so the additional photo is hidden. Shorten some text, or try Landscape, to show it.");
+    if (result.hidden.includes("qr")) out.push("There is a lot on this card, so the map QR code is hidden. Shorten some text to show it.");
+    if (result.overflow) out.push("Some details don't fit on this design. Shorten or clear a few fields, or try Landscape.");
+    if (result.clipped) out.push("Some text was too long and ends with “…”. Shorten it to show all of it.");
+    if (!result.overflow && result.fit.t < 0.82) out.push("Text is getting small because the card is very full. Clearing a few fields will make it easier to read.");
+    return out;
+  }, [result]);
+
+  if (who.state === "signin") {
+    return (
+      <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-4 text-center text-white">
+        <div className="max-w-sm" data-testid="biz-signin">
+          <p className="font-display text-title font-extrabold">Please sign in</p>
+          <p className="mt-2 text-white/75">Business invitations are made in your DILO account. · अपने account में sign in करें।</p>
+          <Link href={`/login/?next=${encodeURIComponent(`/invitations/business/edit/?id=${id}`)}`} className="mt-5 inline-flex min-h-12 items-center rounded-full bg-orange px-6 font-display font-extrabold text-navy">Sign in with email</Link>
+        </div>
+      </main>
+    );
+  }
+  if (who.state === "loading" || (!inv && !missing)) return <main className="min-h-[calc(100dvh-2rem)] bg-navy" aria-busy="true" />;
+  if (missing || !inv) {
+    return (
+      <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-4 text-center text-white">
+        <div className="max-w-sm" data-testid="biz-missing">
+          <p className="font-display text-title font-extrabold">Invitation not found</p>
+          <p className="mt-2 text-white/75">It may have been deleted, or it was made on another phone.</p>
+          <Link href="/invitations/business/" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-orange px-6 font-display font-extrabold text-navy">Business invitations</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const tpl = bizTemplateById(inv.template);
+  const sel = selected ? WHERE[selected] : undefined;
+  const setMode = (p: boolean) => { setPro(p); if (!p && tab === "text") setTab("content"); try { localStorage.setItem(MODE_KEY, p ? "pro" : "simple"); } catch { /* storage blocked */ } };
+  const tabs: { id: Tab; name: string; hi: string }[] = [{ id: "content", name: "Content", hi: "जानकारी" }, { id: "design", name: "Design", hi: "डिज़ाइन" }, ...(pro ? [{ id: "text" as Tab, name: "Text style", hi: "टेक्स्ट" }] : [])];
+  const iconBtn = "grid h-11 w-11 place-items-center rounded-full border border-white/15 text-[1.15rem] disabled:opacity-35";
+
+  return (
+    <main className="min-h-[calc(100dvh-2rem)] bg-navy pb-24 text-white" data-testid="biz-editor">
+      <header className="sticky top-8 z-30 border-b border-white/10 bg-navy/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2">
+          <Link href="/invitations/business/" aria-label="Back to business invitations" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-[1.2rem]">‹</Link>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-small font-bold" data-testid="biz-title" title={tpl?.name}>{inv.event.title || "Untitled invitation"}</p>
+            <p className="truncate text-tiny text-white/55" role="status" data-testid="biz-saved">
+              {saved === "saving" ? "Saving…" : saved === "saved" || saved === "" ? `Saved on this ${onDevice ? "phone" : "visit only"}` : saved}
+            </p>
+          </div>
+          <button type="button" aria-label="Undo" title="Undo" disabled={!hist.canUndo} onClick={hist.undo} className={iconBtn} data-testid="biz-undo">↶</button>
+          <button type="button" aria-label="Redo" title="Redo" disabled={!hist.canRedo} onClick={hist.redo} className={iconBtn} data-testid="biz-redo">↷</button>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-6xl gap-5 px-3 pt-3 lg:grid-cols-[minmax(0,460px)_1fr] lg:gap-8 lg:px-6">
+        {/* Preview: sticky and compact on phones so it stays in view while typing. */}
+        <div className="sticky top-[5.75rem] z-20 -mx-3 border-b border-white/10 bg-navy px-3 pb-2 lg:border-0 lg:static lg:mx-0 lg:bg-transparent lg:px-0">
+          <div className="lg:sticky lg:top-28">
+            <BizCanvas inv={inv} images={images} fonts={fonts} selected={selected} onSelect={select} onRendered={rendered}
+              className={`mx-auto ${inv.format === "portrait" ? "w-[min(100%,calc(31dvh*0.8))] lg:w-full" : "w-[min(100%,calc(28dvh*1.25))] lg:w-full"}`} />
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={() => setSheet("preview")} className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-small font-bold" data-testid="biz-preview">Preview</button>
+              <button type="button" onClick={() => setSheet("export")} className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy" data-testid="biz-export">Download & share</button>
+            </div>
+            {sel && (
+              <p className="mt-2 text-center text-tiny text-white/70" data-testid="biz-selected">
+                Selected: <b>{sel.name}</b>{pro && sel.target && tab !== "text" && <> · <button type="button" className="underline" onClick={() => setTab("text")}>Style it</button></>}
+              </p>
+            )}
+            <p className="mt-1 hidden text-center text-tiny text-white/50 sm:block">Tap any part of the invitation to edit it.</p>
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          {warnings.length > 0 && (
+            <ul className="mb-3 space-y-2" data-testid="biz-warnings">
+              {warnings.map((w, i) => <li key={i} className="rounded-2xl border border-gold/30 bg-gold/10 p-3 text-small">{w}</li>)}
+            </ul>
+          )}
+          {problems.length > 0 && (
+            <p role="alert" className="mb-3 rounded-2xl border border-[#ff9b8a]/40 bg-[#ff9b8a]/10 p-3 text-small" data-testid="biz-problems">{problems[0].message}</p>
+          )}
+          {!onDevice && <p className="mb-3 rounded-2xl border border-white/15 p-3 text-small text-white/75">This browser is not keeping photos after you close it (private mode). Download your invitation before leaving.</p>}
+
+          <div className="flex items-center justify-between gap-2">
+            <div role="tablist" aria-label="Editor" className="flex gap-1 rounded-full bg-white/[0.06] p-1">
+              {tabs.map((t) => (
+                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`}
+                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-small font-bold ${tab === t.id ? "bg-white text-navy" : "text-white/75"}`}>
+                  {t.name}<span className="sr-only"> · {t.hi}</span>
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Editor mode" className="flex rounded-full border border-white/15 p-0.5 text-tiny font-bold">
+              <button type="button" aria-pressed={!pro} onClick={() => setMode(false)} className={`min-h-10 rounded-full px-3 ${!pro ? "bg-white/15" : "text-white/60"}`} data-testid="mode-simple">Simple</button>
+              <button type="button" aria-pressed={pro} onClick={() => setMode(true)} className={`min-h-10 rounded-full px-3 ${pro ? "bg-white/15" : "text-white/60"}`} data-testid="mode-pro">Pro</button>
+            </div>
+          </div>
+
+          <div className="mt-4" role="tabpanel">
+            {tab === "content" && (
+              <ContentPanel inv={inv} onSet={onSet} onPhoto={onPhoto} open={open} toggle={(s) => setOpen((o) => ({ ...o, [s]: !o[s] }))} problems={problems} aspects={aspects} focusSlot={focusSlot} />
+            )}
+            {tab === "design" && <DesignPanel inv={inv} change={change} pro={pro} images={images} fonts={fonts} />}
+            {tab === "text" && pro && <TextPanel inv={inv} change={change} target={STYLE_TARGETS.includes(target) ? target : "title"} setTarget={(t) => { setTarget(t); setSelected(t === "people" ? null : t); }} />}
+          </div>
+          {tab === "text" && <p className="mt-3 text-tiny text-white/50">Styling: {TARGET_NAMES[target]}</p>}
+        </div>
+      </div>
+
+      {sheet === "preview" && <PreviewSheet inv={inv} images={images} fonts={fonts} onClose={() => setSheet("")} onUseFormat={(f) => change((c) => ({ ...c, format: f }), "", f === "portrait" ? "Changed to portrait" : "Changed to landscape")} />}
+      {sheet === "export" && <ExportSheet inv={inv} images={images} problems={problems} warnings={warnings} onClose={() => setSheet("")} onDone={(w) => { saveDraft(who.owner, inv, w); }} />}
+    </main>
+  );
+}

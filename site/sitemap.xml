@@ -17,6 +17,11 @@
 <priority>0.7</priority>
 </url>
 <url>
+<loc>https://dilowish.com/invitations/business/</loc>
+<changefreq>weekly</changefreq>
+<priority>0.7</priority>
+</url>
+<url>
 <loc>https://dilowish.com/designs/</loc>
 <image:image>
 <image:loc>https://dilowish.com/designs/royal-heritage.jpg</image:loc>

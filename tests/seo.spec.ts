@@ -4,7 +4,7 @@ import { readFileSync, statSync } from "node:fs";
 // Google: only the live build (site/) may be indexed, and only its public pages. Reads the built files.
 const read = (p: string) => readFileSync(p, "utf8");
 const robotsMeta = (html: string) => html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? "";
-const PUBLIC = ["welcome", "invitations", "designs", "nimantran", "early-access", "privacy"];
+const PUBLIC = ["welcome", "invitations", "invitations/business", "designs", "nimantran", "early-access", "privacy"];
 
 test("live site: robots.txt allows crawling and points to the sitemap", () => {
   const r = read("site/robots.txt");
@@ -66,7 +66,7 @@ test("logo in Google: favicon sizes on the home page, favicon.ico, and a square 
 });
 
 test("live site: private and app pages stay out of search", () => {
-  for (const p of ["i", "home", "admin", "dreamlive", "studio/edit", "studio/view", "event", "profile", "settings", "signin", "login"]) {
+  for (const p of ["i", "home", "admin", "dreamlive", "studio/edit", "studio/view", "invitations/business/edit", "event", "profile", "settings", "signin", "login"]) {
     expect(robotsMeta(read(`site/${p}/index.html`)), p).toBe("noindex, nofollow");
   }
 });

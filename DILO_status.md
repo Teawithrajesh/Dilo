@@ -6,6 +6,25 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Business Invitation Studio, step 1 of 3 (branch `biz-studio-1`, founder decision T26).** New page
+  `/invitations/business/` inside the Invitation Studio (card "Business invitations · New" on `/invitations/`):
+  - 14 categories and five truly different editable designs: Signature Rose, Infinity Night, Royal Black Edition,
+    Himalayan Luxe, Leadership Signature.
+  - Editor `/invitations/business/edit/?id=` (noindex):
+    - form A–F, every field optional, empty fields disappear;
+    - tap the card to edit; Simple/Pro; text styles; undo/redo/reset;
+    - 4 photo slots + logo with crop & position;
+    - portrait 1080×1350 / landscape 1350×1080; previews (portrait, landscape, phone, full size);
+    - PNG/JPG/PDF; WhatsApp share (honest wording: never "delivered");
+    - payment guard blocks export; drafts + "My business invitations" (duplicate, delete with a question).
+  - Code: `lib/biz/*` (one canvas engine for preview and downloads), `components/biz/*`.
+  - Photos: made on the phone, ≤ 200 KB, WebP/JPEG; kept in IndexedDB.
+  - Drafts: localStorage `dilo-biz:<account>` (demo on the phone build). The live site needs sign-in.
+  - Tests: `tests/biz-studio.spec.ts`. Note: `docs/notes/business-invitations.md`.
+  - **Not yet:**
+    - Step 2: numbering, amount (information only), many recipients, dashboard.
+    - Step 3: save to the account, migration 0020 (needs separate approval), slow-net tests.
+    - Drafts stay on one device until step 3.
 - **22 Dec — Splash without "दबाएँ · Tap to begin" (branch `splash-no-hint`).** Founder asked to remove the line under
   the tagline (decision T25). Removed from `app/page.tsx`; the O still opens `/welcome/`. Splash + landing tests 38/38.
 - **22 Dec — Google Search Console done by the founder.** PR #110 checked live (favicon 48/96/192 + favicon.ico,
@@ -20,8 +39,8 @@ another session. This file is the shared memory: **read it at the start, update 
   disconnects. App: INTERNET + ACCESS_NETWORK_STATE, `dilodreamlive://connect` link (asks first), "Paste link",
   "Sync now", daily Wi-Fi job, last-known-good. **Migration `0019_dreamlive_wall.sql` APPLIED live on 22 Dec** (founder's
   approval; tested locally 16/16; checked live: private bucket, 300 KB, JPEG/JSON, 4 policies, own folder only).
-  "Connect the app" works on dilowish.com once PR #113 is merged. Not yet tried on a
-  real phone. Note: `docs/notes/dreamlive-step7b.md`. Next: merge PR #113, real-phone test, step 8.
+  **PR #113 merged by the founder (22 Dec)**, so "Connect the app" works on dilowish.com. Not yet tried on a
+  real phone. Note: `docs/notes/dreamlive-step7b.md`. Next: real-phone test, step 8.
 - **22 Dec — Logo in Google + index presence (branch `seo-logo`).** PR #109 merged and checked live: `/designs/`
   indexable, 27 pictures with alt text, sitemap has 7 pages + 31 pictures, all pictures load (200). Web search for
   `site:dilowish.com` found nothing yet (expected: the site was hidden until today). This branch: favicon 48/96/192 +

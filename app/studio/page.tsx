@@ -97,6 +97,17 @@ export default function Studio() {
           </div>
         </section>
 
+        <Link href="/invitations/business/" data-testid="studio-business"
+          className="mt-10 flex items-center gap-4 rounded-3xl border border-gold/30 bg-gradient-to-r from-gold/10 via-white/[0.03] to-transparent p-4 transition hover:border-gold/50">
+          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15 text-[1.5rem]">💼</span>
+          <span className="min-w-0 flex-1">
+            <span className="font-display font-bold">Business invitations</span> <span className="ml-1 rounded-full bg-gold/15 px-2 py-0.5 text-tiny font-bold text-[#ffd27a]">New</span>
+            <span className="block text-small text-white/70">Meetings, seminars, launches and grand openings: five premium editable designs.</span>
+            <span className="block text-tiny text-white/55" lang="hi">बिज़नेस मीटिंग, सेमिनार और उद्घाटन के invitation</span>
+          </span>
+          <span aria-hidden className="text-[1.3rem] text-white/60">→</span>
+        </Link>
+
         {live && signedIn && mine && mine.length > 0 && (
           <section className="mt-14" data-testid="studio-mine">
             <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">My invitations · मेरे निमंत्रण</h2>

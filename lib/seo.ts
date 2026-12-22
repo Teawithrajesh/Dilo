@@ -7,7 +7,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://dilowish.c
 export const INDEXABLE = process.env.NEXT_PUBLIC_SITE_INDEX === "1";
 
 /** Public pages listed in sitemap.xml and allowed in search results (paths end with "/", trailingSlash build). */
-export const PUBLIC_PAGES = ["/welcome/", "/invitations/", "/designs/", "/nimantran/", "/early-access/", "/privacy/"] as const;
+export const PUBLIC_PAGES = ["/welcome/", "/invitations/", "/invitations/business/", "/designs/", "/nimantran/", "/early-access/", "/privacy/"] as const;
 
 // Search words people in India use most (Google Trends, India, Dec 2025 – Dec 2026; see docs/SEO_KEYWORDS.md).
 // Only words for things DILO really does: no "video", "AI" or "printed card".
