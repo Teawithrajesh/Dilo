@@ -23,7 +23,13 @@ export const metadata: Metadata = {
   // Prototype: keep it out of search results.
   robots: { index: false, follow: false },
   icons: {
-    icon: [{ url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" }],
+    // Google shows this icon next to dilowish.com in search results: square, a multiple of 48 px (48, 96, 192).
+    icon: [
+      { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/favicon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
     apple: "/icons/apple-touch-icon.png",
   },
   openGraph: {

@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Logo in Google + index presence (branch `seo-logo`).** PR #109 merged and checked live: `/designs/`
+  indexable, 27 pictures with alt text, sitemap has 7 pages + 31 pictures, all pictures load (200). Web search for
+  `site:dilowish.com` found nothing yet (expected: the site was hidden until today). This branch: favicon 48/96/192 +
+  `/favicon.ico`, square logo (`/icons/icon-512.png`) and site name "DILO Wish" (also "DILO", "dilowish.com") in the
+  home page's structured data; `/studio/` → canonical `/invitations/`, removed from the sitemap. **Founder next:**
+  Google Search Console (`docs/GOOGLE_SEARCH_CONSOLE.md`): verify dilowish.com, submit the sitemap, request indexing.
 - **22 Dec — DILO pictures in Google Images (branch `seo-images`).** PR #108 (SEO) merged and checked live: robots.txt,
   sitemap, index/noindex and titles all correct on dilowish.com. New public page `/designs/`: a real picture of all
   27 invitation designs (`public/designs/*.jpg`, 19–53 KB each, 880 KB in all) with name, Hindi name, description,

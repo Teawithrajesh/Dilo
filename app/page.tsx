@@ -2,6 +2,7 @@ import { Glows } from "@/components/landing/Glows";
 import { OButton } from "@/components/OButton";
 import { AnimatedLogo } from "@/components/AnimatedLogo";
 import { KW, publicPage } from "@/lib/seo";
+import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 
 // The splash has almost no text, so search engines are pointed at /welcome/ (canonical) for the home page.
 export const metadata = publicPage("/welcome/", "DILO Wish · Wishlist app & digital invitation cards", "A private wishlist app for Indian families: make a gift wishlist for birthdays, engagements and weddings, create digital invitation cards online, and record who gave on a thank-you card. शादी का कार्ड, जन्मदिन और अपनों के सपने, मिलकर पूरे करें।", undefined, KW.home);
@@ -20,6 +21,7 @@ const DUST = Array.from({ length: 40 }, (_, i) => {
 export default function Splash() {
   return (
     <main className="relative flex min-h-[calc(100dvh-2rem)] flex-col items-center justify-center overflow-hidden bg-navy px-4 text-center text-white">
+      <SiteJsonLd />
       <Glows />
       <div aria-hidden className="pointer-events-none absolute inset-0" data-testid="splash-dust">
         {DUST.map((d, i) => (

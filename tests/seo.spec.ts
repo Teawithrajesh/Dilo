@@ -4,7 +4,7 @@ import { readFileSync, statSync } from "node:fs";
 // Google: only the live build (site/) may be indexed, and only its public pages. Reads the built files.
 const read = (p: string) => readFileSync(p, "utf8");
 const robotsMeta = (html: string) => html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? "";
-const PUBLIC = ["welcome", "invitations", "studio", "designs", "nimantran", "early-access", "privacy"];
+const PUBLIC = ["welcome", "invitations", "designs", "nimantran", "early-access", "privacy"];
 
 test("live site: robots.txt allows crawling and points to the sitemap", () => {
   const r = read("site/robots.txt");
@@ -24,6 +24,9 @@ test("live site: public pages are indexable with a canonical address and a descr
     expect(html, p).toContain(`<link rel="canonical" href="https://dilowish.com/${p}/"/>`);
     expect(html, p).toMatch(/<meta name="description" content="[^"]{40,}"/);
   }
+  // /studio/ is the same page as /invitations/: Google counts it once, under /invitations/.
+  expect(robotsMeta(read("site/studio/index.html"))).toBe("index, follow");
+  expect(read("site/studio/index.html")).toContain('<link rel="canonical" href="https://dilowish.com/invitations/"/>');
   // The splash points search engines at /welcome/.
   expect(read("site/index.html")).toContain('<link rel="canonical" href="https://dilowish.com/welcome/"/>');
   expect(read("site/welcome/index.html")).toContain('"@type":"Organization"');
@@ -45,6 +48,21 @@ test("Google Images: every design has a small picture, in the sitemap, with alt 
   }
   expect(sitemap).toContain("<image:loc>https://dilowish.com/nimantran/family.jpg</image:loc>");
   expect(read("site/nimantran/index.html")).toContain('alt="A family smiling together');
+});
+
+test("logo in Google: favicon sizes on the home page, favicon.ico, and a square logo in the structured data", () => {
+  for (const page of ["site/index.html", "site/welcome/index.html"]) {
+    const html = read(page);
+    for (const size of ["48x48", "96x96", "192x192"]) expect(html, `${page} ${size}`).toContain(`sizes="${size}"`);
+    const json = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "[]");
+    const org = json.find((x: { "@type": string }) => x["@type"] === "Organization");
+    const site = json.find((x: { "@type": string }) => x["@type"] === "WebSite");
+    expect(org.logo.url, page).toBe("https://dilowish.com/icons/icon-512.png");
+    expect(site.name, page).toBe("DILO Wish");
+    expect(site.url, page).toBe("https://dilowish.com/");
+  }
+  expect(statSync("site/favicon.ico").size).toBeGreaterThan(1000);
+  expect(statSync("site/icons/favicon-96.png").size).toBeGreaterThan(500);
 });
 
 test("live site: private and app pages stay out of search", () => {

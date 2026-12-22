@@ -171,6 +171,10 @@ T24. **(22 Dec 2026) DILO in Google search.** Founder: "dilo ko google mein sear
      design (`public/designs/<id>.jpg`, made from the real design by `scripts/design-images.mjs`; only the app's own
      buttons and banner are hidden in the picture), alt text = design name + occasion, and an image sitemap. Only
      DILO's own design pictures and brand images; never a customer's photo or invitation.
+     Then: "Logo bhi google mein dilowish.com ke sath dikhe" and "Google index mein presence bnao" → favicon in
+     48/96/192 px + `/favicon.ico`; Organization/WebSite data on the home page (`/` and `/welcome/`) with the square
+     app icon as logo; `/studio/` counts as `/invitations/` (same page, canonical) and left the sitemap. Google Search
+     Console needs the founder's own Google account: steps in `docs/GOOGLE_SEARCH_CONSOLE.md`.
 
 T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1–DL10), "सब recommended".** Plan:
      `docs/DREAMLIVE_PLAN.md`. DreamLive is the next big module; the Manifestation plan folds into it (Health after).
