@@ -42,3 +42,13 @@
   card design by DILO Wish") Google को बताता है कि तस्वीर में क्या है। Sitemap में भी सारी तस्वीरें लिखी हैं।
 - **सीखा:** Google तस्वीर देख नहीं सकता, उसका alt text और आसपास के शब्द पढ़ता है। तस्वीरें छोटी रखीं (हर एक 19–53 KB),
   ताकि page जल्दी खुले। किसी ग्राहक की photo या invitation कभी search में नहीं जाती।
+
+## बाद में जोड़ा: Google में logo और index presence
+- **Logo (favicon):** Google search result में site के पास जो छोटा logo दिखता है, वह favicon है। अब 48, 96 और 192 px
+  के favicon और `/favicon.ico` हैं (Google 48 के गुणज (multiple) वाले square icon चाहता है)।
+- **Site का नाम और logo (structured data):** home page (`/` और `/welcome/`) पर Google के लिए लिखा है: नाम "DILO Wish",
+  दूसरे नाम "DILO" और "dilowish.com", logo = square app icon (Google ऐसा logo चाहता है जो सफ़ेद background पर भी दिखे;
+  हमारे चौड़े logo के अक्षर सफ़ेद हैं, इसलिए square icon लिया)।
+- **एक page, एक पता:** `/studio/` और `/invitations/` पर एक ही page है। Google दो copies देखकर दोनों को कमज़ोर कर देता है,
+  इसलिए `/studio/` अब Google को बताता है "मेरा असली पता `/invitations/` है" (canonical), और sitemap से हटा।
+- **सीखा:** Google में आने का आख़िरी कदम founder के हाथ में है: Google Search Console (`docs/GOOGLE_SEARCH_CONSOLE.md`)।
