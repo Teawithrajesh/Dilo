@@ -9,7 +9,8 @@ another session. This file is the shared memory: **read it at the start, update 
 - **22 Dec — Google Search Console done by the founder.** PR #110 checked live (favicon 48/96/192 + favicon.ico,
   home page site name + square logo, `/studio/` → `/invitations/`). dilowish.com verified as a Domain property
   (Cloudflare added the TXT record; never delete it); sitemap `https://dilowish.com/sitemap.xml` submitted:
-  Success, 6 pages discovered. Request indexing for `/welcome/`, `/invitations/`, `/designs/`, `/nimantran/`.
+  Success, 6 pages discovered. Request indexing done (founder, 22 Dec) for `/welcome/`, `/invitations/`,
+  `/designs/`, `/nimantran/`: all four "Indexing requested".
   Next: check `site:dilowish.com` in a few days; Search Console → Pages shows what is indexed.
 - **22 Dec — Logo in Google + index presence (branch `seo-logo`).** PR #109 merged and checked live: `/designs/`
   indexable, 27 pictures with alt text, sitemap has 7 pages + 31 pictures, all pictures load (200). Web search for
