@@ -15,6 +15,8 @@ another session. This file is the shared memory: **read it at the start, update 
   Same PR: popular search words from Google Trends India (invitation card, wedding card, invitation card maker,
   grah pravesh invitation card +160%, wedding invitation website +250%) in titles/descriptions/keywords; hashtag
   list for posts in `docs/SEO_KEYWORDS.md`.
+- **22 Dec — PR #56 closed without merge (founder: "56 band kar do").** Its birthday photo and "opens at the top" fixes
+  are already in main in a newer form (`coverPhoto` + "Our Story", `InvitationRenderer.tsx` scrollTo). Branch kept.
 - **21 Dec — DILO Wish product film (kept out of the repo, `/home/user/dilo-videos/` in that session).** Real preview
   screens with a cursor and filled forms, voice "Raunak M" (excited + warm Hinglish), music `royal-ceremony`
   (Pixabay, alex-morgan). 4K and 1080p versions.
