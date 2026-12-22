@@ -6,6 +6,23 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — PR #118 merged by the founder and checked live on dilowish.com (step 3 of 3 is live).**
+  - Cloudflare build on main (45995dd7): success.
+  - Pages:
+    - `/invitations/business/`: 200, "index, follow", in the sitemap.
+    - `/mine/` and `/edit/`: 200, "noindex, nofollow".
+    - Signed out (real browser, 360px): all three ask to sign in, no sideways scroll, no errors.
+  - Live scripts:
+    - contain the step 3 code (`biz_save_invitation`, `biz_delete_invitation`, "Saved to your account",
+      "All saved in your DILO account", "this phone's copy", the 20-photo note);
+    - use only the publishable key (the "sb_secret_" text found there is the guard that refuses a secret key).
+  - The 7 step 3 tests were run against the **deployed** dilowish.com code (fake Supabase, nothing sent to the real
+    database): 7/7 passed: two phones, edit, delete, conflict copy, slow internet, offline, lost reply,
+    limits and payment rules.
+  - Live database: last migration 0020; 0 business invitations, 0 photos (nobody has used it yet).
+  - **Not done:** a real signed-in run on the live site with the real database. This container can't reach Supabase,
+    and no test account is used. First real use: the founder makes one invitation on one phone and opens it on
+    another.
 - **22 Dec — Migration 0020 applied to live Supabase** (founder: "0020 migration Supabase mein laga do").
   - Before: last migration 0019, no `biz_invitations` table, no `biz-media` bucket.
   - After: last migration `0020_business_invitations`. RLS is on; the only table policy is "owner reads"; the only table
