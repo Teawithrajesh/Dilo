@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // and every internal link. Runs once (phone project only); the widths are set inside each test.
 
 const WIDTHS = [360, 375, 390, 412, 430];
-const ROUTES = ["/", "/welcome/", "/invitations/", "/studio/", "/studio/view/?template=royal-heritage", "/home/", "/event/", "/profile/",
+const ROUTES = ["/", "/welcome/", "/invitations/", "/invitations/business/", "/invitations/business/edit/?id=missing", "/studio/", "/studio/view/?template=royal-heritage", "/home/", "/event/", "/profile/",
   "/settings/", "/notifications/", "/communities/", "/community/", "/daily/", "/daily/calendar/", "/daily/horoscope/", "/dreamlive/", "/dreamlive/edit/", "/dreamlive/wallpaper/", "/dreamlive/canvas/", "/dreamlive/achieved/", "/sparkles/",
   "/letter/", "/survey/", "/feedback/", "/early-access/", "/privacy/", "/login/", "/signin/", "/join/", "/onboarding/",
   "/celebrate/wedding/", "/celebrate/birthday/", "/i/?s=missing", "/thanks/", "/account/"];
