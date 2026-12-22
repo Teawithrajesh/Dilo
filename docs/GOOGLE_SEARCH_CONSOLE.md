@@ -1,5 +1,8 @@
 # DILO को Google में लाना: Google Search Console (founder के लिए)
 
+> **Done 22 Dec 2026:** dilowish.com verified (Domain property, Cloudflare ने TXT record खुद लगाया) और sitemap
+> "Success" (6 pages)। Cloudflare DNS का `google-site-verification` TXT record कभी न हटाएँ।
+
 Google Search Console Google का free tool है। इसमें अपनी site जोड़ने से Google जल्दी पढ़ता है, और दिखता है कि कौन से pages
 Google में आ गए। यह **आपके अपने Google account** से होता है; Claude इसे आपकी जगह नहीं कर सकता।
 
@@ -16,7 +19,8 @@ Google में आ गए। यह **आपके अपने Google account
 > site में जोड़ देगा। यह code secret नहीं है (page में सबको दिखता है)।
 
 ## 2. Sitemap भेजें
-Search Console → बाएँ menu → **Sitemaps** → लिखें `sitemap.xml` → **Submit**। Status "Success" आना चाहिए।
+Search Console → बाएँ menu → **Sitemaps** → पूरा पता लिखें `https://dilowish.com/sitemap.xml` (Domain property में
+सिर्फ़ `sitemap.xml` काफ़ी नहीं) → **Submit**। Status "Success" आना चाहिए।
 
 ## 3. ज़रूरी pages के लिए "Request indexing"
 ऊपर search box (URL inspection) में एक-एक करके डालें और **Request indexing** दबाएँ:
