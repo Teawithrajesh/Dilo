@@ -52,9 +52,6 @@ export default function Splash() {
         >
           Connecting Hearts,<br />Creating Happiness
         </p>
-        <p className="mt-6 text-tiny font-semibold uppercase tracking-[0.18em] text-white/65" data-testid="press-hint">
-          <span aria-hidden className="text-[#ffb36b]">⏻</span>&nbsp; दबाएँ · Tap to begin
-        </p>
       </div>
 
       <p className="absolute inset-x-0 bottom-5 text-tiny font-medium tracking-[0.25em] text-white/60">dilowish.com</p>

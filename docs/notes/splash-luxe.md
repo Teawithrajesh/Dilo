@@ -4,7 +4,7 @@
 - तीर, "TAP", mascot और दो extra lines splash से हटा दिए।
 - ⏻ के चारों ओर दो rings हैं, जो धीरे-धीरे साँस लेती हैं।
 - एक ही line है: *Connecting Hearts, Creating Happiness*, सुनहरे serif italic font में।
-- नीचे "⏻ दबाएँ · Tap to begin" और "dilowish.com" लिखा है। पीछे सुनहरे कण धीरे तैरते हैं।
+- नीचे सिर्फ़ "dilowish.com" लिखा है ("⏻ दबाएँ · Tap to begin" वाली line founder के कहने पर 22 Dec 2026 को हटाई गई)। पीछे सुनहरे कण धीरे तैरते हैं।
 - ⏻ दबाने पर DILO "ON" होता है: ring सुनहरी जलती है, ∞ में रोशनी की लकीर दौड़ती है, हल्की चमक आती है, फिर app खुलता है (लगभग 0.8 सेकंड)।
 
 **क्यों बनाया?**

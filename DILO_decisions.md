@@ -159,6 +159,10 @@ T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo a
      "EARLY VERSION" instead of "DEMO DATA". The phone build (`preview/`) and the tests keep the demo unchanged. The live
      database had no demo accounts to delete (only one real account, which was kept).
 
+T25. **(22 Dec 2026) Splash: no "Tap to begin" line.** Founder (screenshot of dilowish.com): "Esmein likha hai dbayen
+     tab to begin esko htao". The splash `/` shows only the logo, the tagline "Connecting Hearts, Creating Happiness"
+     and "dilowish.com". The O is still the button that opens `/welcome/` (for screen readers it is "Enter DILO").
+
 T24. **(22 Dec 2026) DILO in Google search.** Founder: "dilo ko google mein search ke liye competable bnao". Only the
      live site (dilowish.com) may appear in Google, and only its public pages: `/welcome/` (the home page; the splash
      `/` points to it), `/invitations/`, `/studio/`, `/nimantran/`, `/early-access/`, `/privacy/` (list in
@@ -184,6 +188,30 @@ T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1�
      ≤ 200 KB). Web image search and paid AI images come later, AI only with a cost estimate first. Starter visuals are
      designed backgrounds + the user's own photos; licensed stock photos later. Works without an account (saved on
      the phone); sign-in later for backup and sync. Name on screens: "DILO DreamLive · सपनों की दीवार".
+
+T26. **(22 Dec 2026) Business Invitation Studio ("DILO Premium Invitation Studio" master prompt).** Founder: five
+     real editable templates and a full working editor, built inside the existing DILO app (no separate site, nothing
+     existing broken). Not five static pictures. Founder's answers:
+     - **Three steps, one PR each, each approved before the next.**
+       - Step 1: 14 categories, five designs, editor, photo engine, live preview, PNG/JPG/PDF, WhatsApp share, drafts.
+       - Step 2: invitation numbering, amount field, one design → many personalised copies (auto-numbered),
+         My Invitations dashboard.
+       - Step 3: save to the account (migration 0020, separate approval), slow-network tests, 2/5/10 MB photo tests.
+     - **Account required on the live site**; the phone build works as a demo without sign-in.
+     - **Size 4:5:** portrait 1080×1350, landscape 1350×1080.
+     Rules:
+     - T15 ("no one-page static cards") does not apply to business invitations: these are one-page, editable,
+       downloadable cards.
+     - T20: app screens keep the brand colours. Designs may use their own palettes; Signature Rose uses Dream Rose /
+       Infinity Violet as its own palette.
+     - The amount field is information only. Never "Paid" or "Received"; DILO never takes payments. The payment guard
+       runs on every text field, and export is blocked while payment details are present.
+     - Every field is optional and empty fields disappear. Photo slots never show an empty box. Photos are made small
+       on the phone: frame size, never enlarged, WebP/JPEG at 75–82%, ≤ 200 KB, EXIF removed, duplicates stored once.
+     - Typography: Plus Jakarta Sans (headings), Inter (body), Noto Sans Devanagari (Hindi). The designs also use
+       Cormorant, Cinzel and Playfair for their own look.
+     - Sharing says only what is known: "the share menu opened". Never "delivered".
+     - Never stock photos of people; a person's own photos only.
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
