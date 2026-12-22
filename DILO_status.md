@@ -6,6 +6,16 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — PR #114 merged by the founder and checked live on dilowish.com.**
+  - Cloudflare build on main: success.
+  - `/invitations/business/`: 200, "index, follow", own canonical, and in the sitemap.
+  - In a real browser (phone size): 14 categories; 5 designs drawn with nothing spilling; all fonts loaded,
+    including Noto Sans Devanagari; no errors; no sideways scroll.
+  - Signed out, "Sign in & use" opens `/login/?next=…?use=<design>`.
+  - The "Business invitations" card shows on `/invitations/`.
+  - `/invitations/business/edit/` stays "noindex, nofollow".
+  - The editor was not tried signed in on the live site: no test account is used there.
+  - Next: Step 2 (numbering, amount, many recipients, dashboard) after the founder approves.
 - **22 Dec — Business Invitation Studio, step 1 of 3 (branch `biz-studio-1`, founder decision T26).** New page
   `/invitations/business/` inside the Invitation Studio (card "Business invitations · New" on `/invitations/`):
   - 14 categories and five truly different editable designs: Signature Rose, Infinity Night, Royal Black Edition,
