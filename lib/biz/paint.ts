@@ -113,6 +113,8 @@ export class Painter {
   dropped: string[] = [];
   /** Optional extras the engine switched off because the content is long ("extra" photo, "qr"). */
   hidden = new Set<string>();
+  /** Space taken by the invitation number (drawn last); the brand line moves aside from it. */
+  reserved: { x: number; y: number; w: number; h: number } | null = null;
   /** False (and noted) when a block from y to y+h would cross the column's bottom edge. */
   fits(what: string, y: number, h: number) {
     if (y + h <= this.limit + 1) return true;

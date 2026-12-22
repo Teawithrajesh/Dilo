@@ -3,6 +3,7 @@
 import type { Img } from "./paint";
 import { renderBiz, whoFor, type RenderResult, type Who } from "./render";
 import type { BizInvite } from "./types";
+import { zip } from "./zip";
 
 // Downloads and sharing. Every file is drawn by the same renderer as the live preview, only larger.
 //  PNG  2× (2160 × 2700 portrait): sharpest, for printing.
@@ -24,16 +25,21 @@ export function drawAt(inv: BizInvite, images: Map<string, Img>, scale: number, 
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The picture could not be made. Please try again."))), type, q));
 
-/** "Success Meet 2027" → "success-meet-2027-invitation". */
-export function fileBase(inv: BizInvite, who?: Who): string {
-  const s = `${inv.event.title || "invitation"}${who?.name ? ` ${who.name}` : ""}`.toLowerCase().normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-  return `${s || "dilo"}-invitation`;
+/** A file-name part: "Café Meet 2027" → "cafe-meet-2027", "श्री राजेश" stays readable (Hindi vowel signs kept). */
+export function slug(text: string, max: number): string {
+  return text.toLowerCase().normalize("NFKD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/, "");
 }
 
-export async function makeFile(kind: ExportKind, inv: BizInvite, images: Map<string, Img>, who: Who = whoFor(inv)): Promise<File> {
-  const { canvas, result } = drawAt(inv, images, SCALE[kind], who);
-  const name = `${fileBase(inv, who.name !== inv.recipient.name ? who : undefined)}.${kind}`;
+/** "Success Meet 2027" → "success-meet-2027-invitation". */
+export function fileBase(inv: BizInvite, who?: Who): string {
+  return `${slug(`${inv.event.title || "invitation"}${who?.name ? ` ${who.name}` : ""}`, 60) || "dilo"}-invitation`;
+}
+
+/** The invitation as a file. With `who` (a guest's copy), the guest's name goes in the file name. */
+export async function makeFile(kind: ExportKind, inv: BizInvite, images: Map<string, Img>, who?: Who): Promise<File> {
+  const { canvas, result } = drawAt(inv, images, SCALE[kind], who ?? whoFor(inv));
+  const name = `${fileBase(inv, who)}.${kind}`;
   if (kind === "png") return new File([await toBlob(canvas, "image/png")], name, { type: "image/png" });
   if (kind === "jpg") return new File([await toBlob(canvas, "image/jpeg", 0.9)], name, { type: "image/jpeg" });
   const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.92)).arrayBuffer());
@@ -105,4 +111,33 @@ export async function shareInvite(file: File, text: string): Promise<ShareOutcom
   download(file);
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   return "downloaded";
+}
+
+/** "004-arjun-mehta.jpg": the guest's number (or place in the list) and name. */
+export function guestFileName(inv: BizInvite, index: number, used: Set<string>): string {
+  const r = inv.recipients[index];
+  const who = whoFor(inv, index);
+  const num = slug(r.number?.trim() || String(r.seq || index + 1).padStart(3, "0"), 12) || String(index + 1);
+  const nm = slug(who.name, 40) || "guest";
+  let name = `${num}-${nm}.jpg`, k = 2;
+  while (used.has(name)) name = `${num}-${nm}-${k++}.jpg`;
+  used.add(name);
+  return name;
+}
+
+/** Every guest's invitation as a JPG (1080 px wide, the size WhatsApp shows), in one ZIP. Made on the phone, one by
+ *  one so the screen stays responsive; `stop.cancelled` ends it early (returns null). */
+export async function guestsZip(inv: BizInvite, images: Map<string, Img>, onProgress: (done: number, total: number) => void, stop: { cancelled: boolean }): Promise<File | null> {
+  const files: { name: string; data: Uint8Array }[] = [];
+  const used = new Set<string>();
+  const total = inv.recipients.length;
+  for (let i = 0; i < total; i++) {
+    if (stop.cancelled) return null;
+    const { canvas } = drawAt(inv, images, 1, whoFor(inv, i));
+    files.push({ name: guestFileName(inv, i, used), data: new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.88)).arrayBuffer()) });
+    canvas.width = canvas.height = 0; // free the memory now, not later
+    onProgress(i + 1, total);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return new File([zip(files)], `${fileBase(inv)}-guests.zip`, { type: "application/zip" });
 }

@@ -5,19 +5,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problems as findProblems } from "@/lib/biz/format";
 import { getDraft, saveDraft, saveThumb } from "@/lib/biz/store";
 import { persistent } from "@/lib/biz/media";
-import type { RenderResult } from "@/lib/biz/render";
+import { whoFor, type RenderResult } from "@/lib/biz/render";
+import { updateGuest } from "@/lib/biz/guests";
 import { bizTemplateById } from "@/lib/biz/templates";
 import { STYLE_TARGETS, type BizInvite, type ElementId, type PhotoRef, type SlotId, type StyleTarget } from "@/lib/biz/types";
 import { BizCanvas } from "./BizCanvas";
 import { fieldId, setAt } from "./Fields";
 import { useFonts, useHistory, useImages, useOwner } from "./hooks";
+import { GuestsPanel } from "./Guests";
 import { ContentPanel, DesignPanel, TARGET_NAMES, TextPanel, type Change } from "./Panels";
 import { ExportSheet, PreviewSheet } from "./Sheets";
 
 // The Business Invitation editor: live canvas preview (tap anything to edit it), form, design and text controls,
 // undo/redo, autosave on this device, previews, downloads and sharing.
 
-type Tab = "content" | "design" | "text";
+type Tab = "content" | "design" | "guests" | "text";
 const MODE_KEY = "dilo-biz-mode";
 
 /** Where each part of the card is edited: the form section, the field to focus, the text style target. */
@@ -36,6 +38,8 @@ const WHERE: Partial<Record<ElementId, { sec: string; field?: string; slot?: Slo
   extra: { sec: "more", slot: "extra", name: "Additional photo" },
   venuePhoto: { sec: "venue", slot: "venue", name: "Venue photo" },
   qr: { sec: "venue", field: "venue.map", name: "Map QR code" },
+  amount: { sec: "amount", field: "amount.value", name: "Amount" },
+  number: { sec: "", name: "Invitation number" },
 };
 
 export function BizEditor({ id }: { id: string }) {
@@ -56,6 +60,8 @@ export function BizEditor({ id }: { id: string }) {
   const [result, setResult] = useState<RenderResult | null>(null);
   const [aspects, setAspects] = useState<Record<SlotId, number>>({ venue: 16 / 9, speaker: 1, chief: 1, extra: 4 / 3, logo: 2 });
   const [onDevice, setOnDevice] = useState(true);
+  /** The guest whose copy is shown (null = the main card). */
+  const [guestId, setGuestId] = useState<string | null>(null);
   const what = useRef<string>("");
   const edited = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -68,6 +74,7 @@ export function BizEditor({ id }: { id: string }) {
     if (!d) { setMissing(true); return; }
     hist.reset(d);
     try { setPro(localStorage.getItem(MODE_KEY) === "pro"); } catch { /* storage blocked */ }
+    if (new URLSearchParams(window.location.search).get("tab") === "guests") setTab("guests");
     void persistent().then(setOnDevice);
   }, [who.state, who.owner, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -131,6 +138,7 @@ export function BizEditor({ id }: { id: string }) {
     setSelected(el);
     const w = el ? WHERE[el] : undefined;
     if (!w) return;
+    if (el === "number") { setTab("guests"); return; }
     if (w.target) setTarget(w.target);
     if (tab !== "content" && !(tab === "text" && w.target)) setTab("content");
     if (tab === "text" && w.target) return;
@@ -176,9 +184,12 @@ export function BizEditor({ id }: { id: string }) {
   }
 
   const tpl = bizTemplateById(inv.template);
+  const gi = guestId ? inv.recipients.findIndex((r) => r.id === guestId) : -1;
+  const viewWho = gi >= 0 ? whoFor(inv, gi) : undefined;
+  const log = (w: string) => saveDraft(who.owner, inv, w);
   const sel = selected ? WHERE[selected] : undefined;
   const setMode = (p: boolean) => { setPro(p); if (!p && tab === "text") setTab("content"); try { localStorage.setItem(MODE_KEY, p ? "pro" : "simple"); } catch { /* storage blocked */ } };
-  const tabs: { id: Tab; name: string; hi: string }[] = [{ id: "content", name: "Content", hi: "जानकारी" }, { id: "design", name: "Design", hi: "डिज़ाइन" }, ...(pro ? [{ id: "text" as Tab, name: "Text style", hi: "टेक्स्ट" }] : [])];
+  const tabs: { id: Tab; name: string; hi: string }[] = [{ id: "content", name: "Content", hi: "जानकारी" }, { id: "design", name: "Design", hi: "डिज़ाइन" }, { id: "guests", name: "Guests", hi: "मेहमान" }, ...(pro ? [{ id: "text" as Tab, name: "Text", hi: "टेक्स्ट स्टाइल" }] : [])];
   const iconBtn = "grid h-11 w-11 place-items-center rounded-full border border-white/15 text-[1.15rem] disabled:opacity-35";
 
   return (
@@ -201,8 +212,14 @@ export function BizEditor({ id }: { id: string }) {
         {/* Preview: sticky and compact on phones so it stays in view while typing. */}
         <div className="sticky top-[5.75rem] z-20 -mx-3 border-b border-white/10 bg-navy px-3 pb-2 lg:border-0 lg:static lg:mx-0 lg:bg-transparent lg:px-0">
           <div className="lg:sticky lg:top-28">
-            <BizCanvas inv={inv} images={images} fonts={fonts} selected={selected} onSelect={select} onRendered={rendered}
+            <BizCanvas inv={inv} images={images} fonts={fonts} selected={selected} onSelect={select} onRendered={rendered} who={viewWho}
               className={`mx-auto ${inv.format === "portrait" ? "w-[min(100%,calc(31dvh*0.8))] lg:w-full" : "w-[min(100%,calc(28dvh*1.25))] lg:w-full"}`} />
+            {viewWho && (
+              <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-center text-tiny text-white/80" data-testid="biz-viewing">
+                <span>Copy for <b>{viewWho.name}</b>{viewWho.number && <> · {viewWho.number}</>}</span>
+                <button type="button" className="min-h-8 underline" onClick={() => setGuestId(null)} data-testid="biz-viewing-main">Show main card</button>
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
               <button type="button" onClick={() => setSheet("preview")} className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-small font-bold" data-testid="biz-preview">Preview</button>
               <button type="button" onClick={() => setSheet("export")} className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-5 text-small font-extrabold text-navy" data-testid="biz-export">Download & share</button>
@@ -227,11 +244,11 @@ export function BizEditor({ id }: { id: string }) {
           )}
           {!onDevice && <p className="mb-3 rounded-2xl border border-white/15 p-3 text-small text-white/75">This browser is not keeping photos after you close it (private mode). Download your invitation before leaving.</p>}
 
-          <div className="flex items-center justify-between gap-2">
-            <div role="tablist" aria-label="Editor" className="flex gap-1 rounded-full bg-white/[0.06] p-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" aria-label="Editor" className="flex gap-0.5 rounded-full bg-white/[0.06] p-1">
               {tabs.map((t) => (
                 <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`}
-                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-small font-bold ${tab === t.id ? "bg-white text-navy" : "text-white/75"}`}>
+                  className={`inline-flex min-h-11 items-center rounded-full px-3 text-small font-bold sm:px-4 ${tab === t.id ? "bg-white text-navy" : "text-white/75"}`}>
                   {t.name}<span className="sr-only"> · {t.hi}</span>
                 </button>
               ))}
@@ -247,14 +264,16 @@ export function BizEditor({ id }: { id: string }) {
               <ContentPanel inv={inv} onSet={onSet} onPhoto={onPhoto} open={open} toggle={(s) => setOpen((o) => ({ ...o, [s]: !o[s] }))} problems={problems} aspects={aspects} focusSlot={focusSlot} />
             )}
             {tab === "design" && <DesignPanel inv={inv} change={change} pro={pro} images={images} fonts={fonts} />}
+            {tab === "guests" && <GuestsPanel inv={inv} change={change} images={images} problems={problems} guestId={gi >= 0 ? guestId : null} onView={setGuestId} onLog={log} />}
             {tab === "text" && pro && <TextPanel inv={inv} change={change} target={STYLE_TARGETS.includes(target) ? target : "title"} setTarget={(t) => { setTarget(t); setSelected(t === "people" ? null : t); }} />}
           </div>
           {tab === "text" && <p className="mt-3 text-tiny text-white/50">Styling: {TARGET_NAMES[target]}</p>}
         </div>
       </div>
 
-      {sheet === "preview" && <PreviewSheet inv={inv} images={images} fonts={fonts} onClose={() => setSheet("")} onUseFormat={(f) => change((c) => ({ ...c, format: f }), "", f === "portrait" ? "Changed to portrait" : "Changed to landscape")} />}
-      {sheet === "export" && <ExportSheet inv={inv} images={images} problems={problems} warnings={warnings} onClose={() => setSheet("")} onDone={(w) => { saveDraft(who.owner, inv, w); }} />}
+      {sheet === "preview" && <PreviewSheet inv={inv} images={images} fonts={fonts} who={viewWho} onClose={() => setSheet("")} onUseFormat={(f) => change((c) => ({ ...c, format: f }), "", f === "portrait" ? "Changed to portrait" : "Changed to landscape")} />}
+      {sheet === "export" && <ExportSheet inv={inv} images={images} problems={problems} warnings={warnings} who={viewWho} onClose={() => setSheet("")}
+        onDone={(w, shared) => { if (shared && gi >= 0) change((c) => updateGuest(c, guestId!, { sharedAt: new Date().toISOString() }), "", w); else log(w); }} />}
     </main>
   );
 }

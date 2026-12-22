@@ -6,6 +6,28 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Business Invitation Studio, step 2 of 3 (branch `biz-studio-2`, founder decision T26).**
+  - **Numbers:** new Guests tab in the editor. Numbering on/off, wording presets (`INVITE NO.`, `No.`, `VIP PASS`,
+    `निमंत्रण क्रमांक`) or own wording with `{n}`, first number, corner.
+    The number pill has a soft backing; the "Created with DILO" line steps aside from it.
+  - **Amount · राशि (information only):** new Content section. Digits only, shown as ₹2,50,000.
+    Says clearly that DILO does not collect, receive or check payments; "paid/received" labels are refused.
+  - **Many guests, one design:** add one by one or paste a list (`Name | personal line`), up to 300.
+    - Each guest has their own name, greeting, message and number (`seq`, never changes when someone is removed;
+      "renumber 1…N" asks first, undo works).
+    - View a guest's copy on the card; Share their copy (marks "Share opened", never "sent/delivered");
+      the Download & share sheet works on the guest being viewed.
+    - Download all (ZIP): one JPG per guest (1080×1350), e.g. `001-mr-arjun-mehta.jpg`, Hindi names kept.
+      Made on the phone with a small store-only ZIP writer (`lib/biz/zip.ts`), with progress and Stop.
+  - **Dashboard** `/invitations/business/mine/` (noindex): stats, search (also by guest name), filters
+    (upcoming / past / no date / starred), sort, date + days left, guests + number range, activity list;
+    Edit, Guests (opens the Guests tab), Duplicate, Star (not counted as an edit), Delete with a question.
+    The business page shows the 3 latest and links to it.
+  - Also fixed: Hindi titles in download file names lost their vowel signs (now kept).
+  - Code: `lib/biz/guests.ts`, `lib/biz/zip.ts`, `components/biz/Guests.tsx`, `components/biz/Thumb.tsx`,
+    `app/invitations/business/mine/`. Tests: `tests/biz-studio-2.spec.ts`. Note: `docs/notes/business-invitations.md`.
+  - **Not yet (step 3, needs approval):** save to the account (migration 0020, separate approval), open on another
+    phone, slow-network tests. Until then everything stays on one device.
 - **22 Dec — PR #114 merged by the founder and checked live on dilowish.com.**
   - Cloudflare build on main: success.
   - `/invitations/business/`: 200, "index, follow", own canonical, and in the sitemap.

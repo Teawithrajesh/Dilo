@@ -5,6 +5,7 @@ import { download, makeFile, shareInvite, SCALE, type ExportKind } from "@/lib/b
 import type { Problem } from "@/lib/biz/format";
 import { kb } from "@/lib/biz/photo";
 import type { Img } from "@/lib/biz/paint";
+import type { Who } from "@/lib/biz/render";
 import { SIZE, type BizFormat, type BizInvite } from "@/lib/biz/types";
 import { BizCanvas } from "./BizCanvas";
 
@@ -32,7 +33,7 @@ function Sheet({ title, onClose, children, testId }: { title: string; onClose: (
 type View = "portrait" | "landscape" | "phone" | "full";
 
 /** Portrait, landscape, how it looks on a phone, and the full-size picture (to check sharpness). */
-export function PreviewSheet({ inv, images, fonts, onClose, onUseFormat }: { inv: BizInvite; images: Map<string, Img>; fonts: boolean; onClose: () => void; onUseFormat: (f: BizFormat) => void }) {
+export function PreviewSheet({ inv, images, fonts, onClose, onUseFormat, who }: { inv: BizInvite; images: Map<string, Img>; fonts: boolean; onClose: () => void; onUseFormat: (f: BizFormat) => void; who?: Who }) {
   const [view, setView] = useState<View>(inv.format);
   const asFormat = (f: BizFormat) => (inv.format === f ? inv : { ...inv, format: f });
   const tabs: { id: View; name: string }[] = [{ id: "portrait", name: "Portrait" }, { id: "landscape", name: "Landscape" }, { id: "phone", name: "On a phone" }, { id: "full", name: "Full size" }];
@@ -47,7 +48,7 @@ export function PreviewSheet({ inv, images, fonts, onClose, onUseFormat }: { inv
       <div className="mt-4" role="tabpanel">
         {(view === "portrait" || view === "landscape") && (
           <>
-            <BizCanvas inv={asFormat(view)} images={images} fonts={fonts} testId="pv-canvas" className={`mx-auto ${view === "portrait" ? "max-w-md" : "max-w-2xl"}`} />
+            <BizCanvas inv={asFormat(view)} images={images} fonts={fonts} who={who} testId="pv-canvas" className={`mx-auto ${view === "portrait" ? "max-w-md" : "max-w-2xl"}`} />
             <p className="mt-3 text-center text-tiny text-white/60">{SIZE[view].w} × {SIZE[view].h} px · downloads are drawn at 2× ({SIZE[view].w * SCALE.png} × {SIZE[view].h * SCALE.png}).</p>
             {inv.format !== view && (
               <div className="mt-3 text-center">
@@ -61,7 +62,7 @@ export function PreviewSheet({ inv, images, fonts, onClose, onUseFormat }: { inv
             <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-white/15" aria-hidden />
             <p className="text-center text-[0.65rem] text-white/45">Today</p>
             <div className="ml-auto mt-2 w-[85%] rounded-2xl rounded-tr-sm bg-[#1e3a34] p-1.5">
-              <BizCanvas inv={inv} images={images} fonts={fonts} testId="pv-phone-canvas" />
+              <BizCanvas inv={inv} images={images} fonts={fonts} who={who} testId="pv-phone-canvas" />
               <p className="px-1 pt-1 text-[0.7rem] text-white/85">{inv.event.title}</p>
             </div>
             <p className="mt-3 text-center text-[0.65rem] text-white/45">How the picture looks in a chat (shown about this size on most phones).</p>
@@ -70,7 +71,7 @@ export function PreviewSheet({ inv, images, fonts, onClose, onUseFormat }: { inv
         {view === "full" && (
           <div className="max-h-[70dvh] overflow-auto rounded-xl border border-white/10" data-testid="pv-full">
             <div style={{ width: SIZE[inv.format].w }}>
-              <BizCanvas inv={inv} images={images} fonts={fonts} scale={2} testId="pv-full-canvas" />
+              <BizCanvas inv={inv} images={images} fonts={fonts} who={who} scale={2} testId="pv-full-canvas" />
             </div>
           </div>
         )}
@@ -92,7 +93,13 @@ export const samplesLeft = (inv: BizInvite) => SAMPLES.filter(([, get, v]) => ge
 type Made = { name: string; size: number; px: string; note: string };
 
 /** Download PNG / JPG / PDF, or share the picture. Shows exactly what was made, and never claims a message was delivered. */
-export function ExportSheet({ inv, images, problems, warnings, onClose, onDone }: { inv: BizInvite; images: Map<string, Img>; problems: Problem[]; warnings: string[]; onClose: () => void; onDone: (what: string) => void }) {
+export function ExportSheet({ inv, images, problems, warnings, onClose, onDone, who }: {
+  inv: BizInvite; images: Map<string, Img>; problems: Problem[]; warnings: string[]; onClose: () => void;
+  /** `shared` = the share menu opened (DILO can't know more). */
+  onDone: (what: string, shared?: boolean) => void;
+  /** A guest's copy; the main card when left out. */
+  who?: Who;
+}) {
   const [busy, setBusy] = useState<ExportKind | "share" | "">("");
   const [made, setMade] = useState<Made | null>(null);
   const [error, setError] = useState("");
@@ -103,21 +110,22 @@ export function ExportSheet({ inv, images, problems, warnings, onClose, onDone }
   async function run(kind: ExportKind | "share") {
     setBusy(kind); setError(""); setMade(null);
     try {
-      const file = await makeFile(kind === "share" ? "jpg" : kind, inv, images);
+      const file = await makeFile(kind === "share" ? "jpg" : kind, inv, images, who);
       const sc = SCALE[kind === "share" ? "jpg" : kind];
       const px = `${Math.round(w * sc)} × ${Math.round(h * sc)}`;
       if (kind === "share") {
-        const text = `${inv.event.title}${inv.recipient.name ? ` · for ${inv.recipient.name}` : ""}`;
+        const name = who ? who.name : inv.recipient.name;
+        const text = `${inv.event.title}${name ? ` · for ${name}` : ""}`;
         const r = await shareInvite(file, text);
         const note = r === "shared" ? "The share menu opened. DILO can't see whether the message was sent, so please check in WhatsApp."
           : r === "cancelled" ? "Sharing was cancelled. Nothing was sent."
           : "This browser can't attach pictures to WhatsApp directly. The picture was saved, and WhatsApp opened: attach the picture from your downloads.";
         setMade({ name: file.name, size: file.size, px, note });
-        if (r !== "cancelled") onDone("Shared the picture");
+        if (r !== "cancelled") onDone(who ? `Share opened for ${who.name}` : "Shared the picture", true);
       } else {
         download(file);
         setMade({ name: file.name, size: file.size, px, note: kind === "pdf" && inv.venue.map.trim() && inv.style.qr ? "In the PDF, the QR code is also a tappable map link." : "" });
-        onDone(`Downloaded ${kind.toUpperCase()}`);
+        onDone(`Downloaded ${kind.toUpperCase()}${who ? ` for ${who.name}` : ""}`);
       }
     } catch (e) {
       setError((e as Error)?.message || "Something went wrong. Please try again.");
@@ -127,6 +135,7 @@ export function ExportSheet({ inv, images, problems, warnings, onClose, onDone }
   const btn = "flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.05] px-4 text-left disabled:opacity-50";
   return (
     <Sheet title="Download & share · डाउनलोड और शेयर" onClose={onClose} testId="export-sheet">
+      {who && <p className="mb-3 rounded-2xl border border-white/15 p-3 text-small" data-testid="export-for">Copy for <b>{who.name}</b>{who.number && <> · {who.number}</>}</p>}
       {blocked && (
         <div role="alert" className="mb-4 rounded-2xl border border-[#ff9b8a]/40 bg-[#ff9b8a]/10 p-3 text-small" data-testid="export-blocked">
           <p className="font-bold">Please fix this first:</p>

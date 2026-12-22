@@ -63,11 +63,15 @@ export function fmtAmount(value: string): string {
   return "₹" + Number(digits).toLocaleString("en-IN");
 }
 
-/** The invitation number for recipient `index` (0 = the master), or "" when numbering is off. */
-export function inviteNumber(inv: BizInvite, index = 0, manual?: string): string {
+/** Most guests one invitation can have (one design → many personalised copies). */
+export const MAX_GUESTS = 300;
+
+/** The invitation number at `offset` from the start (0 = the first number, used on the main card), or "" when
+ *  numbering is off. A guest's own `manual` number wins. */
+export function inviteNumber(inv: BizInvite, offset = 0, manual?: string): string {
   const n = inv.numbering;
   if (!n.on) return "";
-  const value = (manual ?? (n.mode === "manual" ? n.manual : "")).trim() || String(Math.max(0, n.start) + index).padStart(3, "0");
+  const value = (manual ?? (n.mode === "manual" ? n.manual : "")).trim() || String(Math.max(0, n.start) + offset).padStart(3, "0");
   const fmt = n.format.includes("{n}") ? n.format : "INVITE NO. {n}";
   return fmt.replace("{n}", value);
 }

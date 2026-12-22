@@ -39,7 +39,10 @@ export type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 export type LabelLang = "en" | "hi" | "both";
 export type Spacing = "compact" | "balanced" | "airy";
 
-export type Recipient = { id: string; name: string; greeting?: string; message?: string; number?: string };
+/** One guest's copy. `seq` is the guest's place in the numbering and never changes when another guest is removed,
+ *  so numbers already sent stay true. `number` overrides the automatic number. `sharedAt` = when the share menu was
+ *  opened for this guest (DILO cannot know whether the message was actually sent). */
+export type Recipient = { id: string; name: string; greeting?: string; message?: string; number?: string; seq: number; sharedAt?: string };
 
 export type BizInvite = {
   kind: "biz";

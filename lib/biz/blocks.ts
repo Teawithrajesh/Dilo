@@ -393,6 +393,11 @@ export function brand(p: Painter, x: number, y: number, w: number, align: Align,
   const total = ws.reduce((a, b) => a + b, 0);
   let lx = align === "center" ? x + (w - total) / 2 : align === "right" ? x + w - total : x;
   const base = y + 15;
+  // Step aside from the invitation number when it sits on the same line.
+  const n = p.reserved;
+  if (n && y + 20 > n.y - 4 && y < n.y + n.h + 4 && lx < n.x + n.w + 20 && lx + total > n.x - 20) {
+    lx = n.x < p.W / 2 ? n.x + n.w + 24 : Math.min(lx, n.x - 24 - total);
+  }
   c.globalAlpha = 0.85;
   parts.forEach((s, i) => {
     if (i === 2) { const g = c.createLinearGradient(lx, 0, lx + ws[i], 0); g.addColorStop(0, "#fd216e"); g.addColorStop(1, "#fe8f02"); c.fillStyle = g; }
