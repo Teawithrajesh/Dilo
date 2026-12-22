@@ -159,6 +159,15 @@ T17. **(10 Dec 2026) No demo accounts on the live site.** Founder: "jitne demo a
      "EARLY VERSION" instead of "DEMO DATA". The phone build (`preview/`) and the tests keep the demo unchanged. The live
      database had no demo accounts to delete (only one real account, which was kept).
 
+T24. **(22 Dec 2026) DILO in Google search.** Founder: "dilo ko google mein search ke liye competable bnao". Only the
+     live site (dilowish.com) may appear in Google, and only its public pages: `/welcome/` (the home page; the splash
+     `/` points to it), `/invitations/`, `/studio/`, `/nimantran/`, `/early-access/`, `/privacy/` (list in
+     `lib/seo.ts`, also the sitemap). The app, admin, private invitations `/i/`, Studio drafts and previews, DreamLive
+     and every other page stay "noindex". The phone build stays out of search completely. Facts only in search data
+     (no ratings, reviews or prices).
+     Then: "Aur konse word viral hai unke sath tag bnao" → popular Google Trends (India) words in titles, descriptions
+     and keywords, only for things DILO really does (no "video" or "AI"). List and hashtags: `docs/SEO_KEYWORDS.md`.
+
 T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1–DL10), "सब recommended".** Plan:
      `docs/DREAMLIVE_PLAN.md`. DreamLive is the next big module; the Manifestation plan folds into it (Health after).
      App screens use DILO brand colours (T20); wallpaper designs may use their own palettes. Phase 1 = website only

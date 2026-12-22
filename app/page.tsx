@@ -1,6 +1,10 @@
 import { Glows } from "@/components/landing/Glows";
 import { OButton } from "@/components/OButton";
 import { AnimatedLogo } from "@/components/AnimatedLogo";
+import { KW, publicPage } from "@/lib/seo";
+
+// The splash has almost no text, so search engines are pointed at /welcome/ (canonical) for the home page.
+export const metadata = publicPage("/welcome/", "DILO Wish · Wishlist app & digital invitation cards", "A private wishlist app for Indian families: make a gift wishlist for birthdays, engagements and weddings, create digital invitation cards online, and record who gave on a thank-you card. शादी का कार्ड, जन्मदिन और अपनों के सपने, मिलकर पूरे करें।", undefined, KW.home);
 
 // Splash ("Minimal Luxe", the founder's choice): the logo, a glowing power-ON "O", one golden line.
 // Pressing the O switches DILO on: the ring lights up, a light sweeps through the ∞, a soft flash, then the app opens.

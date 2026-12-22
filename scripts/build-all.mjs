@@ -22,9 +22,10 @@ if (/^sb_secret_/.test(key) || (/^eyJ/.test(key) && jwtRole(key) === "service_ro
 const run = (env) => execSync("npx next build", { stdio: "inherit", env: { ...process.env, ...env } });
 const fresh = (to) => { rmSync(to, { recursive: true, force: true }); cpSync("out", to, { recursive: true }); };
 
-run({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "" });
+run({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "", NEXT_PUBLIC_SITE_INDEX: "" });
 fresh("preview");
 
-run({ NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: key, NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstile });
+// Only the live site may appear in Google, and only its public pages (lib/seo.ts).
+run({ NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: key, NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstile, NEXT_PUBLIC_SITE_INDEX: "1" });
 fresh("site");
 console.log("Built preview/ (on-device) and site/ (live, Supabase).");

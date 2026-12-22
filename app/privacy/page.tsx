@@ -1,7 +1,8 @@
+import { publicPage } from "@/lib/seo";
 import Link from "next/link";
 import { CONTACT_EMAIL, PRIVACY_VERSION } from "@/lib/site";
 
-export const metadata = { title: "Privacy notice · DILO" };
+export const metadata = publicPage("/privacy/", "Privacy notice · DILO Wish", "How DILO Wish handles your data in the demo, the survey and the early-access list, in plain language.");
 
 // Plain-language notice for the demo + early-access stage. To be reviewed by a lawyer before real accounts.
 export default function Privacy() {

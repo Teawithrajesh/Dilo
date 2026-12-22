@@ -5,12 +5,14 @@ import { Icon, type IconName } from "@/components/Icon";
 import { CelebrationIcon } from "@/components/celebrate/CelebrationIcon";
 import { celebrations } from "@/lib/celebrations";
 import { AccountDeleted } from "@/components/app/AccountDeleted";
+import { KW, publicPage } from "@/lib/seo";
+import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 
 // Server-rendered page: lib/auth is client-only, so read the same build setting here.
 // Live site (Supabase settings present) = real accounts only, no demo people.
 const demoAllowed = () => !(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-export const metadata = { title: "DILO · Together, We Make Dreams Come True" };
+export const metadata = publicPage("/welcome/", "DILO Wish · Wishlist app & digital invitation cards", "A private wishlist app for Indian families: make a gift wishlist for birthdays, engagements and weddings, create digital invitation cards online, and record who gave on a thank-you card. शादी का कार्ड, जन्मदिन और अपनों के सपने, मिलकर पूरे करें।", undefined, KW.home);
 
 const nav = [
   { href: "/invitations/", label: "Invitation cards" },
@@ -123,6 +125,7 @@ export default function Welcome() {
       </header>
 
       <AccountDeleted />
+      <SiteJsonLd />
       <main>
         {/* 2. Hero: what DILO is, in 5 seconds, in Hindi first */}
         <section className="relative overflow-hidden">
