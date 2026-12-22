@@ -107,6 +107,16 @@ preview and the installed wallpaper cannot drift apart.
 - **Phase 2 first step (allowed by the brief):** no account needed — the website exports a
   `dreamlive-pack.zip` (manifest + images), the user opens it with the app via Android share.
 
+> **22 Dec 2026, as built (step 7b):** founder chose (DL11–DL13): the app joins with a **link** made on dilowish.com
+> (no password in the app), **at most 5** wallpaper dreams, sync when the app is opened + "Sync now" + once a day on
+> Wi-Fi (JobScheduler, unmetered). The website draws the pictures (as for the pack) into the private bucket
+> `dreamlive-wall` (migration 0019): `<user>/link.json` (link folder + phone size), `<user>/<link>/manifest.json`
+> (pack manifest + `files` = 1-year signed links + `self` = a fresh signed link to the manifest) and
+> `<user>/<link>/img/<dream>_<content hash>-lock|home.jpg`. Every sync on the website updates a connected app; only
+> new pictures are uploaded/downloaded. The app keeps the last good pictures when a sync fails. "Disconnect the app"
+> and "Delete my backup" remove the folder, so every link stops working. Code: `lib/dreamlive/wall.ts`,
+> `android/core/.../Cloud.kt`, `android/app/.../Cloud.kt`.
+
 ## 5. Data model (migration `0017_dreamlive.sql`, not applied live without approval)
 
 > **19 Dec 2026, as built (step 7a):** simpler than the table below — `dl_dreams` keeps each dream as ONE private JSON
@@ -239,6 +249,9 @@ actually tested.
 | **DL8** | Android app delivery: free APK from GitHub Releases (users allow "unknown apps") or Google Play (US$25 once, review)? | **APK for testing first; Play before public launch** |
 | **DL9** | Should DreamLive need sign-in, or also work without an account (saved on the phone only)? | **Works without account; sign-in to back up and sync** |
 | **DL10** | Name on screens: "DILO DreamLive · सपनों की दीवार"? (to avoid confusion with community Dream Wishes) | **Yes** |
+| **DL11** | (22 Dec, step 7b) How does the app join the account? | **A link from dilowish.com** ("📱 Connect the app" → "Open in DreamLive app"); no password in the app |
+| **DL12** | (22 Dec) How many wallpaper dreams in the cloud for the app? | **5** (≈ 3 MB per person) |
+| **DL13** | (22 Dec) When does the app sync? | **When opened, "Sync now", once a day on Wi-Fi** (no polling) |
 
 ## 13. Roadmap (one PR each, the founder approves each)
 
@@ -250,7 +263,7 @@ actually tested.
 | 4 | Achievement gallery + share card — **built 18 Dec**. Phase 1 (website) is complete. Migration 0017 stays with step 7 (sync), as decided in step 1 |
 | 5 | Android: Kotlin live wallpaper + import pack + rotation rules + CI build (APK) — **built 18 Dec** (test APK from GitHub Actions; not yet tried on a real phone; no Play Store). Static-mode fallback stays in step 6 |
 | 6 | Device tests + battery measurement + static-mode fallback — **built 18 Dec**: Lock-screen picture mode (JobScheduler, ≥ 15 min, off until turned on), Phone report (CPU time counters, no dream data), emulator tests in CI (Android 8 + 14). Real-phone tests and battery figures wait for the founder's phone reports (`docs/DREAMLIVE_DEVICES.md`) |
-| 7 | Account sync (manifest, cache, last-known-good) — **7a built 19 Dec (website)**: opt-in backup & sync, migration 0017 (one private JSON row per dream + private photo bucket; applied live 19 Dec 2026 with the founder's approval; 0018 adds backup limits — 250 KB per photo, 20 photos per person — and storage use on the admin board, also applied 19 Dec). **7b (Android app signs in and syncs instead of the pack)** next, needs internet permission in the app |
+| 7 | Account sync (manifest, cache, last-known-good) — **7a built 19 Dec (website)**: opt-in backup & sync, migration 0017 (one private JSON row per dream + private photo bucket; applied live 19 Dec 2026 with the founder's approval; 0018 adds backup limits — 250 KB per photo, 20 photos per person — and storage use on the admin board, also applied 19 Dec). **7b built 22 Dec (Android app syncs from the account instead of the pack)**: DL11–DL13, migration 0019 (private `dreamlive-wall` bucket, 300 KB per file, 24 files per person; NOT yet applied live — needs the founder's approval), app gets INTERNET + ACCESS_NETWORK_STATE, last-known-good. Not yet tried on a real phone |
 | 8 | Manifestation tools (affirmations, gratitude, reflection, planner) |
 
 ## 14. Honest limits

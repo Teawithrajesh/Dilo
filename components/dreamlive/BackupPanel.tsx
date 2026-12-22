@@ -120,7 +120,7 @@ export function BackupPanel({ onChange }: { onChange: () => void }) {
             <p className="mt-1 text-small text-white/70">Only the wallpaper pictures of up to {WALL.maxDreams} dreams go to the app, never your notes, amount, “why” or personal photo.</p>
           </>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={`${pill} ${app ? "" : "bg-white text-navy"}`} disabled={busy || appBusy} onClick={() => void connect()} data-testid="dl-app-connect">{appBusy ? "Please wait…" : app ? "Connect again (new link)" : "📱 Connect the app"}</button>
+        <button type="button" className={`${pill} ${app ? "" : "bg-white text-navy"}`} disabled={busy || appBusy} onClick={() => void connect()} data-testid="dl-app-connect">{appBusy ? "Please wait…" : app ? "Connect again" : "📱 Connect the app"}</button>
         {app && <button type="button" className={pill} disabled={busy || appBusy} onClick={() => void disconnect()} data-testid="dl-app-disconnect">Disconnect the app</button>}
       </div>
       {link && (
