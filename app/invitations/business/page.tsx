@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
 import { BizCanvas } from "@/components/biz/BizCanvas";
-import { useFonts, useOwner } from "@/components/biz/hooks";
+import { useCloud, useFonts, useOwner } from "@/components/biz/hooks";
 import { Thumb } from "@/components/biz/Thumb";
 import { CATEGORIES, categoryById } from "@/lib/biz/categories";
 import { newBizInvite } from "@/lib/biz/format";
+import { syncSoon } from "@/lib/biz/cloud";
 import { createDraft, deleteDraft, duplicateDraft, listDrafts } from "@/lib/biz/store";
 import { BIZ_TEMPLATES, bizTemplateById } from "@/lib/biz/templates";
 import type { BizInvite } from "@/lib/biz/types";
@@ -22,6 +23,7 @@ const PICK = "dilo-biz-pick";
 export default function BusinessStudio() {
   const router = useRouter();
   const who = useOwner();
+  const cloud = useCloud(who.owner, who.live);
   const fonts = useFonts();
   const [cat, setCat] = useState("network");
   const [drafts, setDrafts] = useState<BizInvite[]>([]);
@@ -30,6 +32,9 @@ export default function BusinessStudio() {
   const [busy, setBusy] = useState("");
 
   const refresh = () => { if (who.state === "ready") setDrafts(listDrafts(who.owner)); };
+  const changed = () => { refresh(); if (who.live) syncSoon(who.owner, 600); };
+  // Invitations made on another phone appear once the account sync brings them.
+  useEffect(() => { if (cloud.changed) refresh(); }, [cloud.changed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     try { const s = sessionStorage.getItem(PICK); if (s && categoryById(s)) setCat(s); } catch { /* storage blocked */ }
   }, []);
@@ -105,20 +110,20 @@ export default function BusinessStudio() {
                   <Thumb id={d.id} updated={d.updatedAt} landscape={d.format === "landscape"} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display font-bold">{d.event.title || "Untitled invitation"}</p>
-                    <p className="text-tiny text-white/60">{bizTemplateById(d.template)?.name} · {new Date(d.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · On this {who.live ? "device" : "phone"}</p>
+                    <p className="text-tiny text-white/60">{bizTemplateById(d.template)?.name} · {new Date(d.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} {!who.live && " · On this phone"}</p>
                     <div className="mt-2 flex flex-wrap gap-2 text-small font-semibold">
                       <Link href={`/invitations/business/edit/?id=${d.id}`} className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4" data-testid="biz-draft-edit">Edit</Link>
                       <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4" data-testid="biz-draft-dup"
-                        onClick={() => { const r = duplicateDraft(who.owner, d.id); if (!r.ok) setError(r.error); refresh(); }}>Duplicate</button>
+                        onClick={() => { const r = duplicateDraft(who.owner, d.id); if (!r.ok) setError(r.error); changed(); }}>Duplicate</button>
                       {askDel !== d.id && <button type="button" className="inline-flex min-h-11 items-center rounded-full px-3 text-[#ffd0da]" onClick={() => setAskDel(d.id)} data-testid="biz-draft-del">Delete</button>}
                     </div>
                     {askDel === d.id && (
                       <div role="alertdialog" aria-label="Delete this invitation?" className="mt-2 rounded-2xl border border-[#ff9b8a]/40 bg-[#ff9b8a]/10 p-3 text-small" data-testid="biz-draft-del-ask">
-                        <p>Delete <b>{d.event.title || "this invitation"}</b> from this {who.live ? "device" : "phone"}? Pictures you already downloaded stay. This can&apos;t be undone.</p>
+                        <p>Delete <b>{d.event.title || "this invitation"}</b> {who.live ? " from your DILO account and from every phone" : " from this phone"}? Pictures you already downloaded stay. This can&apos;t be undone.</p>
                         <div className="mt-2 flex gap-2 font-semibold">
                           <button type="button" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4" onClick={() => setAskDel("")}>No, keep it</button>
                           <button type="button" className="inline-flex min-h-11 items-center rounded-full bg-[#ffb3a6] px-4 font-bold text-navy" data-testid="biz-draft-del-ok"
-                            onClick={async () => { setAskDel(""); const r = await deleteDraft(who.owner, d.id); if (!r.ok) setError(r.error); refresh(); }}>Yes, delete</button>
+                            onClick={async () => { setAskDel(""); const r = await deleteDraft(who.owner, d.id); if (!r.ok) setError(r.error); changed(); }}>Yes, delete</button>
                         </div>
                       </div>
                     )}
@@ -126,7 +131,7 @@ export default function BusinessStudio() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-tiny text-white/55">Drafts are kept on this {who.live ? "device, for your account" : "phone"}. Saving them to your DILO account (to open on any phone) comes in the next update.</p>
+            <p className="mt-2 text-tiny text-white/55" data-testid="biz-drafts-note">{who.live ? "Saved in your DILO account: sign in on any phone to open them." : "Drafts are kept on this phone (demo)."}</p>
           </section>
         )}
 

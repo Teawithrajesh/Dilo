@@ -1,4 +1,4 @@
-# Business Invitation Studio: सीखने का नोट (Step 1 और Step 2, 22 Dec 2026)
+# Business Invitation Studio: सीखने का नोट (Step 1, 2 और 3, 22 Dec 2026)
 
 ## 1. क्या बनाया?
 - नया page **`/invitations/business/`**। यह Invitation Studio के अंदर है ("Business invitations · New" card से खुलता है)। अलग वेबसाइट नहीं है।
@@ -140,5 +140,58 @@
   - Live build: signed out → sign in, "noindex"।
 - असली phone पर ZIP नहीं खोली गई (test ने फ़ाइल को byte-byte जाँचा)। WhatsApp में भेजना test नहीं हो सकता।
 
-## आगे (founder की approval के बाद)
-- **Step 3:** account में save (migration 0020, अलग approval), दूसरे phone पर खोलना, धीमे net के tests।
+# Step 3: DILO account में save, दूसरे phone पर खोलना (22 Dec 2026)
+
+## 1. क्या बनाया?
+- Live site पर हर business invitation (जानकारी, मेहमानों की list, photos) अपने आप **DILO account** में save होती है।
+  किसी दूसरे phone पर sign in करो, तो dashboard पर सब आ जाता है, photos और छोटी तस्वीर (thumbnail) समेत।
+- Editor के ऊपर साफ़ status: "Saving to your account…" → "Saved to your account"।
+  Net न हो तो "Saved on this phone · goes to your account when you're online"।
+  धीमा net हो तो "Slow internet · still saving…"।
+- Dashboard पर एक line ("All saved in your DILO account") और हर card पर "✓ In your account" या "On this phone only"।
+- नई migration **0020** (अभी सिर्फ़ file, live में नहीं लगी): table `biz_invitations` और private photo bucket `biz-media`।
+
+## 2. क्यों बनाया?
+- Phone बदला, खो गया या browser साफ़ हुआ, तो पहले सब चला जाता। अब account में सुरक्षित रहता है।
+- Founder का फ़ैसला T27: account में हर व्यक्ति की 20 photos तक, हर photo 200 KB तक (≈ 4 MB), खर्च ₹0।
+
+## 3. कैसे काम करता है?
+- **पहले phone, फिर account:** हर बदलाव पहले phone में save होता है (तुरंत)। 1.5 सेकंड बाद sync उसे account में भेजता है।
+  इसलिए net धीमा या बंद हो, तब भी लिखना कभी नहीं रुकता।
+- **Revision (`rev`):** हर बदलाव पर +1। Account को पता है कौन-सी copy नई है; पुरानी copy नई को कभी नहीं मिटा सकती
+  (database खुद भी यह जाँचता है)।
+- **दो phones पर एक साथ बदलाव:** account वाला version अपनी जगह रहता है, और इस phone वाला version एक अलग copy बन जाता है
+  ("· this phone's copy")। कुछ भी खोता नहीं।
+- **खुली invitation को कभी नहीं बदलता:** editor में जो invitation खुली है, sync उसे बीच में नहीं बदलता।
+  वापस जाने पर फ़ैसला होता है।
+- **Delete:** एक phone पर delete → account में content तुरंत मिट जाता है (सिर्फ़ "deleted" का निशान रहता है) → दूसरे phone से भी हटता है।
+  जिस photo को अब कोई invitation इस्तेमाल नहीं करती, वह भी account से हट जाती है।
+- **Photos:** हर photo का नाम उसका "hash" (fingerprint) है, इसलिए एक photo दो invitations में हो तो एक ही बार save होती है।
+  21वीं photo phone पर ही रहती है; app बताता है ("1 photo stays on this phone only")।
+- **Server भी जाँचता है:** UPI ID, bank account, payment link मिले तो database मना कर देता है; invitation phone पर रहती है और कारण दिखता है।
+  मालिक के सिवा कोई row या photo नहीं देख सकता।
+- **जवाब खो जाए तो:** खराब net पर कभी server save कर लेता है पर जवाब phone तक नहीं पहुँचता।
+  Phone "sent" का निशान रखता है, इसलिए अगली बार वह उसे अपनी ही copy मानता है, झूठी duplicate नहीं बनाता।
+
+## 4. आपने क्या सीखा?
+- **Offline-first:** पहले device पर save, बाद में cloud में। इसी से app तेज़ और भरोसेमंद रहता है।
+- **"नया कौन-सा?" के लिए घड़ी काफ़ी नहीं:** phones की घड़ियाँ अलग हो सकती हैं, इसलिए revision number + समय दोनों।
+- **Conflict में दोनों रखो:** किसी का काम चुपचाप मिटाने से अच्छा है दो copies रखना और user को दिखाना।
+- **Security database में:** browser की जाँच कोई भी बदल सकता है; असली नियम (मालिक कौन, सीमा, payment details) database में हैं।
+- **Test में नकली network:** Playwright से हर request धीमी (3.5 सेकंड), बंद, या "जवाब खो गया" बनाकर असली मुश्किलें जाँचीं।
+
+## Tests (22 Dec 2026, सच में चलाए)
+- `npm run test:db` (असली SQL, local Postgres): 0020 के 46 tests pass; पुराने सब भी (दोनों migration orders)।
+- `tests/biz-studio-3.spec.ts` (7 tests, नकली Supabase, phone + desktop):
+  - एक phone पर बनाई (photo + 2 मेहमान, Hindi नाम भी) → दूसरे phone पर dashboard, thumbnail, photo, मेहमान।
+  - दूसरे phone का बदलाव पहले पर आता है; delete दोनों जगह से, photo भी account से हटती है।
+  - दो phones पर एक साथ बदलाव → दोनों versions बचते हैं।
+  - धीमा net: लिखना नहीं रुकता, "Slow internet" दिखता है, फिर save; नया phone link खोले तो "Looking in your account…"।
+  - Net बंद → "Saved on this phone", net आने पर अपने आप account में।
+  - जवाब खो जाए तो झूठी copy नहीं बनती।
+  - 20 photos की सीमा: invitation save, 21वीं photo phone पर, दूसरे phone पर साफ़ बताया; UPI वाली invitation account में नहीं जाती।
+- Migration 0020 founder की approval के बाद live Supabase में लगी (22 Dec)। Live पर जाँचा (कुछ save नहीं हुआ):
+  UPI वाली invitation मना, "Paid" label मना, sign in के बिना पढ़ना या save करना मना।
+
+## आगे
+- ✅ Migration 0020 live में लगी। अब: PR #118 merge → live check।

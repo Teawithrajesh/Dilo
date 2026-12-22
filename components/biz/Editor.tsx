@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problems as findProblems } from "@/lib/biz/format";
+import { holdForEditing, inAccount, syncNow, syncSoon } from "@/lib/biz/cloud";
 import { getDraft, saveDraft, saveThumb } from "@/lib/biz/store";
 import { persistent } from "@/lib/biz/media";
 import { whoFor, type RenderResult } from "@/lib/biz/render";
@@ -11,13 +12,13 @@ import { bizTemplateById } from "@/lib/biz/templates";
 import { STYLE_TARGETS, type BizInvite, type ElementId, type PhotoRef, type SlotId, type StyleTarget } from "@/lib/biz/types";
 import { BizCanvas } from "./BizCanvas";
 import { fieldId, setAt } from "./Fields";
-import { useFonts, useHistory, useImages, useOwner } from "./hooks";
+import { useCloud, useFonts, useHistory, useImages, useOwner } from "./hooks";
 import { GuestsPanel } from "./Guests";
 import { ContentPanel, DesignPanel, TARGET_NAMES, TextPanel, type Change } from "./Panels";
 import { ExportSheet, PreviewSheet } from "./Sheets";
 
 // The Business Invitation editor: live canvas preview (tap anything to edit it), form, design and text controls,
-// undo/redo, autosave on this device, previews, downloads and sharing.
+// undo/redo, autosave on this device (and, on the live site, in the DILO account), previews, downloads and sharing.
 
 type Tab = "content" | "design" | "guests" | "text";
 const MODE_KEY = "dilo-biz-mode";
@@ -44,8 +45,13 @@ const WHERE: Partial<Record<ElementId, { sec: string; field?: string; slot?: Slo
 
 export function BizEditor({ id }: { id: string }) {
   const who = useOwner();
+  const cloud = useCloud(who.owner, who.live);
   const fonts = useFonts();
   const [missing, setMissing] = useState(false);
+  /** Not on this phone yet: looking in the DILO account (another phone may have made it). */
+  const [looking, setLooking] = useState(false);
+  /** The revision stored on this phone (the editor's own copy doesn't track it). */
+  const [storedRev, setStoredRev] = useState(0);
   const hist = useHistory<BizInvite | null>(null);
   const inv = hist.value;
   const images = useImages(inv);
@@ -67,16 +73,36 @@ export function BizEditor({ id }: { id: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const thumbTimer = useRef<number>(0);
 
-  // Load the draft once we know whose it is.
+  // Load the draft once we know whose it is. Not on this phone (live site): look in the account first.
   useEffect(() => {
     if (who.state !== "ready") return;
+    let on = true;
+    const load = (d: BizInvite) => {
+      hist.reset(d);
+      setStoredRev(d.rev);
+      try { setPro(localStorage.getItem(MODE_KEY) === "pro"); } catch { /* storage blocked */ }
+      if (new URLSearchParams(window.location.search).get("tab") === "guests") setTab("guests");
+      void persistent().then(setOnDevice);
+    };
     const d = getDraft(who.owner, id);
-    if (!d) { setMissing(true); return; }
-    hist.reset(d);
-    try { setPro(localStorage.getItem(MODE_KEY) === "pro"); } catch { /* storage blocked */ }
-    if (new URLSearchParams(window.location.search).get("tab") === "guests") setTab("guests");
-    void persistent().then(setOnDevice);
-  }, [who.state, who.owner, id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (d) { load(d); return; }
+    if (!who.live) { setMissing(true); return; }
+    setLooking(true);
+    void syncNow(who.owner).then(() => {
+      if (!on) return;
+      setLooking(false);
+      const x = getDraft(who.owner, id);
+      if (x) load(x); else setMissing(true);
+    });
+    return () => { on = false; };
+  }, [who.state, who.owner, who.live, id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While open here, the account sync never replaces this invitation; when the editor closes, it syncs again.
+  useEffect(() => {
+    if (!who.live || !who.owner) return;
+    holdForEditing(id);
+    return () => { holdForEditing(null); syncSoon(who.owner, 300); };
+  }, [who.live, who.owner, id]);
 
   const change: Change = useCallback((next, group = "", label = "") => {
     if (label) what.current = label;
@@ -103,6 +129,7 @@ export function BizEditor({ id }: { id: string }) {
       const r = saveDraft(who.owner, inv, what.current || undefined);
       what.current = "";
       setSaved(r.ok ? "saved" : r.error);
+      if (r.ok) { setStoredRev(r.value.rev); if (who.live) syncSoon(who.owner); }
     }, 450);
     return () => window.clearTimeout(t);
   }, [inv, who.owner]);
@@ -170,13 +197,25 @@ export function BizEditor({ id }: { id: string }) {
       </main>
     );
   }
+  if (looking) {
+    return (
+      <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-4 text-center text-white" aria-busy="true">
+        <p className="text-white/80" role="status" data-testid="biz-looking">{cloud.slow ? "Slow internet · still looking in your account…" : "Looking in your DILO account…"}</p>
+      </main>
+    );
+  }
   if (who.state === "loading" || (!inv && !missing)) return <main className="min-h-[calc(100dvh-2rem)] bg-navy" aria-busy="true" />;
   if (missing || !inv) {
     return (
       <main className="grid min-h-[calc(100dvh-2rem)] place-items-center bg-navy px-4 text-center text-white">
         <div className="max-w-sm" data-testid="biz-missing">
           <p className="font-display text-title font-extrabold">Invitation not found</p>
-          <p className="mt-2 text-white/75">It may have been deleted, or it was made on another phone.</p>
+          <p className="mt-2 text-white/75">{who.live ? "It is not in your DILO account. It may have been deleted." : "It may have been deleted, or it was made on another phone."}</p>
+          {who.live && (cloud.phase === "offline" || cloud.phase === "error") && (
+            <p className="mt-2 text-small text-[#ffd0da]" data-testid="biz-missing-cloud">
+              Your account could not be checked: {cloud.error} <button type="button" className="underline" onClick={() => window.location.reload()}>Try again</button>
+            </p>
+          )}
           <Link href="/invitations/business/" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-orange px-6 font-display font-extrabold text-navy">Business invitations</Link>
         </div>
       </main>
@@ -186,7 +225,21 @@ export function BizEditor({ id }: { id: string }) {
   const tpl = bizTemplateById(inv.template);
   const gi = guestId ? inv.recipients.findIndex((r) => r.id === guestId) : -1;
   const viewWho = gi >= 0 ? whoFor(inv, gi) : undefined;
-  const log = (w: string) => saveDraft(who.owner, inv, w);
+  const log = (w: string) => {
+    const r = saveDraft(who.owner, inv, w);
+    if (r.ok) { setStoredRev(r.value.rev); if (who.live) syncSoon(who.owner); }
+    return r;
+  };
+  const held = who.live ? cloud.held[inv.id] : undefined;
+  const status = saved === "saving" ? "Saving…"
+    : saved && saved !== "saved" ? saved
+    : !who.live ? `Saved on this ${onDevice ? "phone" : "visit only"}`
+    : held ? "Saved on this phone only"
+    : inAccount(who.owner, inv.id, storedRev) ? "Saved to your account"
+    : cloud.phase === "offline" ? "Saved on this phone · goes to your account when you're online"
+    : cloud.phase === "error" ? `Saved on this phone · ${cloud.error}`
+    : cloud.slow ? "Slow internet · still saving to your account…"
+    : "Saving to your account…";
   const sel = selected ? WHERE[selected] : undefined;
   const setMode = (p: boolean) => { setPro(p); if (!p && tab === "text") setTab("content"); try { localStorage.setItem(MODE_KEY, p ? "pro" : "simple"); } catch { /* storage blocked */ } };
   const tabs: { id: Tab; name: string; hi: string }[] = [{ id: "content", name: "Content", hi: "जानकारी" }, { id: "design", name: "Design", hi: "डिज़ाइन" }, { id: "guests", name: "Guests", hi: "मेहमान" }, ...(pro ? [{ id: "text" as Tab, name: "Text", hi: "टेक्स्ट स्टाइल" }] : [])];
@@ -199,9 +252,7 @@ export function BizEditor({ id }: { id: string }) {
           <Link href="/invitations/business/" aria-label="Back to business invitations" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-[1.2rem]">‹</Link>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-small font-bold" data-testid="biz-title" title={tpl?.name}>{inv.event.title || "Untitled invitation"}</p>
-            <p className="truncate text-tiny text-white/55" role="status" data-testid="biz-saved">
-              {saved === "saving" ? "Saving…" : saved === "saved" || saved === "" ? `Saved on this ${onDevice ? "phone" : "visit only"}` : saved}
-            </p>
+            <p className="truncate text-tiny text-white/55" role="status" data-testid="biz-saved" title={status}>{status}</p>
           </div>
           <button type="button" aria-label="Undo" title="Undo" disabled={!hist.canUndo} onClick={hist.undo} className={iconBtn} data-testid="biz-undo">↶</button>
           <button type="button" aria-label="Redo" title="Redo" disabled={!hist.canRedo} onClick={hist.redo} className={iconBtn} data-testid="biz-redo">↷</button>
@@ -234,6 +285,7 @@ export function BizEditor({ id }: { id: string }) {
         </div>
 
         <div className="min-w-0">
+          {held && <p role="status" className="mb-3 rounded-2xl border border-white/20 bg-white/[0.06] p-3 text-small" data-testid="biz-cloud-note">Not saved to your account yet: {held}</p>}
           {warnings.length > 0 && (
             <ul className="mb-3 space-y-2" data-testid="biz-warnings">
               {warnings.map((w, i) => <li key={i} className="rounded-2xl border border-gold/30 bg-gold/10 p-3 text-small">{w}</li>)}

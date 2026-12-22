@@ -81,6 +81,9 @@ export type BizInvite = {
     text: Partial<Record<StyleTarget, TextStyle>>;
   };
   favorite?: boolean;
+  /** Revision: +1 on every change on this phone. With `updatedAt` it decides which copy is newer when the
+   *  invitation is saved in the DILO account (Step 3); the account never takes an older copy. */
+  rev: number;
   history: { at: string; what: string }[];
   createdAt: string;
   updatedAt: string;

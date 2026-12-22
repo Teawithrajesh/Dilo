@@ -217,6 +217,19 @@ T26. **(22 Dec 2026) Business Invitation Studio ("DILO Premium Invitation Studio
      - Sharing says only what is known: "the share menu opened". Never "delivered".
      - Never stock photos of people; a person's own photos only.
 
+T27. **(22 Dec 2026) Business invitations in the DILO account (Step 3 of T26).** Founder approved the plan ("Plan ok hai,
+     20 photo rakho, Step 3 shuru karo"):
+     - On the live site every business invitation (details, guest list, photos) is saved in the person's DILO account
+       automatically, so it opens on any phone they sign in on. The phone keeps its own copy, so the editor works
+       without internet; the account copy is updated as soon as the internet is back.
+     - **At most 20 photos per person in the account**, each ≤ 200 KB (≈ 4 MB at most). Extra photos stay on that phone
+       only, and the app says so. 20 invitations per person, 300 guests each.
+     - The newer copy wins and nothing is lost: if the same invitation was changed on two phones, the other version is
+       kept as a separate copy ("· this phone's copy").
+     - Guest names are other people's data: private to the owner, never public. Deleting wipes the content at once.
+     - Payment details are refused by the database too (same rule as the editor). No money handling.
+     - Cost ₹0 (Supabase Free). Migration 0020 applied to the live project on 22 Dec 2026 with the founder's approval.
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

@@ -7,13 +7,42 @@ import { deleteMedia, getMedia, putMedia } from "./media";
 import { photoRefs, STYLE_TARGETS, type BizInvite, type PhotoRef } from "./types";
 
 // Business invitation drafts, kept on this device, one list per account ("demo" in the phone build).
-// Step 3 of the plan moves them into the DILO account (Supabase); until then the editor says "saved on this phone".
+// On the live site each draft is also saved in the DILO account (Step 3, lib/biz/cloud.ts): this phone's copy is
+// always written first, so the editor works without internet. Every change adds 1 to `rev`; `book` remembers which
+// revision the account has, and which invitations were deleted here and still have to be deleted in the account.
 // Photos live in IndexedDB (media.ts) and are referenced by content hash; a draft itself is small JSON.
 
 export const MAX_DRAFTS = 20;
 const key = (owner: string) => `dilo-biz:${owner || "demo"}`;
 
 export type StoreResult<T = true> = { ok: true; value: T } | { ok: false; error: string };
+
+/** Every draft on this phone, as stored (for the account sync). */
+export function readList(owner: string): BizInvite[] { return read(owner); }
+/** Replaces the stored list (for the account sync, which re-reads first and changes only what it must). */
+export function writeList(owner: string, list: BizInvite[]): StoreResult { return write(owner, list); }
+
+/** What the DILO account holds. `synced[id]` = the revision it has; `gone[id]` = deleted here, not yet in the account;
+ *  `sent[id]` = "rev|time" being saved right now (if the reply is lost on a bad network, the next sync knows it was ours). */
+export type SyncBook = { synced: Record<string, number>; gone: Record<string, number>; sent: Record<string, string> };
+const bookKey = (owner: string) => `dilo-biz-sync:${owner || "demo"}`;
+const ID = /^biz-[a-z0-9]{4,30}$/;
+export function readBook(owner: string): SyncBook {
+  try {
+    const b = JSON.parse(localStorage.getItem(bookKey(owner)) || "{}");
+    const pick = <T,>(o: unknown, ok: (v: unknown) => v is T): Record<string, T> =>
+      Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k, v]) => ID.test(k) && ok(v))) as Record<string, T>;
+    const isNum = (v: unknown): v is number => typeof v === "number";
+    const isStr = (v: unknown): v is string => typeof v === "string" && v.length < 80;
+    return { synced: pick(b.synced, isNum), gone: pick(b.gone, isNum), sent: pick(b.sent, isStr) };
+  } catch { return { synced: {}, gone: {}, sent: {} }; }
+}
+/** Changes the book in one step (read, change, write), so two changes never undo each other. */
+export function updateBook(owner: string, fn: (b: SyncBook) => void) {
+  const b = readBook(owner);
+  fn(b);
+  try { localStorage.setItem(bookKey(owner), JSON.stringify(b)); } catch { /* storage full: the next sync simply repeats */ }
+}
 
 function read(owner: string): BizInvite[] {
   try {
@@ -51,7 +80,7 @@ export function saveDraft(owner: string, inv: BizInvite, what?: string): StoreRe
   if (i < 0) return { ok: false, error: "This invitation was deleted on this phone." };
   // The stored history is the record (the editor's copy may be older than the last save).
   const past = list[i].history;
-  const next: BizInvite = { ...inv, updatedAt: at, history: what ? [{ at, what }, ...past].slice(0, 30) : past };
+  const next: BizInvite = { ...inv, rev: list[i].rev + 1, updatedAt: at, history: what ? [{ at, what }, ...past].slice(0, 30) : past };
   list[i] = next;
   const r = write(owner, list);
   return r.ok ? { ok: true, value: next } : r;
@@ -63,6 +92,7 @@ export function setFavorite(owner: string, id: string, on: boolean): StoreResult
   const d = list.find((x) => x.id === id);
   if (!d) return { ok: false, error: "This invitation was deleted on this phone." };
   d.favorite = on;
+  d.rev += 1;
   return write(owner, list);
 }
 
@@ -72,17 +102,19 @@ export function duplicateDraft(owner: string, id: string): StoreResult<BizInvite
   if (!src) return { ok: false, error: "Not found." };
   if (list.length >= MAX_DRAFTS) return { ok: false, error: `You can keep up to ${MAX_DRAFTS} business invitations. Delete one first.` };
   const at = new Date().toISOString();
-  const copy: BizInvite = { ...structuredClone(src), id: newBizId(), favorite: false, createdAt: at, updatedAt: at, history: [{ at, what: "Duplicated" }],
+  const copy: BizInvite = { ...structuredClone(src), id: newBizId(), favorite: false, rev: 1, createdAt: at, updatedAt: at, history: [{ at, what: "Duplicated" }],
     event: { ...src.event, title: `${src.event.title} (copy)`.slice(0, LIMITS.title) } };
   const r = write(owner, [copy, ...list]);
   return r.ok ? { ok: true, value: copy } : r;
 }
 
-export async function deleteDraft(owner: string, id: string): Promise<StoreResult> {
+/** Deletes a draft and its unused photos. `fromAccount` = it was deleted on another phone (nothing to tell the account). */
+export async function deleteDraft(owner: string, id: string, fromAccount = false): Promise<StoreResult> {
   const list = read(owner);
   const gone = list.find((d) => d.id === id);
   const r = write(owner, list.filter((d) => d.id !== id));
   if (!r.ok || !gone) return r;
+  updateBook(owner, (b) => { if (!fromAccount) b.gone[id] = Math.max(gone.rev, b.synced[id] ?? 0); delete b.synced[id]; delete b.sent[id]; });
   // Photos used by no other invitation on this device are removed too.
   const used = new Set(allOnDevice().flatMap((d) => photoRefs(d).map((p) => p.ref.id)));
   await Promise.all(photoRefs(gone).map((p) => (used.has(p.ref.id) ? null : deleteMedia(p.ref.id))));
@@ -175,6 +207,7 @@ export function clean(raw: unknown): BizInvite | null {
       text,
     },
     favorite: d.favorite === true,
+    rev: Math.round(num(d.rev, 0, 10000000, 0)),
     history: Array.isArray(d.history) ? (d.history as { at: unknown; what: unknown }[]).slice(0, 30).map((q) => ({ at: str(q?.at, 40), what: str(q?.what, 80) })) : [],
     createdAt: str(d.createdAt, 40) || base.createdAt,
     updatedAt: str(d.updatedAt, 40) || base.updatedAt,
