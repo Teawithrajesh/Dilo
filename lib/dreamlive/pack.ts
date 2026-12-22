@@ -61,13 +61,21 @@ export function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
 export const packDreams = (dreams: Dream[]) => dreams.filter((d) => d.status === "active" && d.onWallpaper).slice(0, PACK.maxDreams);
 
 const loadImg = (src: string) => new Promise<HTMLImageElement | null>((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-const jpeg = (c: HTMLCanvasElement) => new Promise<Uint8Array>((ok, fail) =>
-  c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a)), fail) : fail(new Error("no picture"))), "image/jpeg", 0.9));
+export const jpeg = (c: HTMLCanvasElement, quality = 0.9) => new Promise<Uint8Array>((ok, fail) =>
+  c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a)), fail) : fail(new Error("no picture"))), "image/jpeg", quality));
+
+export type PackFile = { name: string; data: Uint8Array };
 
 /** Makes the pack for these dreams at this screen size. */
 export async function buildPack(dreams: Dream[], size: { w: number; h: number }, now = new Date()): Promise<{ bytes: Uint8Array; manifest: PackManifest }> {
+  const { files, manifest } = await drawPack(dreams, size, now);
+  return { bytes: zip(files), manifest };
+}
+
+/** The pack's files (manifest.json first) without the zip. [encode] turns each drawn picture into a JPEG. */
+export async function drawPack(dreams: Dream[], size: { w: number; h: number }, now = new Date(), encode: (c: HTMLCanvasElement) => Promise<Uint8Array> = (c) => jpeg(c)): Promise<{ files: PackFile[]; manifest: PackManifest }> {
   await loadWallFonts();
-  const files: { name: string; data: Uint8Array }[] = [];
+  const files: PackFile[] = [];
   const out: PackDream[] = [];
   const c = document.createElement("canvas");
   c.width = size.w; c.height = size.h;
@@ -81,12 +89,12 @@ export async function buildPack(dreams: Dream[], size: { w: number; h: number },
       const live: Live = { future: [], today: [] };
       renderWall(x, size.w, size.h, d, img, wall, t, now, live);
       const name = `img/${d.id.replace(/[^a-z0-9_-]/gi, "")}-${t}.jpg`;
-      files.push({ name, data: await jpeg(c) });
+      files.push({ name, data: await encode(c) });
       one[t] = { image: name, countdown: live };
     }
     out.push({ id: d.id, title: d.title, version: d.version, targetDate: d.targetDate, timezone: d.timezone, lock: one.lock, home: one.home });
   }
   const manifest: PackManifest = { format: PACK.format, v: PACK.v, createdAt: now.toISOString(), size, dreams: out };
   files.unshift({ name: "manifest.json", data: new TextEncoder().encode(JSON.stringify(manifest)) });
-  return { bytes: zip(files), manifest };
+  return { files, manifest };
 }

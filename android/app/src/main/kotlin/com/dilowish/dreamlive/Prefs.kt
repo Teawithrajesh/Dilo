@@ -35,5 +35,21 @@ class Prefs(ctx: Context) {
         get() = sp.getString("staticKey", "") ?: ""
         set(v) { sp.edit().putString("staticKey", v).apply() }
 
+    /** Step 7b: the signed link to this person's pictures (null = not connected to a DILO account). */
+    var cloudLink: String?
+        get() = sp.getString("cloudLink", null)
+        set(v) { sp.edit().apply { if (v == null) remove("cloudLink") else putString("cloudLink", v) }.apply() }
+
+    /** Last time a sync worked / was tried (ms), and what the person should read about the last try. */
+    var cloudOk: Long
+        get() = sp.getLong("cloudOk", 0L)
+        set(v) { sp.edit().putLong("cloudOk", v).apply() }
+    var cloudTried: Long
+        get() = sp.getLong("cloudTried", 0L)
+        set(v) { sp.edit().putLong("cloudTried", v).apply() }
+    var cloudNote: String
+        get() = sp.getString("cloudNote", "") ?: ""
+        set(v) { sp.edit().putString("cloudNote", v).apply() }
+
     companion object { const val STAMP = "stamp"; const val NUDGE = "nudge" }
 }

@@ -4,6 +4,7 @@ import { authEnabled, db, getSession, rpc, storageFetch, supabaseUrl } from "@/l
 import { compressPhoto } from "@/lib/image";
 import { blankDream, deletePhoto, getPhoto, putPhotoAt, readDreams, readGone, writeDreams, writeGone } from "./store";
 import type { Dream } from "./types";
+import { disconnectApp } from "./wall";
 
 // DreamLive backup & sync (plan step 7; live site only, opt-in). Uses migration 0017:
 //  - each dream is one private row (the same Dream JSON the phone keeps); photos go to the private "dreamlive-media"
@@ -162,10 +163,12 @@ async function run(): Promise<SyncResult> {
   return { ok: true, sent, received, removed, phoneOnly };
 }
 
-/** "Delete my backup": every photo, then every row. The dreams on this phone stay. */
+/** "Delete my backup": the app's pictures (step 7b), every photo, then every row. The dreams on this phone stay. */
 export async function deleteBackup(): Promise<{ ok: true } | { ok: false; error: string }> {
   const s = await getSession();
   if (!s) return { ok: false, error: "Please sign in again." };
+  const app = await disconnectApp();
+  if (!app.ok) return app;
   const photos = await listRemotePhotos(s.user.id);
   if (!photos) return { ok: false, error: "Your backup could not be reached. Please try again." };
   if (photos.size) {
