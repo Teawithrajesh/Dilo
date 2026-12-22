@@ -27,6 +27,10 @@ test("live site: public pages are indexable with a canonical address and a descr
   // The splash points search engines at /welcome/.
   expect(read("site/index.html")).toContain('<link rel="canonical" href="https://dilowish.com/welcome/"/>');
   expect(read("site/welcome/index.html")).toContain('"@type":"Organization"');
+  // Popular search words (docs/SEO_KEYWORDS.md) are in the titles and descriptions.
+  expect(read("site/invitations/index.html")).toMatch(/<title>Wedding card &amp; invitation card online/);
+  expect(read("site/studio/index.html")).toContain("invitation card maker");
+  expect(read("site/invitations/index.html")).toMatch(/<meta name="keywords" content="[^"]*grah pravesh invitation card/);
 });
 
 test("live site: private and app pages stay out of search", () => {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { publicPage } from "@/lib/seo";
+import { KW, publicPage } from "@/lib/seo";
 import "@fontsource/noto-serif-gurmukhi/500.css";
 import "@fontsource/cinzel/500.css";
 import "@fontsource/cinzel/600.css";
@@ -18,6 +18,7 @@ const page = publicPage(
   "आप आमंत्रित हैं · DILO",
   "अपनों की ख़ुशी के लिए जादुई invitation card बनाइए: शादी, सगाई, जन्मदिन, गोद भराई, गृह प्रवेश। सब कुछ free।",
   "/nimantran/og.jpg",
+  KW.nimantran,
 );
 export const metadata: Metadata = {
   ...page,

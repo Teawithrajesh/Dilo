@@ -25,3 +25,10 @@
 - **canonical:** एक ही content के कई पते हों तो Google को असली पता बताना।
 - Google में आने में समय लगता है (कुछ दिन से कुछ हफ़्ते)। Google Search Console में site जोड़कर sitemap भेजने से
   जल्दी होता है। यह founder को अपने Google account से करना होता है।
+
+## बाद में जोड़ा: लोकप्रिय search शब्द (viral words)
+- Google Trends (India, पिछले 12 महीने) से देखा कि लोग सबसे ज़्यादा क्या ढूँढते हैं: "invitation card", "wedding card",
+  "invitation card maker"। तेज़ी से बढ़ रहे शब्द: "wedding invitation website" (+250%), "grah pravesh invitation card" (+160%)।
+- ये शब्द pages के title और description में डाले। सिर्फ़ वही शब्द जो DILO सच में करता है ("video" और "AI" नहीं)।
+- **सीखा:** Google "keywords" tag को नहीं पढ़ता। असली असर title, description और page के शब्दों का होता है।
+- Facebook/Instagram के hashtags की list: `docs/SEO_KEYWORDS.md`।

@@ -12,6 +12,9 @@ another session. This file is the shared memory: **read it at the start, update 
   Organization/WebSite structured data on `/welcome/`. Everything else (app, admin, `/i/`, Studio edit/view,
   DreamLive) stays "noindex"; the phone build stays out of search. Decision T24, note `docs/notes/seo-google.md`.
   After merge, founder task: add dilowish.com in Google Search Console (DNS check in Cloudflare) and submit the sitemap.
+  Same PR: popular search words from Google Trends India (invitation card, wedding card, invitation card maker,
+  grah pravesh invitation card +160%, wedding invitation website +250%) in titles/descriptions/keywords; hashtag
+  list for posts in `docs/SEO_KEYWORDS.md`.
 - **21 Dec — DILO Wish product film (kept out of the repo, `/home/user/dilo-videos/` in that session).** Real preview
   screens with a cursor and filled forms, voice "Raunak M" (excited + warm Hinglish), music `royal-ceremony`
   (Pixabay, alex-morgan). 4K and 1080p versions.
