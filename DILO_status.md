@@ -6,6 +6,20 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Migration 0020 applied to live Supabase** (founder: "0020 migration Supabase mein laga do").
+  - Before: last migration 0019, no `biz_invitations` table, no `biz-media` bucket.
+  - After: last migration `0020_business_invitations`. RLS is on; the only table policy is "owner reads"; the only table
+    grant is SELECT for signed-in users. Bucket `biz-media` is private, 200 KB, JPEG/WebP, with 3 storage policies.
+    The 5 function bodies match the repo file exactly (md5 checked).
+  - Live checks (nothing saved), using a made-up user inside one transaction:
+    - a UPI ID is refused ("Payment details … are not allowed on DILO.");
+    - a "Paid" label is refused;
+    - the user sees 0 rows;
+    - signed out, saving and reading are both refused ("permission denied").
+  - Afterwards: 0 rows, 0 files, 5 users, DB 13 MB.
+  - Security advisor: nothing new beyond the usual "signed-in users can run security-definer functions" notes, which
+    apply to every DILO function and are expected (each one checks `auth.uid()`).
+  - Next: the founder merges PR #118, then a live check.
 - **22 Dec — Business Invitation Studio, step 3 of 3 (branch `biz-studio-3`, founder decisions T26 + T27).**
   - **Saved in the DILO account (live site):** every business invitation (details, guests, photos) is saved in the
     account automatically and opens on any phone after sign-in. The phone copy is written first, so the editor works
@@ -17,10 +31,10 @@ another session. This file is the shared memory: **read it at the start, update 
     Delete → content wiped in the account at once → removed on other phones; unused photos leave the account.
   - Photos: private bucket `biz-media`, `<user>/<photo hash>`, ≤ 200 KB, **20 per person** (founder: "20 photo rakho").
     Extra photos stay on the phone and the app says so; another phone explains a missing photo.
-  - **Migration 0020 written, NOT applied** (`supabase/migrations/0020_business_invitations.sql`): table
+  - **Migration 0020** (`supabase/migrations/0020_business_invitations.sql`, applied live 22 Dec, see above): table
     `biz_invitations` (owner-only read, writes only via `biz_save_invitation` / `biz_delete_invitation` with
     `auth.uid()`), payment-detail / amount rules checked by the database too, limits 20 invitations · 300 guests ·
-    450 KB · 500 rows. **Needs the founder's separate approval** before it runs on the live project.
+    450 KB · 500 rows.
     Order: apply 0020 first, then merge the PR. (If merged before, nothing breaks or is lost: invitations stay on the
     phone and the editor says "Saved on this phone · Something went wrong. Please try again.")
   - Phone build (`preview/`) unchanged: "Saved on this phone" (demo, no Supabase).

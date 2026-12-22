@@ -228,7 +228,7 @@ T27. **(22 Dec 2026) Business invitations in the DILO account (Step 3 of T26).**
        kept as a separate copy ("· this phone's copy").
      - Guest names are other people's data: private to the owner, never public. Deleting wipes the content at once.
      - Payment details are refused by the database too (same rule as the editor). No money handling.
-     - Cost ₹0 (Supabase Free). Migration 0020 needs the founder's **separate approval** before it runs on the live project.
+     - Cost ₹0 (Supabase Free). Migration 0020 applied to the live project on 22 Dec 2026 with the founder's approval.
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).

@@ -190,7 +190,8 @@
   - Net बंद → "Saved on this phone", net आने पर अपने आप account में।
   - जवाब खो जाए तो झूठी copy नहीं बनती।
   - 20 photos की सीमा: invitation save, 21वीं photo phone पर, दूसरे phone पर साफ़ बताया; UPI वाली invitation account में नहीं जाती।
-- Live Supabase पर अभी कुछ नहीं चलाया: migration 0020 founder की अलग approval के बाद लगेगी।
+- Migration 0020 founder की approval के बाद live Supabase में लगी (22 Dec)। Live पर जाँचा (कुछ save नहीं हुआ):
+  UPI वाली invitation मना, "Paid" label मना, sign in के बिना पढ़ना या save करना मना।
 
 ## आगे
-- Founder की approval → migration 0020 live में → PR merge → live check (असली account से एक बार जाँच)।
+- ✅ Migration 0020 live में लगी। अब: PR #118 merge → live check।

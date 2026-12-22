@@ -1,5 +1,5 @@
 -- DILO Business Invitation Studio, Step 3: business invitations saved in the DILO account (founder, 22 Dec 2026).
--- NOT APPLIED YET: needs the founder's separate approval before it runs on the live project.
+-- Applied to the live project on 22 Dec 2026 with the founder's approval ("0020 migration Supabase mein laga do").
 -- Why: so an invitation (its details, guest list and photos) opens on another phone too. The phone keeps its own copy,
 -- so the editor works without internet; the account copy is updated as soon as the internet is back.
 --
