@@ -6,6 +6,19 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — PR #116 merged by the founder and checked live on dilowish.com.**
+  - Cloudflare build on main (686df53c): success.
+  - `/invitations/business/mine/`: 200, "noindex, nofollow", not in the sitemap. Signed out it shows
+    "Please sign in" with `/login/?next=/invitations/business/mine/`. (Right after the deploy it gave 404 for
+    under a minute, then 200.)
+  - `/invitations/business/`: 200, "index, follow", own canonical, in the sitemap; in a real browser (phone size)
+    14 categories, 5 designs drawn with nothing spilling, Hindi font loaded, no errors, no sideways scroll.
+  - `/invitations/business/edit/`: "noindex, nofollow", signed out asks to sign in.
+  - The live scripts contain the step 2 code (Guests tab, numbers, amount note, ZIP, "Share opened",
+    dashboard link).
+  - Not tried signed in on the live site (no test account is used there): the Guests tab, ZIP and dashboard
+    with data were tested on the build in `tests/biz-studio-2.spec.ts`.
+  - Next: step 3 (save to the account, migration 0020 with separate approval) after the founder approves.
 - **22 Dec — Business Invitation Studio, step 2 of 3 (branch `biz-studio-2`, founder decision T26).**
   - **Numbers:** new Guests tab in the editor. Numbering on/off, wording presets (`INVITE NO.`, `No.`, `VIP PASS`,
     `निमंत्रण क्रमांक`) or own wording with `{n}`, first number, corner.
