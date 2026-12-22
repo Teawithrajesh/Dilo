@@ -6,6 +6,8 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — Splash without "दबाएँ · Tap to begin" (branch `splash-no-hint`).** Founder asked to remove the line under
+  the tagline (decision T25). Removed from `app/page.tsx`; the O still opens `/welcome/`. Splash + landing tests 38/38.
 - **22 Dec — Google Search Console done by the founder.** PR #110 checked live (favicon 48/96/192 + favicon.ico,
   home page site name + square logo, `/studio/` → `/invitations/`). dilowish.com verified as a Domain property
   (Cloudflare added the TXT record; never delete it); sitemap `https://dilowish.com/sitemap.xml` submitted:

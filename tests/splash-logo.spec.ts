@@ -40,7 +40,9 @@ test("Minimal Luxe splash: power button with breathing rings, one golden line, a
   expect(style.clip).toBe("text");
   expect(style.font).toContain("Cormorant");
   expect(style.italic).toBe("italic");
-  await expect(page.getByTestId("press-hint")).toContainText("Tap to begin");
+  // founder, 22 Dec 2026: no "दबाएँ · Tap to begin" line under the tagline
+  await expect(page.getByTestId("press-hint")).toHaveCount(0);
+  await expect(page.getByText(/tap to begin/i)).toHaveCount(0);
   await expect(page.getByText("dilowish.com")).toBeVisible();
   // calm: no arrow, no mascot, no extra lines on the splash
   await expect(page.getByTestId("o-arrow")).toHaveCount(0);
