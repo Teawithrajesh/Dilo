@@ -1,6 +1,6 @@
 import { DESIGNS } from "./designs";
 import { inviteNumber } from "./format";
-import { Painter, type Box, type Fit, type Img } from "./paint";
+import { Painter, withAlpha, type Box, type Fit, type Img } from "./paint";
 import { BIZ_TEMPLATES, bizTemplateById, paletteOf } from "./templates";
 import { SIZE, type BizInvite, type Recipient } from "./types";
 
@@ -29,7 +29,7 @@ export function whoFor(inv: BizInvite, index = -1): Who {
     name: r.name,
     greeting: r.greeting?.trim() || inv.recipient.greeting,
     message: r.message?.trim() || inv.recipient.message,
-    number: inviteNumber(inv, index, r.number),
+    number: inviteNumber(inv, Math.max(1, r.seq || index + 1) - 1, r.number),
   };
 }
 
@@ -65,6 +65,7 @@ export function renderBiz(c: CanvasRenderingContext2D, inv: BizInvite, images: M
   const p = new Painter(c, true, fit, inv, tpl, pal, images, W, H, extra, who);
   hidden.forEach((s) => p.hidden.add(s));
   p.marks = { ...pre.marks };
+  p.reserved = numberRect(p, design.inset);
   design.bg(p);
   design.under(p);
   layout(p);
@@ -74,17 +75,25 @@ export function renderBiz(c: CanvasRenderingContext2D, inv: BizInvite, images: M
   return { boxes: p.boxes, clipped: p.clipped, overflow, hidden: hidden.filter((s) => (s === "extra" ? !!inv.extra.photo : !!inv.venue.map.trim() && inv.style.qr)), dropped: p.dropped, fit, w: W, h: H };
 }
 
+/** Where the number pill goes: the chosen corner, inside the design's margin. */
+function numberRect(p: Painter, inset: number) {
+  const text = p.who.number;
+  if (!text) return null;
+  const pos = p.inv.numbering.position;
+  const r = p.resolve("number");
+  const h = r.size * 2.1, w = Math.min(p.W / 2 - inset, p.lineWidth(text, "number") + 32);
+  return { x: pos.endsWith("left") ? inset : p.W - inset - w, y: pos.startsWith("top") ? inset - h / 2 + 6 : p.H - inset - h / 2 - 6, w, h };
+}
+
 /** "INVITE NO. 001" in the chosen corner, in a fine outlined pill. */
 function numberMark(p: Painter, inset: number) {
-  const text = p.who.number;
-  if (!text) return;
-  const pos = p.inv.numbering.position;
-  const tw = p.lineWidth(text, "number");
+  const text = p.who.number, box = numberRect(p, inset);
+  if (!text || !box) return;
   const r = p.resolve("number");
-  const padX = 16, h = r.size * 2.1, w = tw + padX * 2;
-  const x = pos.endsWith("left") ? inset : p.W - inset - w;
-  const y = pos.startsWith("top") ? inset - h / 2 + 6 : p.H - inset - h / 2 - 6;
+  const { x, y, w, h } = box;
   const c = p.c;
-  c.save(); c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.lineWidth = 1.2; c.strokeStyle = p.pal.line; c.stroke(); c.restore();
+  // A soft backing in the card's own colour keeps the number readable over a photo.
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fillStyle = withAlpha(p.pal.bg, 0.86); c.fill(); c.lineWidth = 1.2; c.strokeStyle = p.pal.line; c.stroke(); c.restore();
+  p.hit("number", x, y, w, h);
   p.text("number", text, "number", undefined, x, y + (h - r.size * r.lh) / 2, w, "center");
 }

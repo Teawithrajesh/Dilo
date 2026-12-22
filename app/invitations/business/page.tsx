@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Glows } from "@/components/landing/Glows";
 import { BizCanvas } from "@/components/biz/BizCanvas";
 import { useFonts, useOwner } from "@/components/biz/hooks";
+import { Thumb } from "@/components/biz/Thumb";
 import { CATEGORIES, categoryById } from "@/lib/biz/categories";
 import { newBizInvite } from "@/lib/biz/format";
-import { createDraft, deleteDraft, duplicateDraft, listDrafts, thumbBlob } from "@/lib/biz/store";
+import { createDraft, deleteDraft, duplicateDraft, listDrafts } from "@/lib/biz/store";
 import { BIZ_TEMPLATES, bizTemplateById } from "@/lib/biz/templates";
 import type { BizInvite } from "@/lib/biz/types";
 
@@ -92,9 +93,14 @@ export default function BusinessStudio() {
 
         {drafts.length > 0 && (
           <section className="mt-12" data-testid="biz-drafts">
-            <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">My business invitations · मेरे निमंत्रण</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-small font-semibold uppercase tracking-[0.15em] text-white/70">My business invitations · मेरे निमंत्रण</h2>
+              <Link href="/invitations/business/mine/" className="inline-flex min-h-11 items-center text-small font-bold text-[#ffd27a] underline" data-testid="biz-dashboard-link">
+                {drafts.length > 3 ? `See all ${drafts.length}` : "Open dashboard"} →
+              </Link>
+            </div>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {drafts.map((d) => (
+              {drafts.slice(0, 3).map((d) => (
                 <li key={d.id} className="flex gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-3" data-testid="biz-draft">
                   <Thumb id={d.id} updated={d.updatedAt} landscape={d.format === "landscape"} />
                   <div className="min-w-0 flex-1">
@@ -170,18 +176,3 @@ export default function BusinessStudio() {
 }
 
 const rank = (best: string[], id: string) => (best.includes(id) ? best.indexOf(id) : 99);
-
-function Thumb({ id, updated, landscape }: { id: string; updated: string; landscape: boolean }) {
-  const [src, setSrc] = useState("");
-  useEffect(() => {
-    let url = "", on = true;
-    void thumbBlob(id).then((b) => { if (on && b) { url = URL.createObjectURL(b); setSrc(url); } });
-    return () => { on = false; if (url) URL.revokeObjectURL(url); };
-  }, [id, updated]);
-  return (
-    <div className={`shrink-0 overflow-hidden rounded-xl bg-white/[0.06] ${landscape ? "h-16 w-20" : "h-24 w-[4.8rem]"}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src && <img src={src} alt="" className="h-full w-full object-cover" />}
-    </div>
-  );
-}

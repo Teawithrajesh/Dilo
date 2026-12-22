@@ -83,6 +83,15 @@ export function ContentPanel({ inv, onSet, onPhoto, open, toggle, problems, aspe
         <div className="sm:col-span-2"><PhotoSlot slot="logo" value={inv.host.logo} aspect={2} highlight={focusSlot === "logo"} onChange={(r, w) => onPhoto("logo", r, w)} /></div>
       </Section>
 
+      <Section id="amount" title="Amount" hi="राशि (सिर्फ़ जानकारी)" open={!!open.amount} onToggle={toggle} filled={inv.amount.value ? `${inv.amount.label} · ₹${inv.amount.value}` : ""}>
+        <p className="rounded-2xl border border-gold/30 bg-gold/10 p-3 text-small sm:col-span-2" data-testid="amount-note">
+          For information only, for example an entry contribution guests settle with you. DILO does not collect, receive or check any payment, and the card never says “paid”.
+          <span className="block text-tiny text-white/60" lang="hi">DILO पैसे नहीं लेता। यह सिर्फ़ जानकारी के लिए है।</span>
+        </p>
+        {F({ path: "amount.label", en: "Label", hi: "शीर्षक", max: LIMITS.amountLabel, placeholder: "Expected contribution", hint: "e.g. Expected contribution, Entry contribution, सहयोग राशि" })}
+        {F({ path: "amount.value", en: "Amount in ₹", hi: "राशि", inputMode: "numeric", max: LIMITS.amountValue, placeholder: "1500", hint: "Digits only. Leave empty to hide." })}
+      </Section>
+
       <Section id="more" title="More details" hi="और जानकारी" open={!!open.more} onToggle={toggle} filled={sum(inv.more.dress, inv.more.rsvp)}>
         {F({ path: "more.dress", en: "Dress code", hi: "ड्रेस कोड", max: LIMITS.dress })}
         {F({ path: "more.rsvp", en: "RSVP", hi: "कृपया सूचित करें", max: LIMITS.rsvp })}

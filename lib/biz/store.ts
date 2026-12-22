@@ -2,7 +2,7 @@
 
 import { BIZ_TEMPLATES, bizTemplateById } from "./templates";
 import { categoryById } from "./categories";
-import { LIMITS, newBizId, newBizInvite, originalStyle } from "./format";
+import { LIMITS, MAX_GUESTS, newBizId, newBizInvite, originalStyle } from "./format";
 import { deleteMedia, getMedia, putMedia } from "./media";
 import { photoRefs, STYLE_TARGETS, type BizInvite, type PhotoRef } from "./types";
 
@@ -55,6 +55,15 @@ export function saveDraft(owner: string, inv: BizInvite, what?: string): StoreRe
   list[i] = next;
   const r = write(owner, list);
   return r.ok ? { ok: true, value: next } : r;
+}
+
+/** Stars an invitation (or not) without counting it as an edit. */
+export function setFavorite(owner: string, id: string, on: boolean): StoreResult {
+  const list = read(owner);
+  const d = list.find((x) => x.id === id);
+  if (!d) return { ok: false, error: "This invitation was deleted on this phone." };
+  d.favorite = on;
+  return write(owner, list);
 }
 
 export function duplicateDraft(owner: string, id: string): StoreResult<BizInvite> {
@@ -152,7 +161,10 @@ export function clean(raw: unknown): BizInvite | null {
     more: { dress: str(m.dress, LIMITS.dress), rsvp: str(m.rsvp, LIMITS.rsvp), notes: str(m.notes, LIMITS.notes), message: str(m.message, LIMITS.more) },
     numbering: { on: n.on === true, mode: pick(n.mode, ["auto", "manual"] as const, "auto"), start: Math.round(num(n.start, 0, 99999, 1)), manual: str(n.manual, LIMITS.manual), format: str(n.format, LIMITS.numberFormat) || "INVITE NO. {n}", position: pick(n.position, ["top-left", "top-right", "bottom-left", "bottom-right"] as const, "top-right") },
     amount: { label: str(a.label, LIMITS.amountLabel), value: str(a.value, LIMITS.amountValue) },
-    recipients: Array.isArray(d.recipients) ? (d.recipients as Record<string, unknown>[]).slice(0, 500).filter((q) => q && typeof q.id === "string").map((q) => ({ id: String(q.id).slice(0, 40), name: str(q.name, LIMITS.name), greeting: str(q.greeting, LIMITS.greeting), message: str(q.message, LIMITS.message), number: str(q.number, LIMITS.manual) })) : [],
+    recipients: Array.isArray(d.recipients) ? (d.recipients as Record<string, unknown>[]).slice(0, MAX_GUESTS).filter((q) => q && typeof q.id === "string" && /^g-[a-z0-9]{4,30}$/.test(q.id)).map((q, i) => ({
+      id: String(q.id), name: str(q.name, LIMITS.name), greeting: str(q.greeting, LIMITS.greeting), message: str(q.message, LIMITS.message), number: str(q.number, LIMITS.manual),
+      seq: Math.round(num(q.seq, 1, 99999, i + 1)), ...(typeof q.sharedAt === "string" && !Number.isNaN(Date.parse(q.sharedAt)) ? { sharedAt: q.sharedAt.slice(0, 40) } : {}),
+    })) : [],
     style: {
       palette: tpl.palettes.some((p) => p.id === st.palette) ? String(st.palette) : orig.palette,
       background: tpl.backgrounds.some((p) => p.id === st.background) ? String(st.background) : orig.background,

@@ -1,4 +1,4 @@
-# Business Invitation Studio, step 1: सीखने का नोट (22 Dec 2026)
+# Business Invitation Studio: सीखने का नोट (Step 1 और Step 2, 22 Dec 2026)
 
 ## 1. क्या बनाया?
 - नया page **`/invitations/business/`**। यह Invitation Studio के अंदर है ("Business invitations · New" card से खुलता है)। अलग वेबसाइट नहीं है।
@@ -72,6 +72,73 @@
   - Live site sign-in।
 - असली Android phone पर नहीं चलाया (Playwright phone जैसा बनकर चलाता है)। WhatsApp में सच में भेजना test नहीं हो सकता।
 
+---
+
+# Step 2: क्रमांक, राशि, कई मेहमान, dashboard (22 Dec 2026)
+
+## 1. क्या बनाया?
+- **Invitation number (क्रमांक):** Editor में नया **Guests** tab। "Put a number on each invitation" चालू करें।
+  - शब्द चुनें: `INVITE NO. 001`, `No. 001`, `VIP PASS 001`, `निमंत्रण क्रमांक 001`, या अपने शब्द (`{n}` = number)।
+  - पहला number और कोना (ऊपर/नीचे, बाएँ/दाएँ) चुनें।
+  - Number के पीछे हल्का background है, ताकि photo के ऊपर भी पढ़ा जाए।
+  - नीचे के कोने में हो तो "Created with DILO" लाइन अपने-आप थोड़ा हट जाती है।
+- **Amount · राशि (सिर्फ़ जानकारी):** Content में नया section।
+  - सिर्फ़ अंक (जैसे 250000 → card पर ₹2,50,000)।
+  - साफ़ लिखा है: DILO पैसे नहीं लेता, न लेता है, न जाँचता है।
+  - Label में "paid", "received", "pay now" जैसे शब्द नहीं चलते।
+- **कई मेहमान, एक design:** एक-एक नाम जोड़ें, या एक साथ कई (एक लाइन में एक नाम; `|` के बाद personal message)।
+  - हर मेहमान को अपना copy मिलता है: नाम, greeting, message और number अलग। बाकी card same।
+  - **View:** card पर उस मेहमान का copy दिखता है ("Copy for …")।
+  - **Share:** उसी मेहमान की JPG share menu में जाती है। फिर निशान "Share opened · तारीख" लगता है।
+  - **Download all (ZIP):** हर मेहमान की एक JPG (1080 × 1350), नाम जैसे `001-arjun-mehta.jpg`, `003-श्री-राजेश-शर्मा.jpg`।
+  - ज़्यादा से ज़्यादा 300 मेहमान।
+- **My business invitations (dashboard):** नया page `/invitations/business/mine/` (search engines के लिए नहीं)।
+  - ऊपर गिनती: कितने invitations, कितने आने वाले events, कितने मेहमान, कितनों के लिए share खुला।
+  - Search (title, host, venue या मेहमान का नाम), filter (आने वाले / बीते / बिना तारीख / ★), sort।
+  - हर card पर: तारीख ("In 3 days"), मेहमान, number range, activity list।
+  - Edit, Guests, Duplicate, ★ Star, Delete (पहले पूछता है)।
+
+## 2. क्यों बनाया?
+- Business events में entry pass और seating के लिए number चाहिए होता है।
+- 100 लोगों के लिए 100 बार card बनाना नहीं पड़ना चाहिए: एक design, सबके नाम।
+- Amount (जैसे contribution) बताना ज़रूरी हो सकता है, पर DILO पैसे नहीं संभालता (founder rule)। इसलिए सिर्फ़ जानकारी।
+- Dashboard से पता चलता है: कौन-सा event कब है, किसे भेजना बाकी है।
+
+## 3. कैसे काम करता है?
+- **Number कभी नहीं बदलता:** हर मेहमान को जुड़ते समय एक पक्का क्रम (`seq`) मिलता है।
+  - किसी को हटाने पर बाकी के number वही रहते हैं (1, 3, 4)। जो card भेज दिया, उसका number सच रहता है।
+  - नया मेहमान अगला number लेता है, खाली जगह नहीं।
+  - "Number guests 1 to N again" बटन पहले चेतावनी देता है, फिर बदलता है। Undo भी काम करता है।
+- **ZIP फ़ाइल phone पर ही बनती है** (`lib/biz/zip.ts`, कोई library नहीं):
+  - हर JPG पहले से compressed है, इसलिए ZIP में "store" (बिना दोबारा दबाए) रखते हैं।
+  - हर फ़ाइल का CRC32 checksum, UTF-8 नाम (Hindi नाम भी ठीक)।
+  - एक-एक करके बनती है, progress दिखता है, "Stop" दबा सकते हैं। हर card के बाद memory खाली होती है।
+- **"Share opened" ईमानदार शब्द है:** DILO सिर्फ़ इतना जानता है कि share menu खुला। भेजा या पढ़ा गया, यह नहीं पता।
+  - Cancel किया तो कोई निशान नहीं लगता।
+- **Star करना edit नहीं गिना जाता:** "Last edited" नहीं बदलता।
+- Data अभी भी इसी phone पर है (localStorage)। Account में save Step 3 में।
+
+## 4. आपने क्या सीखा?
+- **Stable ID बनाम list में जगह:** list में position बदलती रहती है, पर पक्का `seq` नहीं। भेजी गई चीज़ों के लिए पक्का नंबर चाहिए।
+- **ZIP असल में सरल है:** हर फ़ाइल के आगे header, आखिर में एक "सूची" (central directory)।
+- **Hindi file names:** मात्राएँ (ी, ्) Unicode में "mark" होती हैं, letter नहीं। उन्हें हटाया तो नाम टूट जाता है।
+  इसलिए `\p{M}` भी रखते हैं; सिर्फ़ English के accent (é → e) हटाते हैं।
+- **Test में timing:** click के तुरंत बाद saved data पढ़ा तो कभी पुराना मिला। `expect.poll` से तब तक जाँचो जब तक save न हो जाए।
+
+## Tests (22 Dec 2026, सच में चलाए)
+- `tests/biz-studio-2.spec.ts`: 25 passed, 3 skipped (desktop पर same), `--repeat-each=2` के साथ भी 50/50 पास।
+  - Number: चालू, शब्द, पहला number, Hindi शब्द, चारों कोने; पाँचों designs में कुछ बाहर नहीं।
+  - Amount: अंक, "2,50,000" जैसा गलत input, "paid" वाला label रुकता है; card पर tap से section खुलता है।
+  - मेहमान: एक-एक और कई एक साथ; हर copy का नाम और number; अपना greeting/number।
+  - हटाने पर numbers नहीं बदलते; renumber पहले पूछता है; undo।
+  - Share: उसी मेहमान की फ़ाइल, "Share opened" निशान, कभी "delivered" नहीं।
+  - ZIP: 4 फ़ाइलें, सही नाम (Hindi भी), हर एक असली JPEG 1080×1350, CRC सही, चारों अलग।
+  - Guest के नाम/message में UPI → share और ZIP बंद।
+  - 300 की सीमा; खराब stored data साफ़ होता है।
+  - Dashboard: गिनती, search, filters, sort, star, duplicate, delete, Guests बटन।
+  - 360px phone: कोई sideways scroll नहीं, buttons ≥ 44px।
+  - Live build: signed out → sign in, "noindex"।
+- असली phone पर ZIP नहीं खोली गई (test ने फ़ाइल को byte-byte जाँचा)। WhatsApp में भेजना test नहीं हो सकता।
+
 ## आगे (founder की approval के बाद)
-- **Step 2:** invitation number, amount (सिर्फ़ जानकारी, कभी "Paid" नहीं), एक design से कई नाम (auto-numbered), dashboard।
-- **Step 3:** account में save (migration 0020), धीमे net के tests।
+- **Step 3:** account में save (migration 0020, अलग approval), दूसरे phone पर खोलना, धीमे net के tests।
