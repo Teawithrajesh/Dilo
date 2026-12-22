@@ -1,12 +1,12 @@
 -- DILO DreamLive step 7b (22 Dec 2026): the Android app gets its wallpaper pictures over the internet.
--- NOT applied to the live project yet: apply only with the founder's approval. Run AFTER 0017 and 0018.
+-- APPLIED to the live project on 22 Dec 2026 (founder's approval: "113 wala pehle supabase mein lgao"). Run AFTER 0017 and 0018.
 -- Founder's choices (22 Dec 2026): the app is joined with a LINK made on dilowish.com (no password in the app),
 -- at most 5 wallpaper dreams in the cloud, the app syncs when opened + once a day on Wi-Fi.
 --
 -- The website draws the wallpaper pictures (as for the .zip pack) and keeps them in a new PRIVATE bucket:
 --   <my user id>/link.json                        which link folder is in use and the phone's screen size
 --   <my user id>/<link id>/manifest.json          the same dream list as the pack, with 1-year signed links
---   <my user id>/<link id>/img/<dream>-<v>-lock.jpg / -home.jpg
+--   <my user id>/<link id>/img/<dream>_<content hash>-lock.jpg / -home.jpg
 -- The app only ever opens signed links (made by the owner, like a key to those files): no account, no password in
 -- the app. "Disconnect" removes the folder, so every old link stops working at once. Only the owner can read,
 -- add, change or remove these files; nobody can list or open another person's folder.

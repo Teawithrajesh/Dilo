@@ -16,9 +16,10 @@ another session. This file is the shared memory: **read it at the start, update 
   DL11–DL13 (link, 5 dreams, sync on open + daily Wi-Fi). Website: "📱 Connect the app" in ☁️ Backup & sync
   (`lib/dreamlive/wall.ts`); every sync updates a connected app; "Disconnect the app"; "Delete my backup" also
   disconnects. App: INTERNET + ACCESS_NETWORK_STATE, `dilodreamlive://connect` link (asks first), "Paste link",
-  "Sync now", daily Wi-Fi job, last-known-good. **Migration `0019_dreamlive_wall.sql` NOT applied live yet** (needs the
-  founder's approval; tested locally 16/16) — until then "Connect the app" fails on dilowish.com. Not yet tried on a
-  real phone. Note: `docs/notes/dreamlive-step7b.md`. Next: apply 0019 (approval), real-phone test, step 8.
+  "Sync now", daily Wi-Fi job, last-known-good. **Migration `0019_dreamlive_wall.sql` APPLIED live on 22 Dec** (founder's
+  approval; tested locally 16/16; checked live: private bucket, 300 KB, JPEG/JSON, 4 policies, own folder only).
+  "Connect the app" works on dilowish.com once PR #113 is merged. Not yet tried on a
+  real phone. Note: `docs/notes/dreamlive-step7b.md`. Next: merge PR #113, real-phone test, step 8.
 - **22 Dec — Logo in Google + index presence (branch `seo-logo`).** PR #109 merged and checked live: `/designs/`
   indexable, 27 pictures with alt text, sitemap has 7 pages + 31 pictures, all pictures load (200). Web search for
   `site:dilowish.com` found nothing yet (expected: the site was hidden until today). This branch: favicon 48/96/192 +

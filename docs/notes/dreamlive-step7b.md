@@ -24,7 +24,7 @@ Pack वाला तरीका हर बदलाव पर हाथ से
   300 KB से छोटी हों। कुछ भी गड़बड़ → कुछ नहीं बदलता।
 - **Last-known-good:** internet नहीं है या DILO ने जवाब नहीं दिया → app पुरानी सही तस्वीरें ही चलाता रहता है।
 - **Database की सुरक्षा (migration 0019):** हर व्यक्ति सिर्फ़ अपना folder देख/बदल सकता है, सिर्फ़ तय नाम,
-  हर file ≤ 300 KB, एक व्यक्ति की ज़्यादा से ज़्यादा 24 files (≈ 7 MB)। **अभी live database पर नहीं लगा, आपकी मंज़ूरी चाहिए।**
+  हर file ≤ 300 KB, एक व्यक्ति की ज़्यादा से ज़्यादा 24 files (≈ 7 MB)। **22 Dec को आपकी मंज़ूरी से live database पर लग गया।**
 - App में पहली बार **Internet permission** है। App सिर्फ़ connect करने के बाद online जाता है, और कुछ भी भेजता नहीं।
 
 ## 4. आपने क्या सीखा?
@@ -34,5 +34,5 @@ Pack वाला तरीका हर बदलाव पर हाथ से
 - **Battery का ध्यान:** app बार-बार check नहीं करता (polling नहीं)। Android का JobScheduler दिन में एक बार, Wi-Fi पर।
 
 ## अभी बाकी (honest)
-- Migration 0019 live database पर लगाना (आपकी मंज़ूरी के बाद)। उससे पहले live site पर "Connect the app" error देगा।
+- Migration 0019 live पर लग गया (22 Dec)। PR #113 merge होते ही dilowish.com पर "Connect the app" चलेगा।
 - असली phone पर अभी test नहीं हुआ: CI में emulator tests हैं, असली phone की report आप भेजेंगे।
