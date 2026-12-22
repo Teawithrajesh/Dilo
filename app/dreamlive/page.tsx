@@ -101,6 +101,7 @@ function AndroidPack({ dreams }: { dreams: Dream[] }) {
       <h2 id="dl-android" className="font-display text-heading font-bold">📱 Android app (test) · ऐप</h2>
       <p className="mt-1 text-small text-white/80">The DreamLive Android app changes your wallpaper to a new dream each time you turn the screen on, and keeps “days to go” right every day. It is in testing.</p>
       <p className="mt-2 text-small text-white/70">1. Make the pack below. 2. Open it with the app (Import pack). Your {n} active {n === 1 ? "dream" : "dreams"} with “use for wallpapers” on go in. The amount, your “why” and personal photos never do.</p>
+      <p className="mt-2 text-small text-white/70">Signed in on dilowish.com? Turn on ☁️ Backup & sync and tap “📱 Connect the app”: the app then gets new pictures by itself, with no pack.</p>
       <button type="button" className={`${pill} mt-3 bg-white text-navy`} onClick={() => void make()} disabled={busy || n === 0} data-testid="dl-pack">{busy ? "Making…" : "⬇ Make wallpaper pack"}</button>
       {note && <p role="status" className="mt-3 text-small" data-testid="dl-pack-note">{note}</p>}
     </section>

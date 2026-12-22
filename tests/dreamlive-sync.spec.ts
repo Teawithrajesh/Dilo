@@ -1,4 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 // DreamLive backup & sync (plan step 7) on the LIVE build (site/). Supabase is FAKED with an in-memory copy of
 // migration 0017's rules (tests/../supabase/tests/50_dreamlive_0017.sql checks the real SQL); nothing reaches the real project.
@@ -11,8 +13,12 @@ const PHOTO = `data:image/png;base64,${PNG}`;
 const WHY = "Because my family deserves a calm place";
 
 type Row = { id: string; doc: Record<string, unknown>; version: number; changed_at: string; deleted: boolean };
-type Db = { rows: Row[]; files: Map<string, Buffer>; calls: string[] };
-const newDb = (): Db => ({ rows: [], files: new Map(), calls: [] });
+type WallFile = { data: Buffer; type: string; cache: string };
+type Db = { rows: Row[]; files: Map<string, Buffer>; wall: Map<string, WallFile>; calls: string[] };
+const newDb = (): Db => ({ rows: [], files: new Map(), wall: new Map(), calls: [] });
+// Migration 0019 (step 7b): the names allowed in my own "dreamlive-wall" folder, at most 24 files, 300 KB each.
+const WALL_NAME = new RegExp(`^${ME}/(link\\.json|[a-z0-9]{20,40}/(manifest\\.json|img/[A-Za-z0-9_-]{1,64}-(lock|home)\\.jpg))$`);
+const SIGNED = `${SB}/storage/v1/object/sign/dreamlive-wall/`;
 
 async function fake(page: Page, db: Db) {
   await page.route(`${SB}/**`, async (route) => {
@@ -26,6 +32,11 @@ async function fake(page: Page, db: Db) {
     // A signed link works without signing in (like the real Storage).
     const signed = path.match(/^\/storage\/v1\/object\/sign\/dreamlive-media\/(.+)$/);
     if (signed) return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: db.files.get(decodeURIComponent(signed[1])) });
+    const wallSigned = path.match(/^\/storage\/v1\/object\/sign\/dreamlive-wall\/(.+)$/);
+    if (wallSigned && r.method() === "GET") {
+      const f = db.wall.get(decodeURIComponent(wallSigned[1]));
+      return f ? route.fulfill({ status: 200, contentType: f.type, headers: { "access-control-allow-origin": "*" }, body: f.data }) : json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+    }
     if (r.headers()["authorization"] !== "Bearer test-access") return r.method() === "GET" ? json([]) : json({ message: "JWT expired" }, 401);
     const a = () => (r.postData() ? r.postDataJSON() : {});
     const rpc = path.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
@@ -58,6 +69,44 @@ async function fake(page: Page, db: Db) {
       for (const p of a().prefixes as string[]) db.files.delete(p);
       return json([]);
     }
+    // ── dreamlive-wall (0019): only my own folder, only the expected names ──
+    const mine = (p: string) => WALL_NAME.test(p);
+    const auth = path.match(/^\/storage\/v1\/object\/authenticated\/dreamlive-wall\/(.+)$/);
+    if (auth) {
+      const p = decodeURIComponent(auth[1]), f = mine(p) ? db.wall.get(p) : undefined;
+      return f ? route.fulfill({ status: 200, contentType: f.type, headers: { "access-control-allow-origin": "*" }, body: f.data }) : json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+    }
+    if (path === "/storage/v1/object/list/dreamlive-wall") {
+      const prefix = a().prefix as string, out = new Map<string, { name: string; id: string | null }>();
+      for (const k of db.wall.keys()) {
+        if (!k.startsWith(prefix) || !mine(k)) continue;
+        const rest = k.slice(prefix.length), dir = rest.includes("/");
+        out.set(dir ? rest.split("/")[0] : rest, { name: dir ? rest.split("/")[0] : rest, id: dir ? null : "id" });
+      }
+      return json([...out.values()]);
+    }
+    if (path === "/storage/v1/object/sign/dreamlive-wall") return json((a().paths as string[]).map((p) => ({ path: p, error: mine(p) && db.wall.has(p) ? null : "not found", signedURL: mine(p) && db.wall.has(p) ? `/object/sign/dreamlive-wall/${p}?token=t` : null })));
+    const sign1 = path.match(/^\/storage\/v1\/object\/sign\/dreamlive-wall\/(.+)$/);
+    if (sign1 && r.method() === "POST") {
+      const p = decodeURIComponent(sign1[1]);
+      return mine(p) && db.wall.has(p) ? json({ signedURL: `/object/sign/dreamlive-wall/${p}?token=t${a().expiresIn}` }) : json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+    }
+    if (path === "/storage/v1/object/dreamlive-wall" && r.method() === "DELETE") {
+      for (const p of a().prefixes as string[]) if (mine(p)) db.wall.delete(p);
+      return json([]);
+    }
+    const wallUp = path.match(/^\/storage\/v1\/object\/dreamlive-wall\/(.+)$/);
+    if (wallUp && r.method() === "POST") {
+      const p = decodeURIComponent(wallUp[1]), h = r.headers(), body = r.postDataBuffer() ?? Buffer.alloc(0);
+      if (!mine(p)) return json({ statusCode: "403", message: "new row violates row-level security policy" }, 400);
+      if (!["image/jpeg", "application/json"].includes(h["content-type"])) return json({ statusCode: "415", message: "mime type not supported" }, 400);
+      if (body.length > 307200) return json({ statusCode: "413", message: "The object exceeded the maximum allowed size" }, 400);
+      if (db.wall.has(p) && h["x-upsert"] !== "true") return json({ message: "Duplicate" }, 409);
+      if ([...db.wall.keys()].filter((k) => k.startsWith(`${ME}/`)).length >= 24) return json({ statusCode: "403", message: "new row violates row-level security policy" }, 400);
+      db.wall.set(p, { data: body, type: h["content-type"], cache: h["cache-control"] ?? "" });
+      return json({ Key: p });
+    }
+
     const up = path.match(/^\/storage\/v1\/object\/dreamlive-media\/(.+)$/);
     if (up && r.method() === "POST") {
       const key = decodeURIComponent(up[1]);
@@ -210,6 +259,118 @@ test("delete my backup empties the account but keeps the dreams on this phone; t
   await a.page.reload();
   await expect(a.page.getByTestId("dl-backup-on")).toBeVisible();
   expect(db.calls.slice(before).filter((c) => c.includes("dl_dreams"))).toEqual([]);
+  await a.close();
+});
+
+// ── Step 7b: the Android app gets its pictures from the account (migration 0019) ──
+const wallKeys = (db: Db) => [...db.wall.keys()].sort();
+/** What the app sees when it opens the link (no sign-in, like the real signed link). */
+function appView(db: Db, link: string) {
+  expect(link.startsWith(SIGNED)).toBe(true);
+  const f = db.wall.get(decodeURIComponent(new URL(link).pathname.slice("/storage/v1/object/sign/dreamlive-wall/".length)));
+  expect(f, "the app's link must open the manifest").toBeTruthy();
+  return { m: JSON.parse(f!.data.toString()), cache: f!.cache };
+}
+async function connect(page: Page) {
+  await page.getByTestId("dl-app-connect").click();
+  await expect(page.getByTestId("dl-app-open")).toBeVisible();
+  const href = (await page.getByTestId("dl-app-open").getAttribute("href"))!;
+  expect(href).toMatch(/^intent:\/\/connect\?m=[^#]+#Intent;scheme=dilodreamlive;package=com\.dilowish\.dreamlive;S\.browser_fallback_url=/);
+  return decodeURIComponent(href.match(/\?m=([^#]+)/)![1]);
+}
+
+test("the Android app connects with a link and gets only the wallpaper pictures (step 7b)", async ({ browser }) => {
+  const db = newDb();
+  const a = await phone(browser, db, [
+    dream("dr_goa001", "Our sea-facing home in Goa", { photo: "ph_goa001", personalPhoto: "ph_me0001" }),
+    dream("dr_car002", "Red car", { onWallpaper: false, sort: 1 }),
+  ], { ph_goa001: PHOTO, ph_me0001: PHOTO });
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("2 sent");
+  await expect(a.page.getByTestId("dl-app-connect")).toBeEnabled();
+  expect(wallKeys(db)).toEqual([]); // nothing for the app until the person connects it
+
+  const link = await connect(a.page);
+  await expect(a.page.getByTestId("dl-app-note")).toContainText("Ready: 1 dream for the app");
+  await expect(a.page.getByTestId("dl-app-status")).toBeVisible();
+  expect(link).toMatch(new RegExp(`^${SIGNED}${ME}/[a-z0-9]{24}/manifest\\.json\\?token=`));
+  const { m, cache } = appView(db, link);
+  expect(cache).toBe("max-age=0"); // the app never gets an old copy from a cache
+  expect(m).toMatchObject({ format: "dilo-dreamlive-cloud", v: 1, self: link });
+  expect(m.dreams.map((d: { id: string }) => d.id)).toEqual(["dr_goa001"]); // only "use for wallpapers" dreams
+  const d = m.dreams[0];
+  expect(d.lock.image).toMatch(/^img\/dr_goa001_[0-9a-f]{10}-lock\.jpg$/);
+  expect(Object.keys(m.files).sort()).toEqual([d.home.image, d.lock.image].sort());
+  for (const [name, url] of Object.entries(m.files as Record<string, string>)) {
+    expect(url.startsWith(`${SIGNED}${ME}/`) && url.includes(`/${name}?token=`)).toBe(true);
+    const pic = db.wall.get(new URL(url).pathname.slice("/storage/v1/object/sign/dreamlive-wall/".length))!;
+    expect(pic.data.subarray(0, 3).toString("hex")).toBe("ffd8ff");
+    expect(pic.data.length).toBeLessThanOrEqual(300 * 1024);
+  }
+  // Private things never reach the app.
+  expect(JSON.stringify(m)).not.toContain(WHY);
+  expect(Object.keys(d).sort()).toEqual(["home", "id", "lock", "targetDate", "timezone", "title", "version"]); // no amount, why, notes
+  expect(JSON.stringify(m)).not.toContain("ph_me0001");
+  expect(wallKeys(db)).toHaveLength(4); // link.json, manifest.json, 2 pictures
+  // DL_SAVE_SAMPLE=1: keep this real website manifest + pictures for the Android tests (android/core/src/test/resources).
+  if (process.env.DL_SAVE_SAMPLE) {
+    const dir = join(__dirname, "../android/core/src/test/resources/web-cloud");
+    mkdirSync(join(dir, "img"), { recursive: true });
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify(m, null, 1));
+    for (const [name, url] of Object.entries(m.files as Record<string, string>)) writeFileSync(join(dir, name), db.wall.get(new URL(url).pathname.slice("/storage/v1/object/sign/dreamlive-wall/".length))!.data);
+  }
+  expect(JSON.parse(db.wall.get(`${ME}/link.json`)!.data.toString())).toMatchObject({ v: 1, size: { w: expect.any(Number), h: expect.any(Number) } });
+
+  // Another phone of the same person edits the dream: its sync sends the app new pictures; the link stays the same.
+  const b = await phone(browser, db);
+  await b.page.getByTestId("dl-backup-on").click();
+  await expect(b.page.getByTestId("dl-sync-note")).toContainText("2 brought to this phone");
+  await b.page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem("dilo-dreamlive:v1")!);
+    st.dreams = st.dreams.map((x: { id: string; version: number }) => (x.id === "dr_goa001" ? { ...x, title: "Our Goa home", version: x.version + 1, updatedAt: "2026-12-22T06:00:00.000Z" } : x));
+    localStorage.setItem("dilo-dreamlive:v1", JSON.stringify(st));
+  });
+  await b.page.reload(); // opening the dashboard syncs
+  await expect(b.page.getByTestId("dl-app-note")).toContainText("New pictures sent to the app");
+  await expect(b.page.getByTestId("dl-app-status")).toBeVisible();
+  const after = appView(db, link).m;
+  expect(after.dreams[0].title).toBe("Our Goa home");
+  expect(after.dreams[0].lock.image).not.toBe(d.lock.image);
+  expect(wallKeys(db)).toHaveLength(4); // the old pictures left
+  for (const url of Object.values(after.files as Record<string, string>)) expect(db.wall.has(new URL(url).pathname.slice("/storage/v1/object/sign/dreamlive-wall/".length))).toBe(true);
+
+  // Nothing changed → nothing drawn or sent again.
+  const before = db.calls.length;
+  await b.page.getByTestId("dl-sync").click();
+  await expect(b.page.getByTestId("dl-sync-note")).toContainText("Everything is backed up");
+  await expect(b.page.getByTestId("dl-sync")).toBeEnabled();
+  expect(db.calls.slice(before).filter((c) => c.startsWith("POST /storage/v1/object/dreamlive-wall/"))).toEqual([]);
+
+  // Disconnect: every file goes, so the link no longer opens anything.
+  await b.page.getByTestId("dl-app-disconnect").click();
+  await expect(b.page.getByTestId("dl-app-note")).toContainText("disconnected");
+  expect(wallKeys(db)).toEqual([]);
+  await expect(b.page.getByTestId("dl-app-connect")).toHaveText("📱 Connect the app");
+  await a.close(); await b.close();
+});
+
+test("the app gets at most 5 wallpaper dreams; deleting the backup also disconnects the app", async ({ browser }) => {
+  const db = newDb();
+  const dreams = Array.from({ length: 6 }, (_, i) => dream(`dr_w${String(i).padStart(4, "0")}`, `Wall dream ${i}`, { sort: i }));
+  const a = await phone(browser, db, dreams);
+  await a.page.getByTestId("dl-backup-on").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("6 sent");
+  const link = await connect(a.page);
+  await expect(a.page.getByTestId("dl-app-note")).toContainText("Ready: 5 dreams for the app. Only the first 5 wallpaper dreams go to the app (1 more stays");
+  const { m } = appView(db, link);
+  expect(m.dreams.map((d: { title: string }) => d.title)).toEqual(["Wall dream 0", "Wall dream 1", "Wall dream 2", "Wall dream 3", "Wall dream 4"]);
+  expect(wallKeys(db)).toHaveLength(12);
+
+  await a.page.getByTestId("dl-backup-delete").click();
+  await a.page.getByTestId("dl-backup-delete-yes").click();
+  await expect(a.page.getByTestId("dl-sync-note")).toContainText("Backup deleted");
+  expect(wallKeys(db)).toEqual([]);
+  expect(db.rows).toHaveLength(0);
   await a.close();
 });
 

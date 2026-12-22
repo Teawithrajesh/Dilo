@@ -90,7 +90,7 @@ object PackRules {
         return m
     }
 
-    private fun isJpeg(f: File): Boolean = f.inputStream().use { s ->
+    fun isJpeg(f: File): Boolean = f.inputStream().use { s ->
         val b = ByteArray(3); s.read(b) == 3 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte() && b[2] == 0xFF.toByte()
     }
 

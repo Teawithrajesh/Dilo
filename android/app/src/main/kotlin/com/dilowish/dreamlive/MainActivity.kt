@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
@@ -23,14 +24,16 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import com.dilowish.dreamlive.core.CloudRules
 import com.dilowish.dreamlive.core.Order
 import com.dilowish.dreamlive.core.PackError
 import com.dilowish.dreamlive.core.RotPrefs
 import com.dilowish.dreamlive.core.Rotation
 
 /**
- * The app screen (test version): import the pack made on dilowish.com/dreamlive, set the live wallpaper,
- * choose how often the dream changes. Everything stays on this phone; the app has no internet permission.
+ * The app screen (test version): connect to the DILO account (step 7b) or import the pack made on
+ * dilowish.com/dreamlive, set the live wallpaper, choose how often the dream changes. The app goes online only
+ * when connected, and only to fetch the person's own wallpaper pictures.
  */
 class MainActivity : Activity() {
     private val prefs by lazy { Prefs(this) }
@@ -39,6 +42,10 @@ class MainActivity : Activity() {
     private lateinit var list: TextView
     private lateinit var lockSwitch: Switch
     private lateinit var report: TextView
+    private lateinit var cloudText: TextView
+    private lateinit var pasteBtn: Button
+    private lateinit var syncBtn: Button
+    private lateinit var offBtn: Button
     private val navy = Color.rgb(10, 20, 64)
     private val gold = Color.rgb(255, 176, 0)
 
@@ -61,7 +68,14 @@ class MainActivity : Activity() {
         active = text("", 15f, gold); col.addView(active)
         list = text("", 14f, Color.rgb(220, 220, 240)); col.addView(list)
 
-        col.addView(button("1. Import wallpaper pack") { pick() })
+        col.addView(text("1. Get your dreams", 18f, bold = true).apply { setPadding(0, dp(18), 0, dp(4)) })
+        col.addView(text("☁️ From your DILO account (updates by itself)", 15f, gold, bold = true))
+        cloudText = text("", 13f, Color.rgb(200, 200, 225)); col.addView(cloudText)
+        pasteBtn = button("Paste link from dilowish.com") { paste() }; col.addView(pasteBtn)
+        syncBtn = button("Sync now") { syncNow() }; col.addView(syncBtn)
+        offBtn = button("Disconnect from my account") { askDisconnect() }; col.addView(offBtn)
+        col.addView(text("📦 Or without an account", 15f, gold, bold = true).apply { setPadding(0, dp(12), 0, dp(2)) })
+        col.addView(button("Import wallpaper pack (.zip)") { pick() })
         col.addView(text("Make the pack on dilowish.com/dreamlive (📱 Android app → Make wallpaper pack), then open it here.", 13f, Color.rgb(200, 200, 225)))
         col.addView(button("2. Set as my wallpaper") { setWallpaper() })
         col.addView(button("Next dream now") { next() })
@@ -110,19 +124,25 @@ class MainActivity : Activity() {
             "• The dream changes only when the screen turns on or you go back to the home screen. Nothing runs in the background (unless you turn on Lock-screen picture mode).\n" +
             "• “Days to go” is worked out again every time, so it is right every day.\n" +
             "• Some phones show their own lock-screen picture instead of a live wallpaper. Then use Lock-screen picture mode above.\n" +
-            "• Private: your dreams stay on this phone. The app has no internet permission.\n" +
+            "• Private: the app goes online only when you connect it to your DILO account, and only to fetch your own wallpaper pictures (when you open the app, tap Sync now, or once a day on Wi-Fi). It never gets your notes, amount or “why”, and sends nothing about you. Without an account, everything stays on this phone.\n" +
             "• DreamLive helps you picture your goals. It is not a promise that a dream will come true.", 13f, Color.rgb(200, 200, 225)))
 
         setContentView(ScrollView(this).apply { setBackgroundColor(navy); addView(col) })
         refresh()
-        handle(intent)
+        Cloud.schedule(this) // connected but the daily check is missing (e.g. after an update): put it back
+        if (savedInstanceState == null) handle(intent) // not again when the screen turns
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() {
+        super.onResume()
+        refresh()
+        Cloud.onOpen(this) { msg -> runOnUiThread { refresh(); status.text = msg } }
+    }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {
+        if (i?.action == Intent.ACTION_VIEW && i.data?.scheme == "dilodreamlive") { askConnect(i.data.toString()); return }
         val uri: Uri? = when (i?.action) {
             Intent.ACTION_VIEW -> i.data
             Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -130,6 +150,50 @@ class MainActivity : Activity() {
             else -> null
         }
         if (uri != null) importFrom(uri)
+    }
+
+    /** "Open in DreamLive app" on dilowish.com, or a pasted link. Asks first: the app's pictures get replaced. */
+    private fun askConnect(text: String) {
+        val link = CloudRules.manifestLink(text) ?: run {
+            status.text = "This is not a DreamLive link. On dilowish.com/dreamlive (signed in, Backup & sync on) tap “📱 Connect the app”."
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Connect to your DILO account?")
+            .setMessage("DreamLive will get your wallpaper pictures from your DILO account: now, when you open the app, " +
+                "and once a day on Wi-Fi. The pictures in the app are replaced by the ones from your account. " +
+                "Only pictures come: never your notes, amount or “why”.")
+            .setPositiveButton("Connect") { _, _ ->
+                Cloud.connect(this, link)
+                status.text = "Connecting…"
+                refresh()
+                Cloud.syncAsync(this) { msg -> runOnUiThread { refresh(); status.text = msg } }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun paste() {
+        val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
+        val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this).toString() else ""
+        if (text.isBlank()) { status.text = "Nothing to paste. On dilowish.com tap “📱 Connect the app”, then “Copy link”."; return }
+        askConnect(text)
+    }
+
+    private fun syncNow() {
+        if (!Cloud.connected(this)) return
+        status.text = "Syncing…"
+        Cloud.syncAsync(this) { msg -> runOnUiThread { refresh(); status.text = msg } }
+    }
+
+    private fun askDisconnect() {
+        AlertDialog.Builder(this)
+            .setTitle("Disconnect from your account?")
+            .setMessage("The app stops getting new pictures. The pictures it has stay until you import a pack or connect again. " +
+                "To stop the link everywhere, also tap “Disconnect the app” on dilowish.com.")
+            .setPositiveButton("Disconnect") { _, _ -> Cloud.disconnect(this); refresh(); status.text = "Disconnected. Your pictures stay in the app." }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun pick() {
@@ -210,6 +274,7 @@ class MainActivity : Activity() {
             appendLine("Live wallpaper on the lock screen: $liveOnLock")
             appendLine("Lock-screen picture mode: ${if (prefs.staticOn) "on" else "off"}" + (job?.let { " (check every ${it.intervalMillis / 60_000} min)" } ?: ""))
             appendLine("Dreams in the app: ${PackStore.load(this@MainActivity)?.dreams?.size ?: 0}")
+            appendLine("Connected to a DILO account: ${if (Cloud.connected(this@MainActivity)) "yes" + (if (prefs.cloudOk > 0) " (last sync " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(prefs.cloudOk)) + ")" else " (not synced yet)") else "no"}")
             appendLine("Counting since ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(d.get(Diag.SINCE)))} (%.1f hours)".format(hours))
             appendLine("Screen-on / home events: ${d.get(Diag.VISIBLE)}")
             appendLine("Dream changes: ${d.get(Diag.CHANGES)}")
@@ -226,10 +291,17 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val m = PackStore.load(this)
-        status.text = if (m == null) "No dreams yet. Import your wallpaper pack." else "${m.dreams.size} ${if (m.dreams.size == 1) "dream" else "dreams"} in the app."
+        status.text = if (m == null) "No dreams yet. Connect your DILO account or import a wallpaper pack." else "${m.dreams.size} ${if (m.dreams.size == 1) "dream" else "dreams"} in the app."
+        val on = Cloud.connected(this)
+        cloudText.text = if (!on) "On dilowish.com/dreamlive (signed in, ☁️ Backup & sync on) tap “📱 Connect the app”, then “Open in DreamLive app”. Or copy the link there and paste it here."
+            else "✓ Connected. " + (if (prefs.cloudOk > 0) "Last sync: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(prefs.cloudOk))}. " else "Not synced yet. ") +
+                "Updates when you open the app and once a day on Wi-Fi." + (if (prefs.cloudNote.isNotEmpty()) "\n" + prefs.cloudNote else "")
+        pasteBtn.visibility = if (on) View.GONE else View.VISIBLE
+        syncBtn.visibility = if (on) View.VISIBLE else View.GONE
+        offBtn.visibility = if (on) View.VISIBLE else View.GONE
         list.text = m?.dreams?.joinToString("\n") { (if (it.id == prefs.state.lastId) "▶ " else "• ") + it.title } ?: ""
-        val on = WallpaperManager.getInstance(this).wallpaperInfo?.packageName == packageName
-        active.text = if (on) "✓ DreamLive is your wallpaper" else "DreamLive is not your wallpaper yet"
+        val isWall = WallpaperManager.getInstance(this).wallpaperInfo?.packageName == packageName
+        active.text = if (isWall) "✓ DreamLive is your wallpaper" else "DreamLive is not your wallpaper yet"
         active.gravity = Gravity.START
         if (lockSwitch.isChecked != prefs.staticOn) lockSwitch.isChecked = prefs.staticOn
         report.text = reportText()

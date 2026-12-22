@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DILO DreamLive test app. No internet, no storage, no location, no contacts.
-     Only two "normal" permissions, both for Lock-screen picture mode (off until the person turns it on):
-     SET_WALLPAPER puts the dream picture on the lock screen; RECEIVE_BOOT_COMPLETED keeps its check after a restart. -->
+<!-- DILO DreamLive test app. No storage, no location, no contacts, no account password.
+     Only "normal" permissions:
+     SET_WALLPAPER puts the dream picture on the lock screen (Lock-screen picture mode, off until turned on);
+     RECEIVE_BOOT_COMPLETED keeps the background checks after a restart;
+     INTERNET + ACCESS_NETWORK_STATE (step 7b, 22 Dec 2026): only after the person connects the app to their DILO
+     account, to fetch their own wallpaper pictures (app opened, "Sync now", once a day on Wi-Fi). https only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
 
     <application
@@ -12,6 +17,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
@@ -27,6 +33,13 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/zip" />
+            </intent-filter>
+            <!-- "Open in DreamLive app" on dilowish.com: dilodreamlive://connect?m=<link> (the app asks before connecting). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dilodreamlive" android:host="connect" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -48,6 +61,11 @@
 
         <service
             android:name=".StaticJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".CloudJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
