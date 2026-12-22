@@ -50,3 +50,9 @@ Tip: 8–15 hashtags per post is enough. Always put `#DILOWish` first.
 ## Note
 Google itself ignores the `keywords` meta tag. What counts: the page **title**, the **description** and the words
 on the page. The keywords tag is kept because some other search engines still read it, and it records our list.
+
+## Pictures (Google Images), 22 Dec 2026
+- `/designs/` shows a real picture of every design. Google Images reads the picture's **alt text** (we write
+  "Royal Heritage: Hindu wedding invitation card design by DILO Wish"), the file name and the words around it.
+- The sitemap lists every picture (`<image:loc>`), so Google finds them faster.
+- A new design needs a new picture: `npm run serve` (one tab), then `node scripts/design-images.mjs <id>`.

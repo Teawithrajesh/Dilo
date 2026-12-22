@@ -1,0 +1,11 @@
+:HL["/_next/static/chunks/33_0jdh8dza6w.css","style"]
+:HL["/_next/static/chunks/0ezrp_albbzli.css","style"]
+:HC["/",""]
+:HL["/brand/dilo-logo.png","image"]
+:HL["/designs/royal-heritage.jpg","image"]
+:HL["/designs/chandni-nikah.jpg","image"]
+:HL["/designs/phulkari-karaj.jpg","image"]
+:HL["/designs/ivory-vows.jpg","image"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"designs","h":96,"c":"$Q2"}]]
+0:{"b":"nPLqA5Js9Th5lxjvILFEv","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -7,7 +7,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://dilowish.c
 export const INDEXABLE = process.env.NEXT_PUBLIC_SITE_INDEX === "1";
 
 /** Public pages listed in sitemap.xml and allowed in search results (paths end with "/", trailingSlash build). */
-export const PUBLIC_PAGES = ["/welcome/", "/invitations/", "/studio/", "/nimantran/", "/early-access/", "/privacy/"] as const;
+export const PUBLIC_PAGES = ["/welcome/", "/invitations/", "/studio/", "/designs/", "/nimantran/", "/early-access/", "/privacy/"] as const;
 
 // Search words people in India use most (Google Trends, India, Dec 2025 – Dec 2026; see docs/SEO_KEYWORDS.md).
 // Only words for things DILO really does: no "video", "AI" or "printed card".
@@ -15,6 +15,7 @@ export const KW = {
   home: ["DILO Wish", "wishlist app", "family wishlist", "gift wishlist India", "digital invitation card", "online invitation card maker", "शादी का कार्ड"],
   invites: ["wedding card", "wedding invitation card", "invitation card", "online wedding invitation", "digital wedding invitation", "wedding invitation website", "engagement invitation card", "birthday invitation card", "1st birthday invitation", "grah pravesh invitation card", "baby shower invitation", "shadi invitation card", "invitation card in hindi", "शादी का कार्ड"],
   studio: ["invitation card maker", "free invitation card maker", "online invitation card maker", "wedding invitation maker", "digital invitation maker", "invitation card design", "wedding invitation templates", "birthday invitation card online free"],
+  designs: ["invitation card design", "wedding invitation card design", "wedding card design", "birthday invitation card design", "engagement invitation card", "grah pravesh invitation card", "baby shower invitation card", "indian wedding invitation", "digital invitation card", "शादी का कार्ड डिज़ाइन"],
   nimantran: ["निमंत्रण पत्र", "शादी का कार्ड", "जन्मदिन निमंत्रण", "गृह प्रवेश निमंत्रण", "गोद भराई", "shadi invitation card", "invitation card in hindi"],
 };
 

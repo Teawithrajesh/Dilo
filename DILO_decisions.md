@@ -167,6 +167,10 @@ T24. **(22 Dec 2026) DILO in Google search.** Founder: "dilo ko google mein sear
      (no ratings, reviews or prices).
      Then: "Aur konse word viral hai unke sath tag bnao" → popular Google Trends (India) words in titles, descriptions
      and keywords, only for things DILO really does (no "video" or "AI"). List and hashtags: `docs/SEO_KEYWORDS.md`.
+     Then: "Dilo ki images bhi search mein dalo" → public gallery `/designs/` with a real picture of every invitation
+     design (`public/designs/<id>.jpg`, made from the real design by `scripts/design-images.mjs`; only the app's own
+     buttons and banner are hidden in the picture), alt text = design name + occasion, and an image sitemap. Only
+     DILO's own design pictures and brand images; never a customer's photo or invitation.
 
 T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1–DL10), "सब recommended".** Plan:
      `docs/DREAMLIVE_PLAN.md`. DreamLive is the next big module; the Manifestation plan folds into it (Health after).

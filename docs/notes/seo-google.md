@@ -32,3 +32,13 @@
 - ये शब्द pages के title और description में डाले। सिर्फ़ वही शब्द जो DILO सच में करता है ("video" और "AI" नहीं)।
 - **सीखा:** Google "keywords" tag को नहीं पढ़ता। असली असर title, description और page के शब्दों का होता है।
 - Facebook/Instagram के hashtags की list: `docs/SEO_KEYWORDS.md`।
+
+## बाद में जोड़ा: DILO की images Google Images में
+- **क्या बनाया?** नया page `/designs/`: सभी 27 invitation designs की असली तस्वीरें, नाम, Hindi नाम और "Preview" button।
+- **क्यों?** लोग "wedding card design" जैसी चीज़ें Google Images में ढूँढते हैं। पहले DILO के designs सिर्फ़ code (CSS)
+  से बनते थे, कोई image file नहीं थी, इसलिए Google उन्हें दिखा नहीं सकता था।
+- **कैसे?** `scripts/design-images.mjs` हर design को browser में खोलकर उसकी तस्वीर (screenshot) लेता है। App के बटन और
+  ऊपर का banner छुपा देता है, design नहीं बदलता। हर तस्वीर का "alt text" (जैसे "Royal Heritage: Hindu wedding invitation
+  card design by DILO Wish") Google को बताता है कि तस्वीर में क्या है। Sitemap में भी सारी तस्वीरें लिखी हैं।
+- **सीखा:** Google तस्वीर देख नहीं सकता, उसका alt text और आसपास के शब्द पढ़ता है। तस्वीरें छोटी रखीं (हर एक 19–53 KB),
+  ताकि page जल्दी खुले। किसी ग्राहक की photo या invitation कभी search में नहीं जाती।

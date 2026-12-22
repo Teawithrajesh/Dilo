@@ -295,6 +295,7 @@ export default function Welcome() {
               <a key={n.href} href={n.href} className="inline-flex min-h-11 items-center hover:text-white">{n.label}</a>
             ))}
             <Link href="/feedback/" className="inline-flex min-h-11 items-center font-semibold text-white hover:text-white">Feedback</Link>
+            <Link href="/designs/" className="inline-flex min-h-11 items-center hover:text-white">Designs</Link>
             <Link href="/early-access/" className="inline-flex min-h-11 items-center hover:text-white">Early access</Link>
             <Link href="/privacy/" className="inline-flex min-h-11 items-center hover:text-white">Privacy</Link>
           </nav>
