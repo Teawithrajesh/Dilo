@@ -188,6 +188,10 @@ T23. **(18 Dec 2026) DILO DreamLive — founder chose every recommendation (DL1�
      ≤ 200 KB). Web image search and paid AI images come later, AI only with a cost estimate first. Starter visuals are
      designed backgrounds + the user's own photos; licensed stock photos later. Works without an account (saved on
      the phone); sign-in later for backup and sync. Name on screens: "DILO DreamLive · सपनों की दीवार".
+     **22 Dec 2026, step 7b (DL11–DL13):** the Android app joins the account with a link made on dilowish.com (no
+     password in the app; the link shows only the wallpaper pictures), at most **5** wallpaper dreams go to the app,
+     and it syncs when opened, on "Sync now" and once a day on Wi-Fi (no polling). The app may use the internet only
+     for this, only after the person connects it.
 
 T26. **(22 Dec 2026) Business Invitation Studio ("DILO Premium Invitation Studio" master prompt).** Founder: five
      real editable templates and a full working editor, built inside the existing DILO app (no separate site, nothing

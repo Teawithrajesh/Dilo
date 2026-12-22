@@ -9,7 +9,12 @@ import android.service.wallpaper.WallpaperService
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import android.net.Uri
+import com.dilowish.dreamlive.core.CloudRules
+import com.dilowish.dreamlive.core.Fetch
+import com.dilowish.dreamlive.core.HttpStatus
 import com.dilowish.dreamlive.core.RotPrefs
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +39,8 @@ class DeviceTest {
         // Earlier tests may have left a background check scheduled or lock-picture work queued: stop and finish them first.
         StaticLock.disable(ctx)
         StaticLock.drain()
+        Cloud.disconnect(ctx)
+        Cloud.drain()
         prefs.sp.edit().clear().commit()
         PackStore.dir(ctx).deleteRecursively()
         Diag(ctx).reset()
@@ -114,6 +121,54 @@ class DeviceTest {
         StaticLock.disable(ctx)
         assertNull(StaticLock.scheduled(ctx))
         assertFalse(prefs.staticOn)
+    }
+
+    // ── Step 7b: pictures from the DILO account. A REAL manifest + pictures made by the website (web-cloud/). ──
+    private val webText = ins.context.assets.open("web-cloud/manifest.json").use { it.readBytes().decodeToString() }
+    private val link = Regex(""""self": "([^"]+)"""").find(webText)!!.groupValues[1]
+
+    /** The account's storage, faked (no internet in the test). */
+    private inner class Account(var fail: IOException? = null) : Fetch {
+        override fun get(url: String, maxBytes: Int): ByteArray {
+            fail?.let { throw it }
+            if (url.substringBefore('?').endsWith("/manifest.json")) return webText.toByteArray()
+            val name = Regex("""/(img/[^/?]+)\?""").find(url)!!.groupValues[1]
+            return ins.context.assets.open("web-cloud/$name").use { it.readBytes() }
+        }
+    }
+
+    @Test fun connectsToTheAccountAndKeepsThePicturesWhenOffline() {
+        assertEquals(link, CloudRules.manifestLink("dilodreamlive://connect?m=" + Uri.encode(link)))
+        Cloud.connect(ctx, link)
+        val job = Cloud.scheduled(ctx)
+        assertNotNull("daily check", job)
+        assertEquals(24 * 60 * 60_000L, job!!.intervalMillis)
+        assertTrue(job.isPersisted)
+        val msg = Cloud.sync(ctx, Account())
+        assertTrue(msg, msg.startsWith("✓ Updated: 1 dream"))
+        assertEquals(listOf("dr_goa001"), PackStore.load(ctx)!!.dreams.map { it.id })
+        assertTrue(prefs.cloudOk > 0)
+        assertTrue(Cloud.sync(ctx, Account()).startsWith("✓ Up to date"))
+        // Offline, or the link was disconnected on the website: the pictures stay.
+        assertTrue(Cloud.sync(ctx, Account(IOException("offline"))).contains("Your pictures stay"))
+        assertTrue(Cloud.sync(ctx, Account(HttpStatus(400))).contains("no longer works"))
+        assertEquals(1, PackStore.load(ctx)!!.dreams.size)
+        // The pictures draw like a pack's.
+        assertNotNull(Pictures.make(ctx, Painter(ctx), PackStore.load(ctx)!!.dreams.single(), lock = true, days = 3))
+        Cloud.disconnect(ctx)
+        assertNull(Cloud.scheduled(ctx))
+        assertNull(prefs.cloudLink)
+        assertEquals(1, PackStore.load(ctx)!!.dreams.size)
+        assertEquals("Not connected to a DILO account.", Cloud.sync(ctx, Account()))
+    }
+
+    @Test fun theWebsiteLinkOpensTheAppAndOnlyHttpsGoesOut() {
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse("dilodreamlive://connect?m=x")).setPackage(ctx.packageName)
+        assertEquals(1, ctx.packageManager.queryIntentActivities(i, 0).size)
+        val perms = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toList()
+        assertTrue(perms.contains("android.permission.INTERNET"))
+        assertFalse(ctx.packageManager.getApplicationInfo(ctx.packageName, 0).flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC != 0)
+        assertNull(CloudRules.manifestLink(link.replace("https://", "http://")))
     }
 
     @Test fun theLiveWallpaperIsOfferedToAndroid() {

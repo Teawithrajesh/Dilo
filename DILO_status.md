@@ -33,6 +33,14 @@ another session. This file is the shared memory: **read it at the start, update 
   Success, 6 pages discovered. Request indexing done (founder, 22 Dec) for `/welcome/`, `/invitations/`,
   `/designs/`, `/nimantran/`: all four "Indexing requested".
   Next: check `site:dilowish.com` in a few days; Search Console → Pages shows what is indexed.
+- **22 Dec — DreamLive step 7b (branch `dreamlive-7b`) — the Android app syncs from the account.** Founder's choices
+  DL11–DL13 (link, 5 dreams, sync on open + daily Wi-Fi). Website: "📱 Connect the app" in ☁️ Backup & sync
+  (`lib/dreamlive/wall.ts`); every sync updates a connected app; "Disconnect the app"; "Delete my backup" also
+  disconnects. App: INTERNET + ACCESS_NETWORK_STATE, `dilodreamlive://connect` link (asks first), "Paste link",
+  "Sync now", daily Wi-Fi job, last-known-good. **Migration `0019_dreamlive_wall.sql` APPLIED live on 22 Dec** (founder's
+  approval; tested locally 16/16; checked live: private bucket, 300 KB, JPEG/JSON, 4 policies, own folder only).
+  **PR #113 merged by the founder (22 Dec)**, so "Connect the app" works on dilowish.com. Not yet tried on a
+  real phone. Note: `docs/notes/dreamlive-step7b.md`. Next: real-phone test, step 8.
 - **22 Dec — Logo in Google + index presence (branch `seo-logo`).** PR #109 merged and checked live: `/designs/`
   indexable, 27 pictures with alt text, sitemap has 7 pages + 31 pictures, all pictures load (200). Web search for
   `site:dilowish.com` found nothing yet (expected: the site was hidden until today). This branch: favicon 48/96/192 +

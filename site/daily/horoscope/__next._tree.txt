@@ -1,8 +1,8 @@
 :HL["/_next/static/chunks/33_0jdh8dza6w.css","style"]
-:HL["/_next/static/chunks/4128m7356hfoj.css","style"]
+:HL["/_next/static/chunks/0gb3n-no_nvwy.css","style"]
 :HC["/",""]
 :HL["/brand/dilo-logo.png","image"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"horoscope","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"daily","h":96,"c":"$Q2"}]]
-0:{"b":"b3sviAR8VGYqnE0BYCra5","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"9NGqsnqez1a1e3YuBXqUw","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
