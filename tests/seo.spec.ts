@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 // Google: only the live build (site/) may be indexed, and only its public pages. Reads the built files.
 const read = (p: string) => readFileSync(p, "utf8");
 const robotsMeta = (html: string) => html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? "";
-const PUBLIC = ["welcome", "invitations", "studio", "nimantran", "early-access", "privacy"];
+const PUBLIC = ["welcome", "invitations", "studio", "designs", "nimantran", "early-access", "privacy"];
 
 test("live site: robots.txt allows crawling and points to the sitemap", () => {
   const r = read("site/robots.txt");
@@ -31,6 +31,20 @@ test("live site: public pages are indexable with a canonical address and a descr
   expect(read("site/invitations/index.html")).toMatch(/<title>Wedding card &amp; invitation card online/);
   expect(read("site/studio/index.html")).toContain("invitation card maker");
   expect(read("site/invitations/index.html")).toMatch(/<meta name="keywords" content="[^"]*grah pravesh invitation card/);
+});
+
+test("Google Images: every design has a small picture, in the sitemap, with alt text on /designs/", () => {
+  const ids = [...read("lib/invite/templates.ts").matchAll(/^ {4}id: "([a-z0-9-]+)"/gm)].map((m) => m[1]);
+  expect(ids.length).toBeGreaterThan(20);
+  const sitemap = read("site/sitemap.xml");
+  const html = read("site/designs/index.html");
+  for (const id of ids) {
+    expect(statSync(`public/designs/${id}.jpg`).size, id).toBeLessThan(120_000);
+    expect(sitemap, id).toContain(`<image:loc>https://dilowish.com/designs/${id}.jpg</image:loc>`);
+    expect(html, id).toMatch(new RegExp(`<img src="/designs/${id}\\.jpg" alt="[^"]+ invitation card design by DILO Wish"`));
+  }
+  expect(sitemap).toContain("<image:loc>https://dilowish.com/nimantran/family.jpg</image:loc>");
+  expect(read("site/nimantran/index.html")).toContain('alt="A family smiling together');
 });
 
 test("live site: private and app pages stay out of search", () => {

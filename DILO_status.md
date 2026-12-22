@@ -6,6 +6,12 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 22 Dec 2026)
 
+- **22 Dec — DILO pictures in Google Images (branch `seo-images`).** PR #108 (SEO) merged and checked live: robots.txt,
+  sitemap, index/noindex and titles all correct on dilowish.com. New public page `/designs/`: a real picture of all
+  27 invitation designs (`public/designs/*.jpg`, 19–53 KB each, 880 KB in all) with name, Hindi name, description,
+  alt text and a Preview link; image sitemap (designs, logo, mascot, nimantran photos); alt text on the nimantran
+  photos; "Designs" link in the welcome footer. New designs: run `node scripts/design-images.mjs` (with
+  `npm run serve`) and commit the new picture. New "DILO" cloud environment lets sessions open dilowish.com.
 - **22 Dec — DILO in Google search (branch `seo-google`).** Founder: "dilo ko google mein search ke liye competable
   bnao". Live site only: 6 public pages (`/welcome/`, `/invitations/`, `/studio/`, `/nimantran/`, `/early-access/`,
   `/privacy/`) say "index" with title, description, canonical and link preview; `robots.txt` + `sitemap.xml`;

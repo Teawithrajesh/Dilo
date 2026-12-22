@@ -87,8 +87,8 @@ export default function Nimantran() {
         <h2 className="nim-h1">अपनों की ख़ुशी के लिए,<br /><em>दिल से निमंत्रण</em></h2>
         <p className="nim-lead">ऐसे invitation card जो खुलते हैं जादू की तरह: music, RSVP, countdown और map के साथ। WhatsApp पर एक link भेजिए, बस।</p>
         <div className="nim-photos" aria-hidden>
-          <figure className="nim-polaroid nim-polaroid--a"><img src="/nimantran/family.jpg" alt="" width={160} height={199} /><figcaption>अपनों के साथ</figcaption></figure>
-          <figure className="nim-polaroid nim-polaroid--b"><img src="/nimantran/flatlay.jpg" alt="" width={160} height={199} /><figcaption>एक link, पूरा उत्सव</figcaption></figure>
+          <figure className="nim-polaroid nim-polaroid--a"><img src="/nimantran/family.jpg" alt="A family smiling together at an invitation on a phone during a celebration" width={160} height={199} /><figcaption>अपनों के साथ</figcaption></figure>
+          <figure className="nim-polaroid nim-polaroid--b"><img src="/nimantran/flatlay.jpg" alt="A phone with a gold digital invitation card, an envelope, diyas and rose petals" width={160} height={199} /><figcaption>एक link, पूरा उत्सव</figcaption></figure>
         </div>
         <div className="nim-ctas">
           <Link href="/invitations/" className="nim-btn nim-btn--gold" data-testid="nim-make">Invitation बनाइए</Link>
