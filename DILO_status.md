@@ -4,8 +4,17 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 19 Dec 2026)
+## Right now (updated 22 Dec 2026)
 
+- **22 Dec — DILO in Google search (branch `seo-google`).** Founder: "dilo ko google mein search ke liye competable
+  bnao". Live site only: 6 public pages (`/welcome/`, `/invitations/`, `/studio/`, `/nimantran/`, `/early-access/`,
+  `/privacy/`) say "index" with title, description, canonical and link preview; `robots.txt` + `sitemap.xml`;
+  Organization/WebSite structured data on `/welcome/`. Everything else (app, admin, `/i/`, Studio edit/view,
+  DreamLive) stays "noindex"; the phone build stays out of search. Decision T24, note `docs/notes/seo-google.md`.
+  After merge, founder task: add dilowish.com in Google Search Console (DNS check in Cloudflare) and submit the sitemap.
+- **21 Dec — DILO Wish product film (kept out of the repo, `/home/user/dilo-videos/` in that session).** Real preview
+  screens with a cursor and filled forms, voice "Raunak M" (excited + warm Hinglish), music `royal-ceremony`
+  (Pixabay, alex-morgan). 4K and 1080p versions.
 - **19 Dec — DreamLive 1-minute demo video (kept out of the repo; `docs/demo/` is in .gitignore).** Recorded from the phone build (main) with a
   Playwright script, with a Hindi/Hinglish voiceover. The founder chose the reel-style voice "Raunak M" for all DILO
   videos (DILO_decisions.md 11b). The founder's reference reel was someone else's voice, so it was not cloned.
