@@ -9,6 +9,7 @@ import { rpc } from "@/lib/auth";
 import { cityById } from "@/lib/cities";
 import { PACKAGE_IDS, PACKAGES, type PackageId } from "@/lib/invite/packages";
 import { templateById } from "@/lib/invite/templates";
+import { stopCountingThisDevice } from "@/lib/visits";
 
 // The live Admin dashboard (founder, 10 Dec 2026). Reads only through the admin_* database functions (0009), which
 // check on the server that the signed-in person is a DILO admin. Read-only, except an invitation's package
@@ -31,6 +32,38 @@ function Meter({ label, used, of, id }: { label: string; used: number; of: numbe
         <div className={`h-full ${tone}`} style={{ width: `${Math.max(pct, 1)}%` }} />
       </div>
       <p className="mt-1 text-tiny text-white/65">{pct < 0.1 ? "under 0.1" : pct.toFixed(1)} % used{pct >= 90 ? " · almost full" : pct >= 70 ? " · getting full" : ""}</p>
+    </div>
+  );
+}
+
+// Site visitors (0021): counts only. Each phone or browser counts once per window; admins and bots aren't counted.
+type Visits = { today_visitors: number; today_views: number; week_visitors: number; week_views: number; month_visitors: number; month_views: number; since: string | null };
+const count = (v: number) => Number(v).toLocaleString("en-IN");
+
+function VisitorsCard({ v }: { v: Visits | null | "error" }) {
+  if (v === "error") return <Empty text="Visitor counts are not set up yet (database step 0021)." />;
+  const rows: [string, string, string, number | undefined, number | undefined][] = [
+    ["today", "Today", "आज", v?.today_visitors, v?.today_views],
+    ["week", "7 days", "7 दिन", v?.week_visitors, v?.week_views],
+    ["month", "30 days", "30 दिन", v?.month_visitors, v?.month_views],
+  ];
+  return (
+    <div data-testid="admin-visitors">
+      <dl className="grid grid-cols-3 gap-2">
+        {rows.map(([id, en, hi, people, views]) => (
+          <div key={id} className={`${card} px-3`} data-testid={`admin-visitors-${id}`}>
+            <dt className="text-tiny text-white/65"><span className="block font-semibold">{en}</span><span className="block">{hi}</span></dt>
+            <dd className="mt-1 font-display text-title font-extrabold">{people === undefined ? "–" : count(people)}</dd>
+            <dd className="text-tiny text-white/65">{views === undefined ? "" : `${count(views)} ${Number(views) === 1 ? "page" : "pages"} opened`}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-tiny text-white/65" data-testid="admin-visitors-note">
+        Visitors = different phones or computers that opened dilowish.com, each counted once in the period (India time
+        {v?.since ? `, counting since ${new Date(`${v.since}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}).
+        Only numbers are kept: no names, IP addresses or cookies. Your own admin visits (this phone too) and bots are not counted.
+        Cloudflare Web Analytics counts differently, so its numbers can differ.
+      </p>
     </div>
   );
 }
@@ -69,6 +102,7 @@ export function LiveAdmin() {
   const [sv, setSv] = useState<Sv[]>([]);
   const [inv, setInv] = useState<Inv[]>([]);
   const [st, setSt] = useState<Store[]>([]);
+  const [vis, setVis] = useState<Visits | null | "error">(null);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -87,13 +121,19 @@ export function LiveAdmin() {
     if (e.ok) setSv(e.value);
     if (f.ok) setInv(f.value);
     if (g.ok) setSt(g.value);
+    // Visitor counts load on their own: if their database step isn't there yet, the rest still works.
+    const v = await rpc<Visits[]>("admin_visitors");
+    setVis(v.ok && v.value[0] ? v.value[0] : "error");
   }
 
   useEffect(() => {
     rpc<boolean>("is_platform_admin").then((r) => {
       const yes = r.ok && r.value === true;
       setAdmin(yes);
-      if (yes) void load();
+      if (yes) {
+        stopCountingThisDevice(); // the admin's own phone or browser never counts, even signed out
+        void load();
+      }
     });
   }, []);
 
@@ -144,6 +184,8 @@ export function LiveAdmin() {
 
         {tab === "overview" && (
           <>
+            <SectionTitle>Visitors · आने वाले</SectionTitle>
+            <VisitorsCard v={vis} />
             <SectionTitle>Totals</SectionTitle>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="admin-overview">
               {tiles.map(([label, v]) => (

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
 import { RegisterSW } from "@/components/RegisterSW";
+import { VisitCounter } from "@/components/VisitCounter";
 import { AuthLinkForward } from "@/components/auth/AuthLinkForward";
 import { DemoProvider } from "@/lib/demo/store";
 import "@fontsource-variable/inter";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DemoBanner />
         <RegisterSW />
         <AuthLinkForward />
+        <VisitCounter />
         <DemoProvider>{children}</DemoProvider>
       </body>
     </html>

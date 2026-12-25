@@ -4,8 +4,27 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 22 Dec 2026)
+## Right now (updated 25 Dec 2026)
 
+- **25 Dec — Visitors on the Admin page (branch `admin-visitors`, founder decision T28).**
+  - Admin → Overview starts with "Visitors · आने वाले": three cards (today / 7 days / 30 days), each with visitors
+    and pages opened (`components/admin/LiveAdmin.tsx`).
+  - Every page opened on dilowish.com is counted (`lib/visits.ts`, `components/VisitCounter.tsx` in the root layout).
+    Counts only: the browser keeps one date (its last visit); the server gets "a page was opened" and, once a day,
+    "N days since the last visit". From that it counts each phone or computer once per period.
+  - Not counted: DILO admins (checked in the database), the admin's own phone or browser after opening Admin once,
+    robots and automated browsers. The phone build counts nothing.
+  - **Migration 0021 written, NOT applied** (`supabase/migrations/0021_site_visitors.sql`): tables `site_views` and
+    `site_visitors` (no access for anyone), `record_visit` (anyone may call it), `admin_visitors` (admins only).
+    At most 32 rows a day; each day stops at 1,000,000. **Needs the founder's separate approval.**
+    If the PR is merged first, nothing breaks: the counter calls fail silently, and Admin says "Visitor counts are not
+    set up yet".
+  - Already there: Cloudflare Web Analytics is on for dilowish.com (Cloudflare dashboard → Analytics & Logs → Web
+    Analytics). Its numbers can differ.
+  - Tests (all really run): `npm run test:db` 0021: 17/17 in both migration orders (all older suites pass too);
+    `tests/visitors.spec.ts` 6 tests × phone + desktop pass, also with `--repeat-each=2`; full suite 881 passed,
+    0 failed, 15 skipped (12.0 min); contrast 16/16; secrets: none in 1215 files.
+  - Note: `docs/notes/visitors.md`.
 - **22 Dec — PR #118 merged by the founder and checked live on dilowish.com (step 3 of 3 is live).**
   - Cloudflare build on main (45995dd7): success.
   - Pages:

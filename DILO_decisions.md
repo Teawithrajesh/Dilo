@@ -230,6 +230,16 @@ T27. **(22 Dec 2026) Business invitations in the DILO account (Step 3 of T26).**
      - Payment details are refused by the database too (same rule as the editor). No money handling.
      - Cost ₹0 (Supabase Free). Migration 0020 applied to the live project on 22 Dec 2026 with the founder's approval.
 
+T28. **(25 Dec 2026) Visitors on the Admin page.** Founder asked for a visitors column so DILO can see how many people
+     open dilowish.com. Founder chose: DILO's own counter (not Cloudflare's numbers), showing today / 7 days / 30 days
+     (visitors and pages opened), and the admin's own visits are not counted.
+     - Counts only: no names, IP addresses, cookies, device ids or pages are stored. The browser remembers just the date
+       of its last visit; the server gets "a page was opened" and, once a day, "N days since the last visit".
+     - Each phone or computer counts once per period (someone who comes on 3 days of a week is 1 visitor that week).
+     - Not counted: DILO admins (checked by the database), the admin's own phone or browser (after opening Admin once),
+       robots and automated browsers. Live site only; the phone build counts nothing.
+     - Cost ₹0 (Supabase Free). Migration 0021 needs the founder's **separate approval** before it runs on the live project.
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required
