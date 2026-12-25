@@ -6,6 +6,17 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 25 Dec 2026)
 
+- **25 Dec — Migration 0021 applied to live Supabase** (founder: "0021 migration Supabase mein laga do").
+  - Before: last migration 0020, no visitor tables. After: last migration `0021_site_visitors`.
+  - RLS is on for `site_views` and `site_visitors`. `record_visit`: anyone may run it. `admin_visitors`: signed-in
+    users can call it, and it refuses non-admins. Both function bodies match the repo file exactly (md5).
+  - Live check:
+    - two made-up page opens gave 2 page views, 1 visitor, on the India date (25 Dec);
+    - signed out, reading the counts and the admin numbers is refused ("permission denied");
+    - a non-admin account is refused ("Not allowed.").
+    - The test counts were removed right after: both tables have 0 rows, so counting starts clean when PR #120 is
+      merged.
+  - Next: the founder merges PR #120, then a live check.
 - **25 Dec — Visitors on the Admin page (branch `admin-visitors`, founder decision T28).**
   - Admin → Overview starts with "Visitors · आने वाले": three cards (today / 7 days / 30 days), each with visitors
     and pages opened (`components/admin/LiveAdmin.tsx`).
@@ -14,9 +25,9 @@ another session. This file is the shared memory: **read it at the start, update 
     "N days since the last visit". From that it counts each phone or computer once per period.
   - Not counted: DILO admins (checked in the database), the admin's own phone or browser after opening Admin once,
     robots and automated browsers. The phone build counts nothing.
-  - **Migration 0021 written, NOT applied** (`supabase/migrations/0021_site_visitors.sql`): tables `site_views` and
+  - **Migration 0021** (`supabase/migrations/0021_site_visitors.sql`, applied live 25 Dec, see above): tables `site_views` and
     `site_visitors` (no access for anyone), `record_visit` (anyone may call it), `admin_visitors` (admins only).
-    At most 32 rows a day; each day stops at 1,000,000. **Needs the founder's separate approval.**
+    At most 32 rows a day; each day stops at 1,000,000.
     If the PR is merged first, nothing breaks: the counter calls fail silently, and Admin says "Visitor counts are not
     set up yet".
   - Already there: Cloudflare Web Analytics is on for dilowish.com (Cloudflare dashboard → Analytics & Logs → Web

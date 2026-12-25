@@ -238,7 +238,7 @@ T28. **(25 Dec 2026) Visitors on the Admin page.** Founder asked for a visitors 
      - Each phone or computer counts once per period (someone who comes on 3 days of a week is 1 visitor that week).
      - Not counted: DILO admins (checked by the database), the admin's own phone or browser (after opening Admin once),
        robots and automated browsers. Live site only; the phone build counts nothing.
-     - Cost ₹0 (Supabase Free). Migration 0021 needs the founder's **separate approval** before it runs on the live project.
+     - Cost ₹0 (Supabase Free). Migration 0021 applied to the live project on 25 Dec 2026 with the founder's approval.
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).

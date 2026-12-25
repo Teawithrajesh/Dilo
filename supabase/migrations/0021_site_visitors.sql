@@ -1,5 +1,5 @@
 -- DILO site visitors (founder, 25 Dec 2026): how many people open dilowish.com, shown on the Admin page only.
--- NOT APPLIED YET: needs the founder's separate approval before it runs on the live project.
+-- Applied to the live project on 25 Dec 2026 with the founder's approval ("0021 migration Supabase mein laga do").
 --
 -- Counts only, nothing about who:
 --   * site_views: one row per day (India time) with the number of pages opened.

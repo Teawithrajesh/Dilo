@@ -7,7 +7,7 @@
   - **Visitors:** कितने अलग phone या computer आए।
   - **Pages opened:** कुल कितने pages खुले।
 - नई migration **0021**: दो छोटी tables (`site_views`, `site_visitors`) और दो functions (`record_visit`, `admin_visitors`)।
-  यह अभी सिर्फ़ file है, live में नहीं लगी।
+  Founder की approval के बाद 25 Dec को live Supabase में लगी।
 
 ## 2. क्यों बनाया?
 - Founder जानना चाहते थे कि dilowish.com कितने लोग खोल रहे हैं (फ़ैसला T28)।
@@ -50,4 +50,4 @@
   - Phone build कुछ नहीं भेजता।
 
 ## आगे
-- Founder की approval → migration 0021 live में → PR merge → live check।
+- ✅ Migration 0021 live में लगी। अब: PR #120 merge → live check।
