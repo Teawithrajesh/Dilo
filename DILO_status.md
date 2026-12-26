@@ -16,7 +16,8 @@ another session. This file is the shared memory: **read it at the start, update 
   - New section "DILO में आप क्या कर सकते हैं?" (the 4 Home tiles; invitation and gift finder links kept).
     The sample card + DILO mascot moved to the final call. Password "Show" button is now 44 px.
   - Tests: landing.spec and login.spec updated + new start-card tests (fake Supabase and fake Turnstile).
-    Note: `docs/notes/start-card.md`.
+    Note: `docs/notes/start-card.md`. **PR #125.** Full suite: 915 passed, 0 failed, 15 skipped.
+    Not checked against the real Supabase / Cloudflare: after merge, one real sign-in on dilowish.com is worth doing.
   - Next: Step D (bottom tabs) only if the founder agrees.
 - **26 Dec — आसान DILO Step B: "यह क्या है?" strip on every inner page (branch `easy-help`).**
   - PR #123 (Step A, new Home with 4 tiles) was merged by the founder. He then asked: "अब यह क्या है पट्टी बनाओ".
