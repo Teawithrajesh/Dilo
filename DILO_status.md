@@ -26,6 +26,7 @@ another session. This file is the shared memory: **read it at the start, update 
   - Code: `lib/diary/{types,date,store,photo,speech}.ts`, `components/diary/Diary.tsx` + `diary.css`, `app/diary/page.tsx`.
     Tests: new `tests/diary.spec.ts` (fake speech engine; India time zone; real IndexedDB checks; live build signed out /
     signed in with fake Supabase, nothing written to the database). Note: `docs/notes/diary-app.md`.
+    **PR #127.** Full suite: 943 passed, 0 failed, 15 skipped; contrast, types, secrets OK.
   - Not checked: real speech on a phone, a real HEIC photo, a real low-cost phone (need the founder).
 - **26 Dec — आसान DILO Step D: new bottom tabs (branch `easy-tabs`).**
   - PR #125 (Step C, start card) was merged. Founder: "अब नीचे के tabs बदलो".
