@@ -15,7 +15,7 @@ another session. This file is the shared memory: **read it at the start, update 
     ₹99 leaves ≈ ₹48–56 per member after GST, fee and 60 AI minutes.
   - Planned migrations: 0022 = one 10-photo lock for all of DILO (Step 4A), 0023 = diary (Step 4). Each needs the
     founder's separate approval to apply live.
-  - Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
+  - PR #121. Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
     go / no-go), which also needs approval for `@fontsource/kalam` (SIL OFL, self-hosted).
   - Still open from before: live check of visitors after PR #120 was merged.
 - **25 Dec — Migration 0021 applied to live Supabase** (founder: "0021 migration Supabase mein laga do").
