@@ -7,6 +7,8 @@ import { celebrations } from "@/lib/celebrations";
 import { AccountDeleted } from "@/components/app/AccountDeleted";
 import { KW, publicPage } from "@/lib/seo";
 import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
+import { LoginFlow } from "@/components/auth/LoginFlow";
+import { HOME_TILES } from "@/lib/features";
 
 // Server-rendered page: lib/auth is client-only, so read the same build setting here.
 // Live site (Supabase settings present) = real accounts only, no demo people.
@@ -16,6 +18,7 @@ export const metadata = publicPage("/welcome/", "DILO Wish · Wishlist app & dig
 
 const nav = [
   { href: "/invitations/", label: "Invitation cards" },
+  { href: "#what", label: "What you can do" },
   { href: "#how", label: "How it works" },
   { href: "#celebrations", label: "Celebrations" },
   { href: "#trust", label: "Trust" },
@@ -115,12 +118,13 @@ export default function Welcome() {
               <a key={n.href} href={n.href} className="inline-flex min-h-11 items-center transition hover:text-white">{n.label}</a>
             ))}
           </nav>
-          <Link
-            href={demoAllowed() ? "/signin/" : "/login/"}
+          <a
+            href="#signin"
+            data-testid="header-signin"
             className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 font-display text-small font-bold text-white transition hover:bg-white/10"
           >
             Sign in
-          </Link>
+          </a>
         </div>
       </header>
 
@@ -138,41 +142,54 @@ export default function Welcome() {
                 <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">मिलकर पूरे करें</span>
               </h1>
               <p className="mt-3 font-display font-bold text-white/80">Together, We Make Dreams Come True.</p>
-              <p className="mx-auto mt-4 max-w-md text-balance text-white/70 md:mx-0">
-                जन्मदिन, सगाई, शादी, सालगिरह: सपना, wishlist और countdown, सब एक private जगह पर। अब 3 pressure cooker नहीं, एक सच्ची ख़ुशी।
+              <p className="mx-auto mt-4 max-w-md text-balance text-white/75 md:mx-0">
+                DILO एक family app है। निमंत्रण कार्ड बनाइए, अपनों के खास दिन याद रखिए, और सब मिलकर किसी का सपना पूरा कीजिए।
               </p>
-              <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <Link
-                  href={demoAllowed() ? "/signin/" : "/login/?mode=signup"}
-                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff4f8f] to-orange px-7 font-display text-[1.05rem] font-bold text-navy shadow-[0_10px_30px_-8px_rgba(254,100,60,0.7)] transition hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <span aria-hidden>⏻</span> मुफ़्त में शुरू करें · Start free
-                </Link>
+              <div className="mt-5 flex justify-center md:justify-start">
                 <GhostButton href="#how">कैसे काम करता है? · How it works</GhostButton>
               </div>
-              <Link href="/invitations/" data-testid="welcome-invitations"
-                className="mt-4 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-5 font-display font-bold text-[#ffd27a] transition hover:bg-gold/15 md:inline-flex">
-                <span aria-hidden>💌</span> Invitation cards · निमंत्रण कार्ड <span aria-hidden>→</span>
-              </Link>
-              <Link href="/gifts/" data-testid="welcome-gifts"
-                className="mt-3 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-5 font-display font-bold text-white transition hover:bg-white/10 md:ml-3 md:inline-flex">
-                <span aria-hidden>🎁</span> Gift finder · गिफ़्ट खोजें <span aria-hidden>→</span>
-              </Link>
               <ul className="mt-5 flex flex-wrap justify-center gap-2 text-tiny font-semibold md:justify-start" aria-label="Why you can trust DILO">
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">🔒 Private group</li>
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">✅ आप approve करें</li>
                 <li className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">💸 DILO पैसे नहीं छूता</li>
               </ul>
             </div>
-            {/* The sample card with DILO cheering next to it */}
-            <div className="relative mx-auto h-[20rem] w-full max-w-sm">
-              <span aria-hidden className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,79,143,0.35),transparent_65%)]" />
-              <div className="absolute left-0 top-10"><HeroCard /></div>
-              <p className="absolute right-0 top-0 rounded-2xl rounded-br-md bg-white px-3 py-2 text-small font-bold text-navy shadow-xl">चलो, सपना पूरा करते हैं! ✨</p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/dilo-mascot.png" alt="" aria-hidden width={359} height={511} className="mascot-bob pointer-events-none absolute -right-1 bottom-0 h-52 w-auto drop-shadow-[0_16px_24px_rgba(0,0,0,0.5)]" />
+            {/* Start card: sign up and sign in in one place (founder, 26 Dec 2026). Header "Sign in" jumps here. */}
+            <div className="relative mx-auto w-full max-w-md">
+              <span id="signup" aria-hidden className="block scroll-mt-28" />
+              <span id="signin" aria-hidden className="block scroll-mt-28" />
+              <LoginFlow embedded live={!demoAllowed()} />
             </div>
           </div>
+        </section>
+
+        {/* 2b. What you can do: the same four big buttons people find on Home after signing in */}
+        <section id="what" className="scroll-mt-28 border-t border-white/10 px-4 py-16">
+          <SectionHeading eyebrow="What you can do" title="DILO में आप क्या कर सकते हैं?" />
+          <ul className="mx-auto mt-10 grid max-w-4xl gap-3 sm:grid-cols-2">
+            {HOME_TILES.map((t) => (
+              <li key={t.id} className={`relative overflow-hidden rounded-3xl border border-[#e8c473]/30 p-5 ${t.bg}`}>
+                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="#e8c473" strokeWidth={0.7} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute -right-2 top-2 h-24 w-24 opacity-25">
+                  <path d={t.icon} />
+                </svg>
+                <h3 className="font-display text-heading font-bold">
+                  {t.hi} {t.soon && <span className="ml-1 rounded-full bg-[#e8c473] px-2 align-middle text-tiny font-bold text-navy">जल्द · Soon</span>}
+                  <span className="block text-small font-semibold text-white/75">{t.en}</span>
+                </h3>
+                <p className="mt-2 max-w-[19rem] text-small leading-relaxed text-white/90">{t.one}</p>
+                {t.id === "invite" && (
+                  <Link href="/invitations/" data-testid="welcome-invitations"
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#e8c473]/60 px-4 text-small font-bold text-[#f3d892] transition hover:bg-[#e8c473]/10">
+                    💌 Invitation cards देखें <span aria-hidden>→</span>
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mx-auto mt-5 max-w-2xl text-center text-small text-white/70">
+            Sign in के बाद Home पर यही 4 बड़े बटन मिलेंगे। और भी:{" "}
+            <Link href="/gifts/" data-testid="welcome-gifts" className="inline-flex min-h-11 items-center font-semibold text-[#ffd27a] underline-offset-4 hover:underline">🎁 Gift finder · गिफ़्ट खोजें</Link>
+          </p>
         </section>
 
         {/* 3. How it works: only 3 steps */}
@@ -270,13 +287,21 @@ export default function Welcome() {
         <section className="relative overflow-hidden border-t border-white/10 px-4 py-24 text-center">
           <Glows variant="soft" />
           <div className="relative mx-auto max-w-xl">
+            {/* The sample card with DILO cheering next to it */}
+            <div className="relative mx-auto mb-10 h-[20rem] w-full max-w-sm text-left">
+              <span aria-hidden className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,79,143,0.35),transparent_65%)]" />
+              <div className="absolute left-0 top-10"><HeroCard /></div>
+              <p className="absolute right-0 top-0 rounded-2xl rounded-br-md bg-white px-3 py-2 text-small font-bold text-navy shadow-xl">चलो, सपना पूरा करते हैं! ✨</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/dilo-mascot.png" alt="" aria-hidden width={359} height={511} className="mascot-bob pointer-events-none absolute -right-1 bottom-0 h-52 w-auto drop-shadow-[0_16px_24px_rgba(0,0,0,0.5)]" />
+            </div>
             <h2 className="text-balance text-title font-extrabold sm:text-display">
               आपके परिवार का अगला <span className="bg-gradient-to-r from-[#ff4f8f] to-orange bg-clip-text text-transparent">celebration कब है?</span>
             </h2>
             <p className="mt-3 text-white/70">{demoAllowed() ? "DILO is opening to its first families soon. Join the list, and try the demo today." : "DILO is opening to its first families soon. Join the list, or sign in with your email."}</p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <PrimaryButton href="/early-access/">Get early access</PrimaryButton>
-              {demoAllowed() ? <GhostButton href="/signin/">Try the demo</GhostButton> : <GhostButton href="/login/">Sign in</GhostButton>}
+              {demoAllowed() ? <GhostButton href="/signin/">Try the demo</GhostButton> : <GhostButton href="#signin">Sign in</GhostButton>}
             </div>
           </div>
         </section>

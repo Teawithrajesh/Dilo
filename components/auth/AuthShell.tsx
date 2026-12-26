@@ -91,7 +91,7 @@ export function PasswordField({ label, value, onChange, autoComplete, testid, ex
         <span className="relative mt-1.5 block">
           <Icon name="lock" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45" />
           <input type={show ? "text" : "password"} autoComplete={autoComplete} maxLength={72} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} pr-20`} data-testid={testid} />
-          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-2 my-auto h-10 rounded-xl px-3 text-tiny font-bold text-white/75 hover:bg-white/10" aria-label={show ? "Hide password" : "Show password"}>
+          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-2 my-auto h-11 rounded-xl px-3 text-tiny font-bold text-white/75 hover:bg-white/10" aria-label={show ? "Hide password" : "Show password"}>
             {show ? "Hide" : "Show"}
           </button>
         </span>
