@@ -14,7 +14,9 @@ another session. This file is the shared memory: **read it at the start, update 
     Not on Home (tiles explain), sign-in, letter, admin, feedback, account, guest pages, or the DreamLive canvas
     editor (the strip pushed the picture off the phone screen; the wallpaper page before it explains).
   - Also: Hindi text no longer gets wide letter-spacing ("यह क्या है?", "और भी") because it breaks the letters.
-  - Tests: new `tests/page-help.spec.ts`. Note: `docs/notes/page-help.md`.
+  - Tests: new `tests/page-help.spec.ts`. Note: `docs/notes/page-help.md`. **PR #124.**
+    Full suite: 907 passed, 2 failed (canvas drag, fixed by removing the strip there), 15 skipped; after the fix the
+    canvas, page-help, wallpaper and audit-mobile specs pass.
   - Next: Step C (Welcome with sign-up / sign-in card) and Step D (bottom tabs), each only after the founder's OK.
 - **26 Dec — आसान DILO: one clear order (plan + design preview only; branch `easy-app`).**
   - Founder: people are confused after login; make one page listing every feature in order with a tap-to-explain,
