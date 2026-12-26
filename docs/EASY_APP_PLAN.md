@@ -5,7 +5,7 @@ Make one page that lists every useful DILO feature in order, with a simple expla
 Also put sign up / sign in where a newcomer expects it, and give every page a short explanation, so that someone
 who knows nothing about DILO understands the app.
 
-**Status: PLAN + DESIGN PREVIEW ONLY.** No app code has changed. The founder approves the design first.
+**Status:** founder approved the 4 buttons on 26 Dec ("चारों बटन रखो और app में बनाना शुरू करो"). **Step A is built** (new Home). Steps B–D wait for his OK.
 
 Design preview (artifact, demo only): https://claude.ai/artifact/X1HpMuf7dhCoeHbRTZE9oT
 
@@ -47,7 +47,7 @@ Gift finder, horoscope, Sparkles, Feedback → "और भी"; Install → a sm
 
 ## 3. Build steps (after the founder's OK, one PR each)
 
-- **A.** One feature list (`lib/features.ts`: tiles, their next buttons with links, the "what is this" text) + new Home + tests.
+- **A. (done, 26 Dec)** One feature list (`lib/features.ts`: tiles, their next buttons with links, the "what is this" text) + new Home + tests.
 - **B.** "यह क्या है?" panel on every inner page + tests.
 - **C.** Welcome with the start card (sign up / sign in tabs) + bottom bar; `/login/` stays for links + tests.
 - **D.** Bottom tabs (only if the founder agrees).

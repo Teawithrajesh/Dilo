@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 const go = (page: Page, url: string) => page.evaluate((u) => (window as unknown as { next: { router: { push: (x: string) => void } } }).next.router.push(u), url);
 async function signInAs(page: Page, full: string) {
@@ -6,6 +7,7 @@ async function signInAs(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 const tab = (page: Page, id: string) => page.getByTestId(`tab-${id}`);
 const panel = (page: Page) => page.getByRole("tabpanel");

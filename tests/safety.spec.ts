@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 const fullName: Record<string, string> = { Priya: "Priya Sharma", Amit: "Amit Sharma", Neha: "Neha Verma", Ravi: "Ravi Kumar", Admin: "DILO Admin" };
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
@@ -9,12 +10,14 @@ async function signInAs(page: Page, name: string) {
   await page.getByRole("button", { name: new RegExp(`^${fullName[name]}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 async function switchTo(page: Page, name: string) {
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: new RegExp(`^${fullName[name]}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 
 test("edit profile: name required, name + intro + photo saved", async ({ page }) => {

@@ -6,7 +6,7 @@ const tab = (href: string) => `nav[aria-label="App"] a[href="${href}"]`;
 export const homeTour: TourStep[] = [
   {
     title: "Welcome to DILO, {name}!",
-    body: "DILO helps your family turn birthdays, weddings and anniversaries into one dream that everyone makes come true together. Let me show you around. It takes one minute.",
+    body: "DILO has four big buttons: invitation cards, your dream wallpaper, My Diary, and your family's celebrations. Tap one and its choices open right below it. Let me show you around. It takes one minute.",
   },
   {
     target: '[data-testid="today-card"]',
@@ -14,24 +14,24 @@ export const homeTour: TourStep[] = [
     body: "One card that tells you what matters today: a birthday to wish, or the next celebration and how close its dream is.",
   },
   {
-    target: '[data-tour="upcoming"]',
-    title: "Upcoming celebrations",
-    body: "Celebrations and birthdays coming up, with a countdown. Swipe to see more, and tap one to see how close the dream is.",
+    target: '[data-tour="tile-invite"]',
+    title: "Invitation cards · निमंत्रण कार्ड",
+    body: "Tap to choose the occasion: wedding, engagement, birthday, griha pravesh, baby shower or business. Make a beautiful card and send it on WhatsApp.",
   },
   {
-    target: '[data-tour="communities"]',
-    title: "Your communities",
-    body: "Private groups for your family or friends. Only people the admin approves can see what's inside.",
+    target: '[data-tour="tile-dream"]',
+    title: "Dream wallpaper · सपनों का Wallpaper",
+    body: "Write your own dreams, add a photo and a date, and turn a dream into your phone's wallpaper. Only you can see it.",
   },
   {
-    target: '[data-testid="create-own"]',
-    title: "Start your own community",
-    body: "Make one for your side of the family, your in-laws or your friends, then invite them with a private link.",
+    target: '[data-tour="tile-diary"]',
+    title: "My Diary · मेरी डायरी",
+    body: "Coming soon: speak or type, and your words appear on a beautiful page, with the date added for you.",
   },
   {
-    target: '[data-testid="dreams-spotlight"]',
-    title: "Dreams that came true",
-    body: "Here you'll see wishes your family made come true. Tap one to open that celebration.",
+    target: '[data-tour="tile-family"]',
+    title: "Family & wishes · परिवार और जश्न",
+    body: "Your private family groups, the celebrations coming up, and the dreams your family made come true together.",
   },
   {
     target: '[data-testid="sparkles-card"]',

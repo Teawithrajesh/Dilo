@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 const fullName: Record<string, string> = { Priya: "Priya Sharma", Amit: "Amit Sharma", Neha: "Neha Verma", Ravi: "Ravi Kumar" };
 
@@ -9,6 +10,7 @@ async function signInAs(page: Page, name: string, { skipOnboarding = true } = {}
   if (skipOnboarding) {
     await page.getByRole("button", { name: "Skip" }).click();
     await expect(page).toHaveURL(/\/home\/$/);
+    await openFamily(page);
   }
 }
 
@@ -143,6 +145,7 @@ test("every event card on Home and community pages opens", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/home\/$/);
+    await openFamily(page);
   }
 });
 

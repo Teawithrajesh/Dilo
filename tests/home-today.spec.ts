@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 async function signInAs(page: Page, full: string) {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 const today = (page: Page) => page.getByTestId("today-card");
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });

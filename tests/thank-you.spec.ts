@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 // "I gave" + automatic thank-you card + memory wall (founder decisions of 5 Dec 2026).
 
@@ -8,12 +9,14 @@ async function signInAs(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 async function switchTo(page: Page, full: string) {
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 const openDadi = async (page: Page) => { await tab(page, "Home").click(); await page.getByTestId("event-card").filter({ hasText: "Dadi's 75th Birthday" }).first().click(); };
 /** A big, noisy 2400×1800 PNG (several MB), like a camera photo. */

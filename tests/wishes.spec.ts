@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { dreamLines } from "../lib/dreamLines";
+import { openFamily } from "./helpers/home";
 
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
 async function signInAs(page: Page, full: string) {
@@ -8,12 +9,14 @@ async function signInAs(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 async function switchTo(page: Page, full: string) {
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 /** The organiser ticks off every wish that is still open. */
 async function coverAll(page: Page) {

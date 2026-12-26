@@ -11,6 +11,8 @@ import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { CircleColumns } from "@/components/app/CircleColumns";
 import { InstallCard } from "@/components/app/InstallCard";
 import { homeTour } from "@/components/app/tours";
+import { HomeTiles } from "@/components/app/HomeTiles";
+import { MORE_LINKS } from "@/lib/features";
 import { SparklesCard } from "@/components/app/SparklesCard";
 import { Cover } from "@/components/app/CommunityArt";
 import { SectionTitle } from "@/components/app/ui";
@@ -28,6 +30,7 @@ export default function Home() {
     <AppShell title="Home">
       <p className="font-display text-title font-extrabold leading-tight">नमस्ते {me?.short} 👋</p>
       <p className="min-h-5 text-small text-white/60" data-testid="today-date">{date}</p>
+      <p className="mt-1 text-body text-white/80">आज क्या करना है? नीचे से एक चुनिए।</p>
 
       <BirthdayCard />
       {/* One big card: what to do for my people today. */}
@@ -74,42 +77,46 @@ export default function Home() {
         </>
       )}
 
-      <ComingUp />
+      {/* Four big buttons (founder, 26 Dec 2026). Family content lives inside the family tile. */}
+      <HomeTiles
+        family={
+          <>
+            <ComingUp />
+            <CircleColumns />
+            {/* Everyone can start their own community — e.g. an uncle invited to one family can create one for his wife's side. */}
+            <Link
+              href="/communities/new/"
+              data-testid="create-own"
+              className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 text-small transition hover:bg-white/[0.08]"
+            >
+              <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff4f8f] to-orange font-display font-bold text-navy">+</span>
+              <span className="font-semibold">Start your own community <span className="font-normal text-white/60">· नया group</span></span>
+            </Link>
+            <DreamsSpotlight />
+          </>
+        }
+      />
 
-      <CircleColumns />
-
-      {/* Everyone can start their own community — e.g. an uncle invited to one family can create one for his wife's side. */}
-      <Link
-        href="/communities/new/"
-        data-testid="create-own"
-        className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 text-small transition hover:bg-white/[0.08]"
-      >
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff4f8f] to-orange font-display font-bold text-navy">+</span>
-        <span className="font-semibold">Start your own community <span className="font-normal text-white/60">· नया group</span></span>
-      </Link>
-      <Link
-        href="/studio/"
-        data-testid="studio-card"
-        className="mt-3 flex min-h-12 items-center gap-3 rounded-full border border-gold/30 bg-gradient-to-r from-gold/10 to-pink/10 px-4 text-small transition hover:bg-white/[0.08]"
-      >
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffd56a] to-gold text-[0.95rem]">💌</span>
-        <span className="font-semibold">Invitation Studio <span className="font-normal text-white/60">· सुंदर निमंत्रण बनाएँ</span></span>
-      </Link>
-
-      <DreamsSpotlight />
-
+      <div className="mt-8 flex items-center gap-3">
+        <h2 className="text-tiny font-bold tracking-[0.2em] text-[#e8c473]">और भी · MORE</h2>
+        <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-[#e8c473]/45 to-transparent" />
+      </div>
       {!d_isAdmin && <SparklesCard />}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {MORE_LINKS.map((m) => (
+          <Link
+            key={m.href}
+            href={m.href}
+            data-testid={m.testid}
+            className="flex min-h-14 flex-col justify-center rounded-2xl border border-white/10 bg-white/[0.04] px-4 transition hover:bg-white/[0.07] [&:last-child:nth-child(odd)]:col-span-2"
+          >
+            <span className="text-small font-semibold">{m.label}</span>
+            <span className="text-tiny text-white/65">{m.hi}</span>
+          </Link>
+        ))}
+      </div>
 
       <InstallCard />
-      <Link
-        href="/feedback/"
-        data-testid="feedback-card"
-        className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 transition hover:bg-white/[0.07]"
-      >
-        <span aria-hidden className="text-[1.3rem]">💬</span>
-        <span className="min-w-0 flex-1 text-small"><span className="block font-semibold">Help us improve DILO</span><span className="text-white/60">आपकी राय से DILO बेहतर बनेगा</span></span>
-        <span className="text-small font-bold text-[#ffb36b]">Feedback</span>
-      </Link>
       <Tour tour="home" steps={homeTour} />
     </AppShell>
   );

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PAYMENT_BLOCKED } from "../lib/paymentGuard";
+import { openFamily } from "./helpers/home";
 
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
 async function signInAs(page: Page, full: string) {
@@ -7,12 +8,14 @@ async function signInAs(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 async function switchTo(page: Page, full: string) {
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 /** Navigate inside the app without reloading (demo changes live in memory). */
 const go = (page: Page, url: string) => page.evaluate((u) => (window as unknown as { next: { router: { push: (x: string) => void } } }).next.router.push(u), url);

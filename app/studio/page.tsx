@@ -50,6 +50,10 @@ export default function Studio() {
       if (s && OCCASIONS.some((o) => o.id === s.o && o.ready)) setOccasion(s.o);
       if (s && s.c in COMMUNITY_LABEL) setCommunity(s.c);
     } catch { /* storage blocked */ }
+    // Home's invitation tile opens a chosen occasion (e.g. ?occasion=birthday); only occasions that are ready.
+    const asked = new URLSearchParams(window.location.search).get("occasion");
+    const askedOccasion = OCCASIONS.find((o) => o.id === asked && o.ready);
+    if (askedOccasion) setOccasion(askedOccasion.id);
   }, []);
   useEffect(() => { try { sessionStorage.setItem(PICK, JSON.stringify({ o: occasion, c: community })); } catch { /* storage blocked */ } }, [occasion, community]);
 
