@@ -6,7 +6,7 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
-- **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, T29).**
+- **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, PR #122, T29).**
   - Founder: "121 merge kar diya, Step 1 shuru karo" = plan approved + `@fontsource/kalam` 6.0.0 approved. The 7
     questions (section 15) were not answered: the recommendations are recorded as "assumed" in T29.
   - Built: hidden page `/diary/hand-test/` (noindex, not linked, not in the sitemap) + `lib/diary/hand/` +
