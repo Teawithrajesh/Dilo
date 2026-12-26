@@ -240,6 +240,39 @@ T28. **(25 Dec 2026) Visitors on the Admin page.** Founder asked for a visitors 
        robots and automated browsers. Live site only; the phone build counts nothing.
      - Cost ₹0 (Supabase Free). Migration 0021 applied to the live project on 25 Dec 2026 with the founder's approval.
 
+T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary inside DILO: the person speaks, and the diary writes it
+     in their own handwriting. The plan is `docs/DIARY_PLAN.md` (Step 0); nothing is built before the founder approves it.
+     Founder's decisions in the brief of 26 Dec 2026:
+     - **Speak → own handwriting.** The handwriting is learned from a guided page the person writes and photographs
+       (or writes with a finger). DILO cuts out the letters on the phone; the person checks every letter. The page photo
+       is never uploaded. Hindi and English are both first-class.
+     - **Premium look:** a closed hardcover with the person's name, chosen in setup from 6 truly different covers
+       (T21); inside pages and ink chosen too; opens and turns page by page.
+     - **Date added automatically** (the phone's local date when the page is started). Lines about the person from
+       their name and up to 3 chosen words; never name meanings, never quotes from famous people.
+     - **One photo per entry**, made small automatically to 200–250 KB.
+     - **Private to the person's login** (email + password). Optional PIN on the phone; one page can be shared through
+       the share menu.
+     - **Basic (free) and Premium.** Premium costs **₹99 a month or ₹999 a year**, with **₹10 for the first 7 days**
+       (with AutoPay; never called a "free trial"). It is the only charge in DILO. Basic speech uses the phone or
+       browser; Premium uses AI transcription.
+     - **Free accounts: 10 photos in all of DILO together** (community, celebration, invitations, business invitations,
+       DreamLive backup and diary). Nobody loses a photo they already have; only new uploads stop.
+     - **The print-ready book is a download, for Premium only.** DILO does not print, sell or ship.
+     - **Terms and conditions are finished with the feature** (general terms with the account step, membership and
+       refund terms with payments), approved by a lawyer before real payments.
+     - No payment screen or payment code until T7 (payment method) is decided. Steps 0–5 cost ₹0.
+     - **To confirm (section 15 of the plan):** Premium photos 60 and AI minutes 60 a month; no payment guard inside the
+       private diary (only when a page is shared); no pages for past days in version 1; edits allowed with an "edited"
+       note; adults only at launch; which 6 of the 8 cover sketches; "Premium · जल्द आ रहा है" wording until payment is
+       real. An unanswered question uses the recommendation, recorded here as "assumed".
+     - Overlap: DreamLive step 8 plans a gratitude journal. Recommended: one place for writing (My Diary), with
+       DreamLive's prompts opening a diary page.
+     - **(26 Dec 2026, added by the founder) Photo → sketch:** when a person adds a photo to the diary, they can turn
+       it into a black-and-white pencil sketch. Plan: made on the phone (₹0, no AI, no upload for the effect), three
+       strengths, the original is saved and the sketch is drawn from it, so switching back always works
+       (`docs/DIARY_PLAN.md` section 7.2a, Step 2).
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

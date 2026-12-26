@@ -4,8 +4,23 @@ The founder works with several Claude sessions (chat, voice, other cloud session
 another session. This file is the shared memory: **read it at the start, update it at the end of every task**
 (newest first, with the date). Keep it short; details live in PRs, `DILO_decisions.md` and `docs/`.
 
-## Right now (updated 25 Dec 2026)
+## Right now (updated 26 Dec 2026)
 
+- **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
+  - Founder: "esko pura pdho aur sirf step 0 shuru kro" (the My Diary brief). No app code, migration or dependency.
+  - Written: `docs/DIARY_PLAN.md` (repo audit, data model, shape lists, storage maths, cost check with 26 Dec prices,
+    risks, tests, steps, 7 questions); T29 in `DILO_decisions.md`; diary rows in `docs/COSTS.md`;
+    note `docs/notes/diary-step0.md`. 8 cover sketches as an artifact (not in the repo): https://claude.ai/artifact/N9ZyqbhHANo3Qx4BL63Jnk
+  - Key numbers: quick letter set 130 shapes ≈ 7 min (full set +114 ≈ 6 min); US$1 = ₹92.9, Supabase Pro ≈ ₹2,323;
+    ₹99 leaves ≈ ₹48–56 per member after GST, fee and 60 AI minutes.
+  - Planned migrations: 0022 = one 10-photo lock for all of DILO (Step 4A), 0023 = diary (Step 4). Each needs the
+    founder's separate approval to apply live.
+  - Founder added (26 Dec): **photo → black-and-white pencil sketch** option in the diary. Planned in
+    `docs/DIARY_PLAN.md` 7.2a (on the phone, ₹0, original kept, 3 strengths) and in T29. Try-it page (artifact):
+    https://claude.ai/artifact/WzNd4sVoJThw88dxzWC5qb
+  - PR #121. Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
+    go / no-go), which also needs approval for `@fontsource/kalam` (SIL OFL, self-hosted).
+  - Still open from before: live check of visitors after PR #120 was merged.
 - **25 Dec — Migration 0021 applied to live Supabase** (founder: "0021 migration Supabase mein laga do").
   - Before: last migration 0020, no visitor tables. After: last migration `0021_site_visitors`.
   - RLS is on for `site_views` and `site_visitors`. `record_visit`: anyone may run it. `admin_visitors`: signed-in

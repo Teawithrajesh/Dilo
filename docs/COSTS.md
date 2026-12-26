@@ -5,7 +5,7 @@ Every paid service needs an estimate and the founder's approval **before** it is
 | Date | Item | Plan | Cost | Status |
 |---|---|---|---|---|
 | 26 Nov 2026 | Phase 1 (prototype) | — | ₹0 | Done |
-| — | Supabase Pro (pilot) | $25/month base | ≈ ₹2,200/month | Proposed (Phase 2 step 9) |
+| — | Supabase Pro (pilot) | $25/month base | ≈ ₹2,323/month (US$1 = ₹92.9 on 26 Dec 2026) | Proposed (Phase 2 step 9) |
 | 27 Nov 2026 | Domain **dilowish.com** (GoDaddy, 1 year, promo GOINDIA) | yearly | **₹1,273 paid** (₹1,079 + GST); renews Nov 2027 at ₹1,599 + GST | **Bought by the founder** — keep auto-renew ON and 2-step login ON |
 | — | Lawyer: privacy policy + terms | one-time | Quote needed | Proposed (Phase 2 step 8) |
 | — | Resend (email) | Free tier | ₹0 | Proposed (Phase 2 step 7) |
@@ -14,6 +14,10 @@ Every paid service needs an estimate and the founder's approval **before** it is
 | — | WhatsApp Business API bot (later, only when users grow) | **Prepaid** BSP wallet (AiSensy / Interakt), low-balance alert + daily limit | Per-conversation charges — estimate when needed | Later |
 | — | DreamLive Android app on Google Play (decision DL8) | one-time developer account | US$25 ≈ ₹2,100 | Proposed (DreamLive Phase 2) |
 | — | DreamLive AI image generation (decision DL6) | per image | estimate needed before use | Later |
+| — | My Diary: AI speech for Premium (T29, Step 6) | per audio minute, capped at the monthly limit per member | OpenAI `gpt-transcribe` US$0.0045/min ≈ ₹0.42 (26 Dec 2026; 60 min ≈ ₹25 per member a month). Compare at least 3 services in Step 6 | Proposed (Diary Step 6) |
+| — | My Diary: payment gateway fees (T29, Step 6, after T7) | per payment, incl. UPI AutoPay mandates | about 2% + GST (assumption; check the gateway's official page) | Proposed (Diary Step 6) |
+| — | Lawyer: diary terms, membership and refund terms (T29) | one-time | Quote needed | Proposed (Diary Steps 4 and 6) |
+| — | `@fontsource/kalam` (fallback handwriting font, SIL OFL 1.1) | free, self-hosted | ₹0 | Proposed (Diary Step 1, needs approval as a new dependency) |
 
 ## Rule from 5 Dec 2026: every service prepaid or capped
 No postpaid service that can create a surprise bill. Supabase stays Free (spend cap ON if ever on Pro);
