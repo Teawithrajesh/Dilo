@@ -26,7 +26,7 @@ export const homeTour: TourStep[] = [
   {
     target: '[data-tour="tile-diary"]',
     title: "My Diary · मेरी डायरी",
-    body: "Coming soon: speak or type, and your words appear on a beautiful page, with the date added for you.",
+    body: "Speak or type, and your words appear on a beautiful page with one photo. The date is added for you. For now it stays on this phone.",
   },
   {
     target: '[data-tour="tile-family"]',

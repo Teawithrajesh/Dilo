@@ -60,11 +60,14 @@ export const HOME_TILES: HomeTile[] = [
     id: "diary",
     hi: "मेरी डायरी",
     en: "My Diary",
-    one: "बोलिए, आपके शब्द सुंदर पन्ने पर लिख जाएँ। तारीख अपने-आप।",
-    ask: "जल्द आ रही है",
+    one: "बोलिए या लिखिए, आपके शब्द सुंदर पन्ने पर उतर जाएँ। एक photo भी। तारीख अपने-आप।",
+    ask: "क्या करना है?",
     icon: "M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4",
     bg: "bg-gradient-to-br from-[#52306a] via-[#2f1a45] to-[#1a0e2a]",
-    soon: "My Diary अभी बन रही है। तैयार होते ही यहीं खुलेगी: बोलकर या लिखकर रोज़ का पन्ना, हर पन्ने पर एक photo, और तारीख अपने-आप।",
+    options: [
+      { hi: "आज का पन्ना", en: "Today's page", href: "/diary/" },
+      { hi: "नाम और कवर", en: "Name and cover", href: "/diary/#cover" },
+    ],
   },
   {
     id: "family",
@@ -90,6 +93,7 @@ export const CREATE_LINKS: { id: string; hi: string; en: string; one: string; hr
   { id: "invite", hi: "निमंत्रण कार्ड", en: "Invitation card", one: "शादी, सगाई, जन्मदिन, गृह प्रवेश या गोद भराई।", href: "/invitations/#designs", tile: "invite" },
   { id: "business", hi: "Business निमंत्रण", en: "Business invitation", one: "दुकान, office, seminar या उद्घाटन।", href: "/invitations/business/", tile: "invite" },
   { id: "dream", hi: "नया सपना", en: "Dream wallpaper", one: "सपना लिखिए, photo लगाइए, phone का wallpaper बनाइए।", href: "/dreamlive/edit/", tile: "dream" },
+  { id: "diary", hi: "आज का पन्ना", en: "My Diary", one: "बोलिए या लिखिए, एक photo लगाइए। तारीख अपने-आप।", href: "/diary/", tile: "diary" },
   { id: "group", hi: "नया group", en: "Family group", one: "ससुराल, दोस्त या मोहल्ला: अपनों का private group।", href: "/communities/new/", tile: "family" },
 ];
 
@@ -129,6 +133,8 @@ export const PAGE_HELP: PageHelpText[] = [
   { id: "dreamlive-wallpaper", paths: ["/dreamlive/wallpaper/"], one: "अपने सपने से phone का wallpaper बनाइए। घड़ी और icons सिर्फ़ जाँचने के लिए दिखते हैं, picture में नहीं आते।", steps: ["Design चुनें", "देखें कैसा लगेगा", "Download करें"] },
   // The बनाएँ tab
   { id: "create", paths: ["/create/"], one: "कुछ भी नया बनाना हो, यहीं से शुरू कीजिए: निमंत्रण कार्ड, सपनों का wallpaper या अपनों का नया group।", steps: ["चुनें क्या बनाना है", "Details भरें", "Save करें या भेजें"] },
+  // My Diary
+  { id: "diary", paths: ["/diary/"], one: "आपकी अपनी डायरी: बोलिए या लिखिए, शब्द सुंदर पन्ने पर आ जाते हैं। तारीख अपने-आप लगती है। अभी यह सिर्फ़ इसी phone पर रहती है।", steps: ["नाम और कवर", "बोलें या लिखें", "एक photo लगाएँ"] },
   // More
   { id: "gifts", paths: ["/gifts/"], one: "कोई gift लेना है? उसका नाम या model लिखिए और सारी shops पर एक tap में दाम देखिए।", steps: ["नाम लिखें", "Shop चुनें", "दाम मिलाएँ"] },
 ];

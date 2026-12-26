@@ -47,7 +47,7 @@ test.describe("landing page", () => {
     await expect(page.locator("main > section")).toHaveCount(8);
     await expect(page.locator("#what li")).toHaveCount(4);
     await expect(page.locator("#what")).toContainText("मेरी डायरी");
-    await expect(page.locator("#what")).toContainText("जल्द · Soon");
+    await expect(page.locator("#what")).not.toContainText("जल्द · Soon"); // My Diary is built (26 Dec 2026)
     await expect(page.locator("footer")).toHaveCount(1);
   });
 

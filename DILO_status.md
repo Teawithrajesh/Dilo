@@ -6,6 +6,27 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — My Diary Step 1: speak → page, built into the app (branch `diary-app`).**
+  - PR #126 (bottom tabs) was merged. Founder: "अब डायरी पर काम शुरू करो". Built from the founder-tested preview
+    (`docs/diary-preview/`), branch `diary-voice` merged in (Kalam font, plan, T29).
+  - New page `/diary/` (noindex, not in `PUBLIC_PAGES`): cover with the person's name (3 covers: leather, midnight,
+    velvet; small logo + dilowish.com in the corner), opening animation, then dated pages. Speak (the phone's own
+    speech; DILO asks first, the mic starts only on tap, nothing is recorded) or type; punctuation buttons; 1 photo per
+    page made ≤ 200 KB on the phone, shown as it is or as a colour / B&W sketch (3 strengths); 3 page designs (ivory,
+    rose, midnight); page turning with buttons or a swipe; new page; delete with a second tap. Date is marked the
+    moment writing starts; a new day opens a fresh page; writing on an old page adds "बदला गया <date>".
+  - Saved **only on this phone** (IndexedDB, one diary per account; demo diary on the phone copy). The page says so,
+    shows "✓ इसी phone पर save हुआ" only after the save really finished, and warns if the browser can't keep it.
+    No database, no upload. The account copy is Step 4 (migration 0023, separate approval).
+  - Font: **Kalam only** (approved). The preview's other font samples need approval as new dependencies.
+    HEIC photos get a clear message (take a screenshot of the photo, or use the camera); **no conversion yet**:
+    heic-to needs the founder's approval.
+  - Home diary tile is live ("आज का पन्ना", "नाम और कवर"); बनाएँ page has a "आज का पन्ना" card; the diary has its
+    "यह क्या है?" strip; tour text updated.
+  - Code: `lib/diary/{types,date,store,photo,speech}.ts`, `components/diary/Diary.tsx` + `diary.css`, `app/diary/page.tsx`.
+    Tests: new `tests/diary.spec.ts` (fake speech engine; India time zone; real IndexedDB checks; live build signed out /
+    signed in with fake Supabase, nothing written to the database). Note: `docs/notes/diary-app.md`.
+  - Not checked: real speech on a phone, a real HEIC photo, a real low-cost phone (need the founder).
 - **26 Dec — आसान DILO Step D: new bottom tabs (branch `easy-tabs`).**
   - PR #125 (Step C, start card) was merged. Founder: "अब नीचे के tabs बदलो".
   - Tabs: Home · परिवार · बनाएँ · Alerts · Profile (was Home · Communities · Daily · Notifications · Profile).

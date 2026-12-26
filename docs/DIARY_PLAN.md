@@ -654,7 +654,7 @@ services). GST and the payment fee are assumptions: ask the CA about GST; the fe
 | **0** | This plan, T29, costs, Hindi note, 8 cover sketches | Done (PR #121 merged) |
 | ~~1~~ | ~~Handwriting proof~~ | **Cancelled 26 Dec 2026** (PR #122 closed, branch kept) |
 | **Preview** | A claude.ai preview link: speak (Hindi / English) or type, stylish page, 1 photo with original / colour sketch / B&W sketch, automatic date, logo + website, 5 font samples, 3 page designs | The founder tries it on his phone and says OK |
-| **1 (new)** | Speaking + the page, built into dilowish.com: cover, name, opening, page turning, date, speaking (section 6) with the typing fallback, 1 photo with both sketches, the chosen fonts and page designs (phone only) | The founder's OK on the preview and his font choice (any font besides Kalam is a new dependency to approve) |
+| **1 (new)** | Speaking + the page, built into dilowish.com: cover, name, opening, page turning, date, speaking (section 6) with the typing fallback, 1 photo with both sketches, the chosen fonts and page designs (phone only) | **Built 26 Dec 2026 (branch `diary-app`)** with Kalam only, all 3 covers and 3 page designs as choices; HEIC gets a clear message, no conversion (heic-to waits for approval). Any font besides Kalam is a new dependency to approve |
 | **2** | Lines about the person, more covers and page designs, search | — |
 | **4A** | The 10-photo lock for all of DILO: migration 0022, counters, "My photos" | Separate approval to apply 0022 live |
 | **4** | Account: general terms + privacy update, migration 0023, sync, two phones, PIN, sign-out cleanup, delete | Separate approval to apply 0023 live; lawyer's look at the general terms before they go live |

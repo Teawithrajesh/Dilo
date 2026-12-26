@@ -8,7 +8,6 @@ const tileOf = (id: string) => HOME_TILES.find((t) => t.id === id)!;
 
 /** The "बनाएँ" tab: everything you can start, as big cards. Every card opens a page that really exists. */
 export default function Create() {
-  const diary = tileOf("diary");
   return (
     <AppShell title="बनाएँ">
       <h2 className="font-serif text-title font-bold text-[#f3d892]">क्या बनाना है?</h2>
@@ -30,13 +29,6 @@ export default function Create() {
             </li>
           );
         })}
-        <li className={`relative overflow-hidden rounded-3xl border border-dashed border-[#e8c473]/30 p-5 ${diary.bg}`} data-testid="create-diary">
-          <p className="font-display text-heading font-bold">
-            {diary.hi} <span className="ml-1 rounded-full bg-[#e8c473] px-2 align-middle text-tiny font-bold text-navy">जल्द · Soon</span>
-          </p>
-          <p className="text-small font-semibold text-white/75">{diary.en}</p>
-          <p className="mt-1.5 text-small text-white/90">अभी बन रही है। तैयार होते ही यहीं से शुरू होगी।</p>
-        </li>
       </ul>
     </AppShell>
   );
