@@ -12,7 +12,9 @@ another session. This file is the shared memory: **read it at the start, update 
   - Audit: Home has 12 blocks (≈4,700 px) with no order or explanation; sign up / sign in are on separate pages;
     Gift finder, DreamLive, horoscope and business cards are hidden inside other pages.
   - Plan: `docs/EASY_APP_PLAN.md` (Welcome with a sign-up / sign-in card at the top → same sign-up flow → Home = map of
-    DILO, 8 features in 3 groups, tap = what it is + 3 steps + open → "यह क्या है?" panel on every page).
+    DILO → "यह क्या है?" panel on every page).
+  - Founder then (26 Dec): Home = big buttons; one tap opens the next choices (Invitation → शादी, जन्मदिन, Business…).
+    Design updated: 4 tiles = निमंत्रण कार्ड, सपनों का Wallpaper, मेरी डायरी (Soon), परिवार और जश्न; small "और भी".
   - Design preview (artifact, 3 phone screens, demo only): https://claude.ai/artifact/X1HpMuf7dhCoeHbRTZE9oT
   - No app code changed. Next: the founder answers the 4 questions in the plan and approves; then steps A–D, one PR each.
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
