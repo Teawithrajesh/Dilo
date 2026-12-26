@@ -25,7 +25,7 @@ test("admin: groups by city with what each city needs (counts only, nothing priv
 
 test("a new group can pick its city; the admin's count updates", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: /Communities$/ }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: /परिवार$/ }).click();
   await page.getByRole("link", { name: /New community|Create/ }).first().click();
   await expect(page.getByLabel("शहर · City (optional)")).toBeVisible();
   await expect(page.getByText("ये group किसी search में नहीं दिखेगा")).toBeVisible();

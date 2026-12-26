@@ -9,7 +9,7 @@ import { roleLabel } from "@/lib/permissions";
 export default function Communities() {
   const { myCommunities, roleIn, memberCount, eventsIn } = useDemo();
   return (
-    <AppShell title="Communities">
+    <AppShell title="परिवार">
       <Link href="/communities/new/" className="mb-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange font-display font-bold text-navy">
         + Create community
       </Link>

@@ -5,7 +5,7 @@ Make one page that lists every useful DILO feature in order, with a simple expla
 Also put sign up / sign in where a newcomer expects it, and give every page a short explanation, so that someone
 who knows nothing about DILO understands the app.
 
-**Status:** founder approved the 4 buttons on 26 Dec ("चारों बटन रखो और app में बनाना शुरू करो"). **Step A is built** (new Home, PR #123 merged). **Step B is built** ("यह क्या है?" strip, PR #124 merged). **Step C is built** (start card on Welcome). Step D waits for his OK.
+**Status:** founder approved the 4 buttons on 26 Dec ("चारों बटन रखो और app में बनाना शुरू करो"). **Step A is built** (new Home, PR #123 merged). **Step B is built** ("यह क्या है?" strip, PR #124 merged). **Step C is built** (start card on Welcome, PR #125 merged). **Step D is built** (new bottom tabs; founder: "नीचे के tabs बदलो").
 
 Design preview (artifact, demo only): https://claude.ai/artifact/X1HpMuf7dhCoeHbRTZE9oT
 
@@ -50,7 +50,7 @@ Gift finder, horoscope, Sparkles, Feedback → "और भी"; Install → a sm
 - **A. (done, 26 Dec)** One feature list (`lib/features.ts`: tiles, their next buttons with links, the "what is this" text) + new Home + tests.
 - **B. (done, 26 Dec)** "यह क्या है?" panel on every inner page + tests. The ? opens it again from a small button under the header (not in each header, since many pages have their own header).
 - **C. (done, 26 Dec)** Welcome with the start card (sign up / sign in tabs); `/login/` stays for links + tests. The "bottom bar" became the final call's buttons (no fixed bar over the page).
-- **D.** Bottom tabs (only if the founder agrees).
+- **D. (done, 26 Dec)** Bottom tabs Home · परिवार · बनाएँ · Alerts · Profile; बनाएँ opens the new `/create/` page; Daily moved to Home → और भी.
 
 Every step: `npm run preview:update`, Playwright phone + desktop, `test:contrast`; the DEMO DATA banner stays; ₹0.
 

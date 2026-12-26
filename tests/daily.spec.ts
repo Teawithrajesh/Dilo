@@ -4,7 +4,6 @@ import { dailyHoroscope, signFor } from "../lib/horoscope";
 import { itemsBetween } from "../lib/calendar";
 import { PAYMENT_BLOCKED } from "../lib/paymentGuard";
 
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
 const go = (page: Page, url: string) => page.evaluate((u) => (window as unknown as { next: { router: { push: (x: string) => void } } }).next.router.push(u), url);
 async function signInAs(page: Page, full: string) {
   await page.goto("/signin/");
@@ -15,7 +14,8 @@ async function signInAs(page: Page, full: string) {
 
 test("Daily: calendar + horoscope are live; What to wear and Mirror are gone", async ({ page }) => {
   await signInAs(page, "Neha Verma");
-  await tab(page, "Daily").click();
+  await page.getByTestId("more-daily").click(); // Daily left the bottom tabs (26 Dec 2026); Home → और भी opens it
+  await expect(page).toHaveURL(/\/daily\/$/);
   await expect(page.getByTestId("daily-hero")).toContainText("हर दिन, आपके साथ");
   await expect(page.getByTestId("tile-calendar")).toHaveAttribute("data-status", "live");
   await expect(page.getByTestId("tile-horoscope")).toHaveAttribute("data-status", "live");

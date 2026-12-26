@@ -9,11 +9,13 @@ import { Avatar } from "./Avatar";
 import { SparklesChip } from "./SparklesCard";
 import { PageHelp } from "@/components/app/PageHelp";
 
-const tabs: { href: string; label: string; icon: IconName }[] = [
+// Bottom tabs (founder, 26 Dec 2026: "नीचे के tabs बदलो"): Home · परिवार · बनाएँ · Alerts · Profile.
+// The Daily page moved to Home → "और भी".
+const tabs: { href: string; label: string; icon: IconName; also?: string }[] = [
   { href: "/home/", label: "Home", icon: "home" },
-  { href: "/communities/", label: "Communities", icon: "users" },
-  { href: "/daily/", label: "Daily", icon: "sun" },
-  { href: "/notifications/", label: "Notifications", icon: "bell" },
+  { href: "/communities/", label: "परिवार", icon: "users", also: "/community" },
+  { href: "/create/", label: "बनाएँ", icon: "plus" },
+  { href: "/notifications/", label: "Alerts", icon: "bell" },
   { href: "/profile/", label: "Profile", icon: "user" },
 ];
 
@@ -58,7 +60,8 @@ export function AppShell({ title, children }: { title: string; children: React.R
       <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
           {tabs.map((t) => {
-            const active = path === t.href || (t.href !== "/home/" && path.startsWith(t.href)) || (t.href === "/communities/" && path.startsWith("/community"));
+            const active = path === t.href || (t.href !== "/home/" && path.startsWith(t.href)) || (!!t.also && path.startsWith(t.also));
+            const create = t.href === "/create/";
             return (
               <li key={t.href}>
                 <Link
@@ -66,8 +69,8 @@ export function AppShell({ title, children }: { title: string; children: React.R
                   aria-current={active ? "page" : undefined}
                   className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-tiny font-semibold transition ${active ? "text-white" : "text-white/60 hover:text-white/80"}`}
                 >
-                  {active && <span aria-hidden className="absolute top-0 h-0.5 w-10 rounded-full bg-gradient-to-r from-pink to-orange" />}
-                  <span className="relative">
+                  {active && !create && <span aria-hidden className="absolute top-0 h-0.5 w-10 rounded-full bg-gradient-to-r from-pink to-orange" />}
+                  <span className={create ? "relative -mt-6 grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-[#f3d892] to-[#e8c473] text-navy shadow-[0_10px_24px_-8px_rgba(232,196,115,0.7)] ring-4 ring-navy" : "relative"}>
                     <Icon name={t.icon} />
                     {t.icon === "bell" && unread > 0 && (
                       <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-pink-deep px-1 text-[10px] font-bold text-white">

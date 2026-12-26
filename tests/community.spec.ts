@@ -76,7 +76,7 @@ test("approve: Ravi becomes a member and can see the celebrations", async ({ pag
   await switchTo(page, "Ravi");
   await expect(page.getByTestId("invite-card")).toHaveCount(0);
   await expect(page.getByTestId("event-card").first()).toBeVisible();
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "Welcome! You are now a member of Sharma Family" }).first()).toBeVisible();
 });
 
@@ -89,7 +89,7 @@ test("reject: Ravi stays outside and is told", async ({ page }) => {
   await expect(page.getByTestId("request")).toHaveCount(0);
   await switchTo(page, "Ravi");
   await expect(page.getByTestId("event-card")).toHaveCount(0);
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "was not approved" }).first()).toBeVisible();
 });
 
@@ -135,7 +135,7 @@ test("a member sees no Invite or Manage, and the invite page is closed to them",
 
 test("create a community: name required, private, you are the owner", async ({ page }) => {
   await signInAs(page, "Neha");
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await page.getByRole("link", { name: "+ Create community" }).click();
   await page.getByRole("button", { name: "Create community" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "name" })).toBeVisible();
@@ -146,7 +146,7 @@ test("create a community: name required, private, you are the owner", async ({ p
   await expect(page).toHaveURL(/\/community\/\?id=verma-cousins-[a-z0-9]+$/);
   await expect(page.getByText("You: Owner")).toBeVisible();
   await expect(page.getByText(/Private · Friends/)).toBeVisible();
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await expect(page.getByRole("link", { name: /Verma Cousins/ })).toBeVisible();
 });
 
@@ -176,7 +176,7 @@ test("owner adds a cover banner and a community photo", async ({ page }) => {
   await page.getByTestId("photo-input").setInputFiles(png("photo.png"));
   await expect(page.getByTestId("community-photo").first()).toBeVisible();
   // the new photo shows on the Communities list too
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await expect(page.getByTestId("community-photo").first()).toBeVisible();
 });
 
@@ -185,7 +185,7 @@ test("members can't change community photos; non-images are refused", async ({ p
   await page.getByTestId("community-link").filter({ hasText: "Sharma Family" }).first().click();
   await expect(page.getByTestId("cover-input")).toHaveCount(0);
   await expect(page.getByTestId("photo-input")).toHaveCount(0);
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await page.getByRole("link", { name: "+ Create community" }).click();
   await page.getByTestId("new-cover-input").setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
   await expect(page.getByRole("alert").filter({ hasText: "JPG, PNG or WebP" })).toBeVisible();
@@ -193,7 +193,7 @@ test("members can't change community photos; non-images are refused", async ({ p
 
 test("create a community with its own cover and photo", async ({ page }) => {
   await signInAs(page, "Neha");
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await page.getByRole("link", { name: "+ Create community" }).click();
   await page.getByTestId("new-cover-input").setInputFiles(png("c.png"));
   await page.getByTestId("new-photo-input").setInputFiles(png("p.png"));

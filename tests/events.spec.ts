@@ -104,7 +104,7 @@ test("anonymous: only the contributor and the organiser see the name; organiser 
   await expect(quiet().getByTestId("trust-label")).toHaveText("Confirmed by organiser");
 
   await switchFromEvent(page, "Sharma Family", "Neha");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "Priya confirmed that you gave for Anjali's Wedding" }).first()).toBeVisible();
 });
 
@@ -127,9 +127,9 @@ test("when every wish comes true, the celebration shows and every member is told
   await expect(page.getByTestId("wishes-done")).toHaveText("2 of 2");
   await expect(page.getByTestId("celebration-banner")).toContainText("The dream came true!");
   await switchFromEvent(page, "Sharma Family", "Neha");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "Every wish for Dadi's 75th Birthday came true" })).toBeVisible();
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await page.getByTestId("community-link").filter({ hasText: "Sharma Family" }).first().click();
   await expect(page.getByTestId("feed-item").first()).toContainText("Every wish for Dadi's 75th Birthday came true");
 });

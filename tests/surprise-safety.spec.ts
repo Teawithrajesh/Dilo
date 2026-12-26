@@ -47,7 +47,7 @@ test("surprise: hidden from Neha everywhere until the organiser reveals it", asy
   // Amit (moderator, not the organiser) knows, but can't reveal it
   await page.getByRole("link", { name: "Sharma Family" }).click();
   await switchTo(page, "Amit Sharma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "🤫 Surprise for Neha" })).toBeVisible();
   await go(page, url);
   await expect(page.getByTestId("surprise-panel")).toBeVisible();
@@ -60,9 +60,9 @@ test("surprise: hidden from Neha everywhere until the organiser reveals it", asy
   await page.getByRole("link", { name: "Sharma Family" }).click();
   await switchTo(page, "Neha Verma");
   await expect(page.getByTestId("event-card").filter({ hasText: "Neha's Surprise Birthday" })).toHaveCount(0);
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: /Surprise|Neha's Surprise/ })).toHaveCount(0);
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await page.getByTestId("community-link").filter({ hasText: "Sharma Family" }).first().click();
   await expect(page.getByTestId("event-card").filter({ hasText: "Neha's Surprise Birthday" })).toHaveCount(0);
   await expect(page.getByTestId("feed")).not.toContainText("Neha's Surprise Birthday");
@@ -78,7 +78,7 @@ test("surprise: hidden from Neha everywhere until the organiser reveals it", asy
   await expect(page.getByRole("status").filter({ hasText: "Revealed" })).toBeVisible();
   await page.getByRole("link", { name: "Sharma Family" }).click();
   await switchTo(page, "Neha Verma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   const notice = page.getByTestId("notice").filter({ hasText: "🎁 Surprise! Your family planned Neha's Surprise Birthday" });
   await expect(notice).toBeVisible();
   await notice.getByRole("link").click();
