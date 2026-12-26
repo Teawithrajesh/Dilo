@@ -6,6 +6,28 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — Welcome letter rewritten, more professional (same branch `letter-name`, PR #129).**
+  - Founder: "Welcome letter professional बनाओ, अब तक DILO पर जो काम हुआ है उसे short में letter में summarize करो,
+    और signature इतना बड़ा नहीं चाहिए".
+  - Then: "Short में लिखो, एक page में आना चाहिए". Now about 150 words, one page: "Dear Neha," → thanks, who I am
+    and why DILO (one paragraph) → **What you can do on DILO** (Family & wishes, Invitation cards + business,
+    DreamLive, My Diary, Every day; one line each, only what is built) → **Our promises** (private groups, never
+    touches money, details not sold or used for ads, as the privacy page says) → feedback line → "Warm regards," + sign.
+  - Sign is smaller (about 27 px, was about 42 px). Hindi labels have no letter-spacing (it broke the joined letters).
+    On a computer the letter is 640 × 1102 px, inside one A4 page (1123 px); on a phone it scrolls about 2 screens.
+    Tests: letter + a11y + audit-mobile + app + login + page-help + tabs + landing: 127 passed, 7 skipped; contrast,
+    types, secrets OK. (The full suite, 945 passed, ran on the first version of this branch.)
+  - Same text in the welcome emails (`emails/`). Tests in `tests/letter.spec.ts` (sections, sign size).
+  - Founder: "Welcome letter पर नाम बदलो, राज की जगह Rajesh Kumar करो, और मेरा real sign भी लगाओ या guide करो".
+  - `lib/welcomeLetter.ts`: name Rajesh Kumar / राजेश कुमार everywhere in the letter (both languages), the demo Alerts
+    notice, and the welcome emails (`emails/`, rebuilt by `scripts/build-emails.mjs`).
+  - Sign-off is now professional: closing words → the sign "Rajesh Kumar" in a handwriting-style font (Great Vibes,
+    already installed, ₹0, blue ink) → printed name → "Founder, DILO · dilowish.com".
+  - **Not his real signature:** the site and the repo are public, and a real signature there could be copied onto
+    papers. If he wants a real one, he can make a separate "public autograph" (not his bank signature); the steps are in
+    `docs/notes/welcome-letter-sign.md`.
+  - Tests: `tests/letter.spec.ts` checks the name, the sign font, printed name and title (both languages) and the emails.
+    Full suite: 945 passed, 0 failed, 15 skipped; contrast, types, secrets OK.
 - **26 Dec — My Diary: HEIC photos now work (heic-to, added to PR #127 on branch `diary-app`).**
   - Founder: "heic-to जोड़ो" (T30). PR #127 was still open (not merged), so this went into the same PR: one merge.
     Its Cloudflare "Workers Builds" check fails like on every earlier PR branch (#121–#126); `main` builds fine.

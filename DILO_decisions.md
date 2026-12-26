@@ -306,6 +306,12 @@ T30. **(26 Dec 2026) HEIC photos are converted on the phone with heic-to.** Foun
      file; the LGPL notice and source links are on `/privacy/` ("Free software we use"). Cost: ₹0. First used in My
      Diary; other photo places can use it later.
 
+T31. **(26 Dec 2026) The welcome letter is signed "Rajesh Kumar".** Founder: "राज की जगह Rajesh Kumar करो". The letter
+     (app, both languages) and the welcome emails use Rajesh Kumar / राजेश कुमार. The sign is his name in a
+     handwriting-style font (Great Vibes), with the printed name and "Founder, DILO · dilowish.com" below. A real
+     signature image is not used on the public site or in the public repo (it could be copied); a separate public
+     autograph is possible later, only if the founder sends one and says so.
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

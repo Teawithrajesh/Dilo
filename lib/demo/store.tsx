@@ -321,7 +321,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setNotices((n) =>
         n.some((x) => x.personId === id && x.href === "/letter/")
           ? n
-          : [{ id: `welcome-${id}`, personId: id, text: "📩 A welcome letter from Raj, DILO's founder. Tap to read.", when: "Just now", read: false, href: "/letter/" }, ...n],
+          : [{ id: `welcome-${id}`, personId: id, text: "📩 A welcome letter from Rajesh Kumar, DILO's founder. Tap to read.", when: "Just now", read: false, href: "/letter/" }, ...n],
       );
     }
   }, []);
