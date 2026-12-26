@@ -24,6 +24,7 @@ another session. This file is the shared memory: **read it at the start, update 
     horoscope, Feedback; install card at the bottom. Home remembers the open tile (`dilo-home-tile`). Tour: 10 steps
     through the tiles. Tests: new `tests/home-tiles.spec.ts`; old specs open the family tile via `tests/helpers/home.ts`.
     Note: `docs/notes/easy-home.md`.
+  - **PR #123** (branch `easy-app`). Tests: 895 passed, 15 skipped (phone-only on desktop), 0 failed; contrast, types, secrets OK.
   - Next: steps B ("यह क्या है?" panel on every page), C (Welcome with sign-up / sign-in card), D (bottom tabs, only if
     the founder agrees). Each needs the founder's OK after he sees Step A.
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
