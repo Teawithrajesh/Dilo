@@ -86,3 +86,40 @@ export const MORE_LINKS = [
 
 /** Remembers the last opened tile on this phone, so coming back to Home shows it again. */
 export const OPEN_TILE_KEY = "dilo-home-tile";
+
+// "यह क्या है?" strip at the top of every inner page (founder, 26 Dec 2026: "हर एक पेज पे एक्सप्लेनेशन").
+// One sentence + 3 short steps. Shown on the first visit; "समझ गया, छुपाएँ" hides it, "? यह क्या है?" brings it back.
+// Pages that already explain themselves in one line (Home, sign-in, feedback, letters, guest pages) have none,
+// nor does the DreamLive canvas editor: the strip would push the picture you edit off the phone screen.
+export type PageHelpText = { id: string; paths: string[]; one: string; steps: [string, string, string] };
+export const PAGE_HELP: PageHelpText[] = [
+  // Family & wishes
+  { id: "communities", paths: ["/communities/"], one: "आपके सारे private groups यहाँ हैं: ननिहाल, ददिहाल और दोस्त। सिर्फ़ group के लोग अंदर की चीज़ें देखते हैं।", steps: ["Group खोलें", "जश्न जोड़ें", "अपनों को बुलाएँ"] },
+  { id: "community-new", paths: ["/communities/new/"], one: "अपना नया private group बनाइए, जैसे ससुराल, दोस्तों या मोहल्ले का। जिसे आप मंज़ूरी देंगे, वही अंदर आएगा।", steps: ["नाम और photo", "Group बनाएँ", "Link भेजकर बुलाएँ"] },
+  { id: "community", paths: ["/community/"], one: "यह आपका एक private group है। इसमें इस group के जन्मदिन, शादी और बाकी जश्न दिखते हैं।", steps: ["जश्न खोलें", "नया जश्न जोड़ें", "Members देखें"] },
+  { id: "community-invite", paths: ["/community/invite/"], one: "इस group में अपनों को बुलाने का link यहाँ बनता है। Link से आने वाले को admin की मंज़ूरी चाहिए।", steps: ["Link बनाएँ", "WhatsApp पर भेजें", "मंज़ूरी दें"] },
+  { id: "community-members", paths: ["/community/members/"], one: "जो लोग इस group में आना चाहते हैं, उनकी requests यहाँ आती हैं। आप तय करते हैं कौन अंदर आए।", steps: ["Request देखें", "पहचान जाँचें", "Approve या मना करें"] },
+  { id: "event", paths: ["/event/"], one: "यह एक जश्न का page है। यहाँ शुभकामना, सपनों की list और \"मैंने दिया\" का record है। DILO पैसे नहीं लेता, सिर्फ़ याद रखता है।", steps: ["सपना देखें", "जो दिया, दर्ज करें", "धन्यवाद card पाएँ"] },
+  { id: "daily", paths: ["/daily/"], one: "रोज़ के लिए छोटी काम की चीज़ें: आने वाले दिन, राशिफल और family calendar।", steps: ["आने वाले दिन", "आज का राशिफल", "पूरा calendar"] },
+  { id: "calendar", paths: ["/daily/calendar/"], one: "आपके सारे groups के जन्मदिन और जश्न एक ही calendar में।", steps: ["महीना चुनें", "दिन पर tap करें", "जश्न खोलें"] },
+  { id: "horoscope", paths: ["/daily/horoscope/"], one: "आपके जन्मदिन (दिन और महीना) से बना आज का राशिफल। बस मज़े और सोच के लिए।", steps: ["जन्मदिन जोड़ें", "आज का पढ़ें", "शुभ रंग देखें"] },
+  { id: "notifications", paths: ["/notifications/"], one: "नए जश्न, group में जुड़ने की requests और परिवार की खबरें यहाँ आती हैं।", steps: ["नई खबर पढ़ें", "Tap करके खोलें", "Request का जवाब दें"] },
+  { id: "profile", paths: ["/profile/"], one: "यह आपका अपना page है: आपके groups, यादें, privacy और मदद।", steps: ["नाम और photo", "Privacy बदलें", "Tour दोबारा देखें"] },
+  { id: "settings", paths: ["/settings/"], one: "आपकी privacy की settings। आप तय करते हैं कि क्या, किसे दिखे।", steps: ["Anonymous रहें", "किसी को block करें", "जब चाहें बदलें"] },
+  { id: "sparkles", paths: ["/sparkles/"], one: "रोज़ DILO खोलिए और Sparkles इकट्ठा कीजिए। 7 दिन लगातार आने पर सबसे बड़ा इनाम। Sparkles पैसे नहीं हैं।", steps: ["आज के लें", "रोज़ आएँ", "7वें दिन bonus"] },
+  // Invitation cards
+  { id: "studio", paths: ["/invitations/", "/studio/"], one: "यहाँ आप शादी, जन्मदिन, सगाई या गृह प्रवेश का सुंदर निमंत्रण कार्ड बनाते हैं, और उसे WhatsApp पर अपनों को भेजते हैं।", steps: ["Design चुनें", "नाम-तारीख भरें", "WhatsApp पर भेजें"] },
+  { id: "studio-edit", paths: ["/studio/edit/"], one: "यहाँ आपका card बनता है। जो भरेंगे, वो साथ-साथ card पर दिखेगा।", steps: ["नाम और तारीख", "Functions जोड़ें", "Publish करके भेजें"] },
+  { id: "business", paths: ["/invitations/business/"], one: "दुकान, office, seminar या उद्घाटन के लिए business निमंत्रण। आपका logo और photo, Hindi या English।", steps: ["Design चुनें", "Logo और details", "Download या WhatsApp"] },
+  { id: "business-edit", paths: ["/invitations/business/edit/"], one: "यहाँ आपका business card बनता है। Card पर tap करके कोई भी लिखा हुआ बदलें।", steps: ["Details भरें", "Photo और logo", "Download या share"] },
+  { id: "business-mine", paths: ["/invitations/business/mine/"], one: "आपके बनाए सारे business निमंत्रण यहाँ हैं। किसी को खोलकर बदलें या दोबारा भेजें।", steps: ["Card खोलें", "बदलें", "फिर से भेजें"] },
+  // Dream wallpaper
+  { id: "dreamlive", paths: ["/dreamlive/"], one: "आपके अपने सपने, photo और तारीख के साथ। हर सपने से phone का wallpaper बन सकता है। यह सिर्फ़ आप देखते हैं।", steps: ["सपना लिखें", "Photo और तारीख", "Wallpaper बनाएँ"] },
+  { id: "dreamlive-edit", paths: ["/dreamlive/edit/"], one: "नया सपना लिखिए या पुराना बदलिए। बस सपने का type और नाम ज़रूरी है, बाकी बाद में भी भर सकते हैं।", steps: ["कैसा सपना?", "नाम और photo", "Save करें"] },
+  { id: "dreamlive-achieved", paths: ["/dreamlive/achieved/"], one: "जो सपने पूरे हो गए, वो यहाँ चमकते हैं। सपना पूरा होने पर उस पर \"Achieved 🎉\" दबाइए।", steps: ["सपना पूरा करें", "Achieved दबाएँ", "यहाँ देखें"] },
+  { id: "dreamlive-wallpaper", paths: ["/dreamlive/wallpaper/"], one: "अपने सपने से phone का wallpaper बनाइए। घड़ी और icons सिर्फ़ जाँचने के लिए दिखते हैं, picture में नहीं आते।", steps: ["Design चुनें", "देखें कैसा लगेगा", "Download करें"] },
+  // More
+  { id: "gifts", paths: ["/gifts/"], one: "कोई gift लेना है? उसका नाम या model लिखिए और सारी shops पर एक tap में दाम देखिए।", steps: ["नाम लिखें", "Shop चुनें", "दाम मिलाएँ"] },
+];
+export const HELP_HIDDEN_KEY = "dilo-help-hidden";
+export const helpFor = (path: string) => PAGE_HELP.find((h) => h.paths.includes(path.endsWith("/") ? path : `${path}/`));

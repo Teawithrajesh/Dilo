@@ -7,6 +7,7 @@ import { useDemo } from "@/lib/demo/store";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar } from "./Avatar";
 import { SparklesChip } from "./SparklesCard";
+import { PageHelp } from "@/components/app/PageHelp";
 
 const tabs: { href: string; label: string; icon: IconName }[] = [
   { href: "/home/", label: "Home", icon: "home" },
@@ -49,7 +50,10 @@ export function AppShell({ title, children }: { title: string; children: React.R
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pt-6">{children}</main>
+      <main className="mx-auto max-w-2xl px-4 pt-6">
+        <PageHelp className="mb-6" />
+        {children}
+      </main>
 
       <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">

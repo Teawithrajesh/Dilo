@@ -18,6 +18,7 @@ import { DreamCard } from "@/components/app/DreamCard";
 import { SurprisePanel } from "@/components/app/SurprisePanel";
 import { TrustNote } from "@/components/app/TrustNote";
 import { eventTour } from "@/components/app/tours";
+import { PageHelp } from "@/components/app/PageHelp";
 
 /** Event page in its celebration theme. Wishlist and contributions arrive in Step 6. */
 export function EventView({ id }: { id: string }) {
@@ -62,6 +63,7 @@ export function EventView({ id }: { id: string }) {
             {community.name}
           </Link>
         </div>
+        <PageHelp className="mx-auto mt-2 max-w-2xl" />
 
         <header className="mt-20 text-center">
           <Eyebrow gold={c.gold}>{e.createdBy ? c.title : `${c.title} · Sample`}</Eyebrow>

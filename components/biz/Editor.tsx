@@ -16,6 +16,7 @@ import { useCloud, useFonts, useHistory, useImages, useOwner } from "./hooks";
 import { GuestsPanel } from "./Guests";
 import { ContentPanel, DesignPanel, TARGET_NAMES, TextPanel, type Change } from "./Panels";
 import { ExportSheet, PreviewSheet } from "./Sheets";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // The Business Invitation editor: live canvas preview (tap anything to edit it), form, design and text controls,
 // undo/redo, autosave on this device (and, on the live site, in the DILO account), previews, downloads and sharing.
@@ -258,6 +259,7 @@ export function BizEditor({ id }: { id: string }) {
           <button type="button" aria-label="Redo" title="Redo" disabled={!hist.canRedo} onClick={hist.redo} className={iconBtn} data-testid="biz-redo">↷</button>
         </div>
       </header>
+      <PageHelp className="mx-auto mt-3 max-w-[min(42rem,calc(100%-1.5rem))]" />
 
       <div className="mx-auto grid max-w-6xl gap-5 px-3 pt-3 lg:grid-cols-[minmax(0,460px)_1fr] lg:gap-8 lg:px-6">
         {/* Preview: sticky and compact on phones so it stays in view while typing. */}

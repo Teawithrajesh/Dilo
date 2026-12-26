@@ -17,6 +17,7 @@ import { FUNCTION_PRESETS, WORDS, isPair } from "@/lib/invite/occasions";
 import { TEMPLATES, templateById, templatesFor } from "@/lib/invite/templates";
 import type { CoverId, FamilyMember, Invitation, InviteEvent, StoryItem } from "@/lib/invite/types";
 import { BOOK_COVERS } from "@/lib/invite/types";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // Guided invitation builder: a simple form on one side, the live invitation on the other.
 // Saves automatically on this phone. Undo keeps the last 30 changes.
@@ -364,6 +365,7 @@ export function Builder({ id }: { id: string }) {
           ))}
         </div>
       </header>
+      <PageHelp className="mx-auto mt-3 max-w-[min(42rem,calc(100%-2rem))]" />
 
       {saveErr && (
         <p className="mx-auto mt-3 max-w-6xl rounded-2xl border border-[#ffb3a6]/40 bg-[#ffb3a6]/10 px-4 py-3 text-small text-[#ffd0da]" role="alert" data-testid="builder-error">
