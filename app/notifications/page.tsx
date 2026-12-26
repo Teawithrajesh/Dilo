@@ -8,7 +8,7 @@ import { useDemo } from "@/lib/demo/store";
 export default function Notifications() {
   const { myNotices, unread, markAllRead } = useDemo();
   return (
-    <AppShell title="Notifications">
+    <AppShell title="Alerts">
       <div className="mb-4 flex items-center justify-between">
         <p className="text-small text-white/70">{unread === 0 ? "All caught up" : `${unread} unread`}</p>
         {unread > 0 && (

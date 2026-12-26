@@ -58,7 +58,7 @@ test("every wish came true: DILO's congratulations card fits the dream, and ever
   // every member gets a notice that opens the celebration
   await page.getByRole("link", { name: "Sharma Family" }).click();
   await switchTo(page, "Neha Verma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   const notice = page.getByTestId("notice").filter({ hasText: "Every wish for Dadi's 75th Birthday came true! DILO की ओर से बधाई" });
   await expect(notice).toBeVisible();
   await notice.getByRole("link").click();
@@ -81,7 +81,7 @@ test("a wedding gets wedding lines", async ({ page }) => {
 test("community members are told about a shared birthday; not shared = not told", async ({ page }) => {
   // Demo: Amit's birthday is today and shared.
   await signInAs(page, "Priya Sharma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "आज Amit Sharma का जन्मदिन है" })).toBeVisible();
   await page.getByRole("button", { name: "Mark all read" }).click();
   await expect(page.locator('[data-testid="notice"][data-unread]')).toHaveCount(0);
@@ -92,19 +92,19 @@ test("community members are told about a shared birthday; not shared = not told"
   await setBirthday(page, t.d, t.m, false);
   await expect(page.getByTestId("profile-birthday")).toContainText("only me");
   await switchTo(page, "Priya Sharma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "Neha Verma का जन्मदिन" })).toHaveCount(0);
 
   // Now Neha shares it: Priya is told.
   await switchTo(page, "Neha Verma");
   await setBirthday(page, t.d, t.m, true);
   await switchTo(page, "Priya Sharma");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "आज Neha Verma का जन्मदिन है" })).toBeVisible();
 
   // Ravi is not in Sharma Family, so he isn't told.
   await switchTo(page, "Ravi Kumar");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "का जन्मदिन है" })).toHaveCount(0);
 });
 
@@ -117,7 +117,7 @@ test("your own birthday: Home opens with DILO's wishes, and Close keeps it close
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   await card.getByRole("button", { name: /धन्यवाद/ }).click();
   await expect(card).toHaveCount(0);
-  await tab(page, "Communities").click();
+  await tab(page, "परिवार").click();
   await tab(page, "Home").click();
   await expect(page.getByTestId("birthday-card")).toHaveCount(0);
   // other days: no card

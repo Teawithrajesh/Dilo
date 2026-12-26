@@ -81,8 +81,17 @@ export const HOME_TILES: HomeTile[] = [
 export const MORE_LINKS = [
   { label: "Gift finder", hi: "गिफ़्ट खोजें", href: "/gifts/", testid: "more-gifts" },
   { label: "आज का राशिफल", hi: "Horoscope", href: "/daily/horoscope/", testid: "more-horoscope" },
+  { label: "रोज़ का", hi: "आने वाले दिन, calendar", href: "/daily/", testid: "more-daily" },
   { label: "Feedback", hi: "आपकी राय", href: "/feedback/", testid: "feedback-card" },
 ] as const;
+
+/** The "बनाएँ" tab (founder, 26 Dec 2026): everything you can start, on one page. `tile` borrows that tile's colour and picture. */
+export const CREATE_LINKS: { id: string; hi: string; en: string; one: string; href: string; tile: TileId }[] = [
+  { id: "invite", hi: "निमंत्रण कार्ड", en: "Invitation card", one: "शादी, सगाई, जन्मदिन, गृह प्रवेश या गोद भराई।", href: "/invitations/#designs", tile: "invite" },
+  { id: "business", hi: "Business निमंत्रण", en: "Business invitation", one: "दुकान, office, seminar या उद्घाटन।", href: "/invitations/business/", tile: "invite" },
+  { id: "dream", hi: "नया सपना", en: "Dream wallpaper", one: "सपना लिखिए, photo लगाइए, phone का wallpaper बनाइए।", href: "/dreamlive/edit/", tile: "dream" },
+  { id: "group", hi: "नया group", en: "Family group", one: "ससुराल, दोस्त या मोहल्ला: अपनों का private group।", href: "/communities/new/", tile: "family" },
+];
 
 /** Remembers the last opened tile on this phone, so coming back to Home shows it again. */
 export const OPEN_TILE_KEY = "dilo-home-tile";
@@ -118,6 +127,8 @@ export const PAGE_HELP: PageHelpText[] = [
   { id: "dreamlive-edit", paths: ["/dreamlive/edit/"], one: "नया सपना लिखिए या पुराना बदलिए। बस सपने का type और नाम ज़रूरी है, बाकी बाद में भी भर सकते हैं।", steps: ["कैसा सपना?", "नाम और photo", "Save करें"] },
   { id: "dreamlive-achieved", paths: ["/dreamlive/achieved/"], one: "जो सपने पूरे हो गए, वो यहाँ चमकते हैं। सपना पूरा होने पर उस पर \"Achieved 🎉\" दबाइए।", steps: ["सपना पूरा करें", "Achieved दबाएँ", "यहाँ देखें"] },
   { id: "dreamlive-wallpaper", paths: ["/dreamlive/wallpaper/"], one: "अपने सपने से phone का wallpaper बनाइए। घड़ी और icons सिर्फ़ जाँचने के लिए दिखते हैं, picture में नहीं आते।", steps: ["Design चुनें", "देखें कैसा लगेगा", "Download करें"] },
+  // The बनाएँ tab
+  { id: "create", paths: ["/create/"], one: "कुछ भी नया बनाना हो, यहीं से शुरू कीजिए: निमंत्रण कार्ड, सपनों का wallpaper या अपनों का नया group।", steps: ["चुनें क्या बनाना है", "Details भरें", "Save करें या भेजें"] },
   // More
   { id: "gifts", paths: ["/gifts/"], one: "कोई gift लेना है? उसका नाम या model लिखिए और सारी shops पर एक tap में दाम देखिए।", steps: ["नाम लिखें", "Shop चुनें", "दाम मिलाएँ"] },
 ];

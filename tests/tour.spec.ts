@@ -21,23 +21,23 @@ test("a new person gets the home tour once; it walks through the whole app and i
   await expect(card(page)).toBeVisible();
   await expect(card(page)).toHaveAttribute("aria-modal", "true");
   await expect(title(page)).toHaveText("Welcome to DILO, Priya!");
-  await expect(count(page)).toHaveText("1 of 10");
+  await expect(count(page)).toHaveText("1 of 11");
   await expect(page.getByText("DEMO DATA · Prototype only, nothing is saved")).toBeVisible();
 
   const titles: string[] = [];
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 11; k++) {
     titles.push((await title(page).textContent()) ?? "");
     if (k > 0) await expect(page.getByTestId("tour-spotlight")).toBeVisible();
     await next(page).click();
   }
   expect(titles).toEqual([
     "Welcome to DILO, Priya!", "Today, for your people", "Invitation cards · निमंत्रण कार्ड", "Dream wallpaper · सपनों का Wallpaper",
-    "My Diary · मेरी डायरी", "Family & wishes · परिवार और जश्न", "Daily Sparkles", "Communities tab", "Notifications", "Your profile",
+    "My Diary · मेरी डायरी", "Family & wishes · परिवार और जश्न", "Daily Sparkles", "परिवार tab · Family", "बनाएँ · Create", "Alerts", "Your profile",
   ]);
   await expect(page.getByTestId("tour")).toHaveCount(0);
 
   // the page works normally afterwards, and the tour doesn't come back
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: /Communities$/ }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: /परिवार$/ }).click();
   await expect(page).toHaveURL(/\/communities\/$/);
   await page.goto("/home/");
   await page.waitForTimeout(1200);
@@ -63,9 +63,9 @@ test("Skip, Esc and the keyboard: the tour ends and stays ended", async ({ page 
   await signInAs(page, "Priya Sharma");
   await expect(next(page)).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(count(page)).toHaveText("2 of 10");
+  await expect(count(page)).toHaveText("2 of 11");
   await page.keyboard.press("ArrowLeft");
-  await expect(count(page)).toHaveText("1 of 10");
+  await expect(count(page)).toHaveText("1 of 11");
   // Tab stays inside the card
   for (let k = 0; k < 4; k++) await page.keyboard.press("Tab");
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
@@ -128,13 +128,13 @@ test("Profile → Take the app tour starts it again", async ({ page }) => {
   await page.getByRole("button", { name: /Take the app tour/ }).click();
   await expect(page).toHaveURL(/\/home\/$/);
   await expect(card(page)).toBeVisible();
-  await expect(count(page)).toHaveText("1 of 10");
+  await expect(count(page)).toHaveText("1 of 11");
 });
 
 test("tour card: fits the screen, 44 px buttons, no accessibility problems", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
   const vw = page.viewportSize()!.width, vh = page.viewportSize()!.height;
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 11; k++) {
     await page.waitForTimeout(450);
     const b = (await card(page).boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(0);

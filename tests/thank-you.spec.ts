@@ -88,7 +88,7 @@ test("I gave with a selfie (consent) → wish comes true → the card has the gi
   await openDadi(page);
   await page.getByTestId("wish").filter({ hasText: "Family lunch" }).getByRole("button", { name: "Mark covered" }).click();
   await page.getByRole("link", { name: "Sharma Family", exact: true }).click();
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   const notice = page.getByTestId("notice").filter({ hasText: '"Family lunch" came true!' });
   await notice.getByRole("link").click();
   await expect(page).toHaveURL(/\/thanks\/\?wish=w5$/);

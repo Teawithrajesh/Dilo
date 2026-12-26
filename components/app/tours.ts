@@ -40,12 +40,17 @@ export const homeTour: TourStep[] = [
   },
   {
     target: tab("/communities/"),
-    title: "Communities tab",
-    body: "Open a community to add a Birthday, Engagement, Wedding or Anniversary. Everyone in it gets a notification.",
+    title: "परिवार tab · Family",
+    body: "All your private groups. Open one to add a Birthday, Engagement, Wedding or Anniversary. Everyone in it gets a notification.",
+  },
+  {
+    target: tab("/create/"),
+    title: "बनाएँ · Create",
+    body: "Start anything new from here: an invitation card, a dream wallpaper or a new family group.",
   },
   {
     target: tab("/notifications/"),
-    title: "Notifications",
+    title: "Alerts",
     body: "New celebrations, join requests and updates from your family show up here.",
   },
   {

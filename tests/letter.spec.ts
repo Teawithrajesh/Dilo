@@ -7,7 +7,7 @@ test("a new member gets the founder's welcome letter and can read it in English 
   await page.goto("/signin/");
   await page.getByRole("button", { name: /^Neha Verma/ }).click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   const notice = page.getByTestId("notice").filter({ hasText: "welcome letter" });
   await expect(notice).toHaveCount(1);
   await notice.getByRole("link").click();
@@ -28,7 +28,7 @@ test("the letter is sent once per person, not on every sign-in", async ({ page }
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: /^Amit Sharma/ }).click();
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "welcome letter" })).toHaveCount(1);
 });
 

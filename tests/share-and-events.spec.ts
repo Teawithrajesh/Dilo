@@ -82,14 +82,14 @@ test("a new celebration notifies every member of that community", async ({ page 
   await expect(page.getByTestId("event-card").filter({ hasText: "Riya's 12th Birthday" })).toBeVisible();
   for (const member of ["Neha", "Amit"]) {
     await switchTo(page, member);
-    await tab(page, "Notifications").click();
+    await tab(page, "Alerts").click();
     await expect(page.getByTestId("notice").filter({ hasText: "Priya added a new celebration in Sharma Family: Riya's 12th Birthday" }).first()).toBeVisible();
     await tab(page, "Home").click();
     await expect(page.getByTestId("event-card").filter({ hasText: "Riya's 12th Birthday" })).toBeVisible();
   }
   // a non-member hears nothing
   await switchTo(page, "Ravi");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByText("Riya's 12th Birthday")).toHaveCount(0);
 });
 
@@ -101,7 +101,7 @@ test("when someone is approved, the existing members are told", async ({ page })
   await page.getByTestId("admin-panel").click();
   await page.getByRole("button", { name: "Approve" }).click();
   await switchTo(page, "Neha");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "Ravi Kumar joined Sharma Family" }).first()).toBeVisible();
 });
 

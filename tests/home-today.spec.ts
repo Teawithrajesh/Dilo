@@ -26,7 +26,7 @@ test("Today card: someone's birthday today → one tap wish, and they are told",
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: /^Amit Sharma/ }).click();
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByText("Priya Sharma wished you a happy birthday!", { exact: false })).toBeVisible();
 });
 

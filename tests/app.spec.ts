@@ -42,7 +42,7 @@ test("onboarding: three cards, then Get started", async ({ page }) => {
 
 test("bottom tabs open each section and mark the active one", async ({ page }) => {
   await signInAs(page, "Priya");
-  for (const [name, path] of [["Communities", "/communities/"], ["Notifications", "/notifications/"], ["Profile", "/profile/"], ["Home", "/home/"]]) {
+  for (const [name, path] of [["परिवार", "/communities/"], ["बनाएँ", "/create/"], ["Alerts", "/notifications/"], ["Profile", "/profile/"], ["Home", "/home/"]]) {
     await tab(page, name).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
@@ -86,7 +86,7 @@ test("Ravi requests to join, then Priya sees 1 waiting request", async ({ page }
   await signInAs(page, "Ravi");
   await page.getByRole("button", { name: "Request to join" }).click();
   await expect(page.getByTestId("invite-card")).toContainText("Request sent");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: /request to join Sharma Family was sent/ }).first()).toBeVisible();
   // switch person without reloading (demo state lives in this tab)
   await tab(page, "Profile").click();
@@ -99,8 +99,8 @@ test("Ravi requests to join, then Priya sees 1 waiting request", async ({ page }
 
 test("notifications: unread badge clears with Mark all read", async ({ page }) => {
   await signInAs(page, "Priya");
-  await expect(tab(page, "Notifications")).toContainText("4"); // 2 sample + the welcome letter + Amit's birthday (demo: today)
-  await tab(page, "Notifications").click();
+  await expect(tab(page, "Alerts")).toContainText("4"); // 2 sample + the welcome letter + Amit's birthday (demo: today)
+  await tab(page, "Alerts").click();
   await page.getByRole("button", { name: "Mark all read" }).click();
   await expect(page.getByText("All caught up")).toBeVisible();
   await expect(page.locator('[data-testid="notice"][data-unread]')).toHaveCount(0);

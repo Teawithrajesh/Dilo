@@ -103,13 +103,13 @@ test("double-tap safety: wish, contribution, invite, community, approve, feedbac
   await doubleTap(page.getByRole("button", { name: "Create new invite link" }));
   await expect(page.getByTestId("invite-link")).toHaveCount(2);
 
-  await tab("Communities").click();
+  await tab("परिवार").click();
   await expect(page.getByTestId("community-link")).toHaveCount(1);
   await page.getByRole("link", { name: "+ Create community" }).click();
   await page.getByLabel("Community name").fill("Only One");
   await doubleTap(page.getByRole("button", { name: "Create community" }));
   await page.waitForURL(/\/community\/\?id=only-one-/);
-  await tab("Communities").click();
+  await tab("परिवार").click();
   await expect(page.getByTestId("community-link")).toHaveCount(2);
 
   // approve twice → one membership

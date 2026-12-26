@@ -103,7 +103,7 @@ test("report a record → moderator removes it → reporter is told", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Removed" })).toBeVisible();
 
   await switchTo(page, "Neha");
-  await tab(page, "Notifications").click();
+  await tab(page, "Alerts").click();
   await expect(page.getByTestId("notice").filter({ hasText: "The content was removed" }).first()).toBeVisible();
   await tab(page, "Home").click();
   await page.getByTestId("event-card").filter({ hasText: "Anjali's Wedding" }).click();
