@@ -15,6 +15,9 @@ another session. This file is the shared memory: **read it at the start, update 
     ₹99 leaves ≈ ₹48–56 per member after GST, fee and 60 AI minutes.
   - Planned migrations: 0022 = one 10-photo lock for all of DILO (Step 4A), 0023 = diary (Step 4). Each needs the
     founder's separate approval to apply live.
+  - Founder added (26 Dec): **photo → black-and-white pencil sketch** option in the diary. Planned in
+    `docs/DIARY_PLAN.md` 7.2a (on the phone, ₹0, original kept, 3 strengths) and in T29. Try-it page (artifact):
+    https://claude.ai/artifact/WzNd4sVoJThw88dxzWC5qb
   - PR #121. Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
     go / no-go), which also needs approval for `@fontsource/kalam` (SIL OFL, self-hosted).
   - Still open from before: live check of visitors after PR #120 was merged.

@@ -101,6 +101,7 @@ replaces these checks with one function that counts by the uploader (`storage.ob
 | R17 | Every photo made small automatically, 200–250 KB | 2 | `compressPhoto` with the diary sizes |
 | R18 | Print book = download, Premium only | 5 | Made on the phone, never uploaded |
 | R19 | Terms finished with the feature | 4, 6 | Drafts for the lawyer; general terms in Step 4, membership terms in Step 6 |
+| R20 | Turn the entry's photo into a black-and-white pencil sketch (founder, 26 Dec 2026) | 2 | Made on the phone, the original is kept, switch back any time (section 7.2a) |
 
 Not in version 1: entries for a past day (unless the founder wants it, Q3), public share links, more than one photo
 per entry, video, voice recordings, an Android app version, and printing or shipping by DILO.
@@ -346,6 +347,27 @@ handwriting service (only with a cost estimate and approval).
   (canvas redraw), never enlarged, placed like a pasted print with the text below. One photo per entry. Before choosing,
   the counter "फ़ोटो 6/10 · 6 of 10 photos" (Step 4A).
 
+### 7.2a Photo → sketch (founder, 26 Dec 2026; Step 2)
+
+- After choosing a photo, two buttons under the preview: **"फ़ोटो · Photo"** and **"स्केच · Sketch"**. Sketch
+  turns it into a black-and-white pencil drawing. Three strengths: **हल्का · Light**, **मध्यम · Medium** (default),
+  **गहरा · Dark**. The choice can be changed later from the entry, any number of times.
+- **Made on the phone, ₹0, no AI and no upload for the effect.** DILO's own code in a Web Worker, no new dependency:
+  1. make the photo grey (luminance) and stretch its contrast (2% / 98% levels);
+  2. invert a copy and blur it (three box blurs ≈ a soft Gaussian, radius about 1/120 of the photo's side);
+  3. "colour dodge" the grey photo with the blurred copy: flat areas go white, edges stay as pencil lines;
+  4. strength = a darker curve (gamma) plus a little edge detection (Sobel) for Medium and Dark;
+  5. a fine paper grain, the same on every phone (from the pixel position, not random).
+- **The original photo is the one that is saved** (one photo, ≤ 250 KB, counted once in the photo lock). The entry
+  only stores `photo_style` (`photo` or `sketch-1/2/3`), and the sketch is drawn again from the original when it is
+  needed, then kept in the phone's cache. So nothing is lost and switching back always works. The same code makes
+  the sketch for the screen, the shared page and the print file, so they all match.
+- The sketch is pure grey, so it also prints well in a black-and-white book.
+- Honest words: "स्केच जैसा बनाएँ · Sketch effect, made on your phone". Never "AI", "hand-drawn" or "by an artist".
+- Limits we say plainly: very dark or blurred photos give a weak sketch (the preview shows it before saving); the
+  effect is the same pencil style for every photo, not a real artist's drawing.
+- A try-it page (made on 26 Dec for the founder) shows the effect on any photo from his phone, which stays on his phone.
+
 ### 7.3 The date rule
 
 - The phone's local date (`todayIso()`) and the start time are stamped when the page is **started**. Stored as `day:
@@ -430,7 +452,7 @@ project only with the founder's separate approval, and applied before its PR is 
 ```
 diary_books    (owner_id PK, doc jsonb ≤ 20 KB: name, look, words, lines on/off, language; rev, changed_at, synced_at)
 diary_entries  (owner_id, id 'de-…', day date, started text 'HH:MM', tz_min int, text ≤ 20,000 characters,
-                photo text null, edited_at, rev, changed_at, deleted bool, synced_at)  PK (owner_id, id)
+                photo text null, photo_style text 'photo' | 'sketch-1' | 'sketch-2' | 'sketch-3', edited_at, rev, changed_at, deleted bool, synced_at)  PK (owner_id, id)
 diary_hands    (owner_id PK, set jsonb ≤ 400 KB, rev, changed_at, synced_at)
 bucket diary-media: private, 256000 bytes, image/jpeg + image/webp, path <uid>/<entry id>-<hash>
 ```
@@ -545,6 +567,10 @@ services). GST and the payment fee are assumptions: ask the CA about GST; the fe
   text available to screen readers.
 - **Photos (Step 2):** a 12 MB camera photo → ≤ 250 KB, upright, no location data; a small photo not enlarged; an
   unreadable file → a clear message.
+- **Sketch (Step 2):** the result is pure grey (R = G = B); the same photo gives the same sketch twice and on desktop
+  and phone builds; the saved photo is unchanged; Photo → Sketch → Photo returns the original; the three strengths
+  differ; a 4000 × 3000 photo finishes without freezing the screen (Worker); the sketch on screen, in the shared
+  picture and in the PDF match.
 - **Photo lock (Step 4A):** 10 photos over all five buckets accepted, the 11th refused in each; two uploads at once;
   upsert; swap at 10 of 10; delete frees a place; a community photo counts only for its uploader; an account already
   over 10 keeps everything; a user can't change their own plan; Premium (60) the same; every older database test still
@@ -568,7 +594,7 @@ services). GST and the payment fee are assumptions: ask the CA about GST; the fe
 |---|---|---|
 | **0** | This plan, T29, costs, Hindi note, 8 cover sketches | Founder's approval and the answers in section 15 |
 | **1** | Handwriting proof: hidden demo page, ways A and B, review, drawing of the 8 test lines | Approval of `@fontsource/kalam`; the founder tries it with his own page (go / no-go) |
-| **2** | The book: cover, looks, name, opening, page turning, date, typed entries, photo, lines (phone only) | — |
+| **2** | The book: cover, looks, name, opening, page turning, date, typed entries, photo with the sketch option, lines (phone only) | — |
 | **3** | Speaking (section 6) with the fallback | — |
 | **4A** | The 10-photo lock for all of DILO: migration 0022, counters, "My photos" | Separate approval to apply 0022 live |
 | **4** | Account: general terms + privacy update, migration 0023, sync, two phones, PIN, sign-out cleanup, delete | Separate approval to apply 0023 live; lawyer's look at the general terms before they go live |

@@ -268,6 +268,10 @@ T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary
        real. An unanswered question uses the recommendation, recorded here as "assumed".
      - Overlap: DreamLive step 8 plans a gratitude journal. Recommended: one place for writing (My Diary), with
        DreamLive's prompts opening a diary page.
+     - **(26 Dec 2026, added by the founder) Photo → sketch:** when a person adds a photo to the diary, they can turn
+       it into a black-and-white pencil sketch. Plan: made on the phone (₹0, no AI, no upload for the effect), three
+       strengths, the original is saved and the sketch is drawn from it, so switching back always works
+       (`docs/DIARY_PLAN.md` section 7.2a, Step 2).
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
