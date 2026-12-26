@@ -16,7 +16,7 @@ another session. This file is the shared memory: **read it at the start, update 
   - On this branch: `@fontsource/kalam` 6.0.0 (approved) + `site/` in tsconfig "exclude", carried over from
     `diary-step1`. No app code yet.
   - **Preview for the founder (artifact, demo only, nothing uploaded):** https://claude.ai/artifact/G6kFCd6ndjPtagywhymRjb
-    — cover with name, 3 covers, speaking (browser speech, `speech` capability) + typing, 5 font samples (Kalam,
+    — cover with name (the hero; logo only tiny in the corner next to dilowish.com, founder 26 Dec), 3 covers, speaking (browser speech, `speech` capability) + typing, 5 font samples (Kalam,
     Tillana, Amita, Yatra One, Kurale), 3 page designs, 1 photo ≤ 200 KB with colour / B&W sketch (3 strengths), auto
     date + "बदला गया" note, pages kept only in that browser. Speaking needs the link opened in **Chrome**; inside the
     Claude app the mic doesn't work (keyboard 🎤 still does). Checked here with a fake speech engine in Chromium

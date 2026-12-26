@@ -291,6 +291,9 @@ T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary
        - **One photo per page.** The photo can stay as it is or become a **coloured sketch or a black-and-white
          sketch** — the person chooses ("रंगीन या ब्लैक एंड वाइट दोनों ऑप्शन दे दो").
        - **Stylish inside pages**, and the **DILO logo and "dilowish.com"** on the cover and on the pages.
+         Founder, same day: the logo must be **very small, in a corner next to dilowish.com, never in the middle of
+         the cover** ("जिसकी डायरी है उसकी वो डायरी दिखनी चाहिए… हमारा ज़्यादा दिखने का नहीं"). The owner's name is
+         the main thing on the cover.
        - **The date is marked automatically** the day writing starts ("जब भी कोई लिखने लगे तो उस दिन का डेट… खुद
          मार्क कर दे"); a new day opens a fresh page.
        - **Preview first:** a claude.ai preview link for the founder to test on his phone; only after his OK is it

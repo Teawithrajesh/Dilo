@@ -114,7 +114,7 @@ replaces these checks with one function that counts by the uploader (`storage.ob
 | R18 | Print book = download, Premium only | 5 | Made on the phone, never uploaded |
 | R19 | Terms finished with the feature | 4, 6 | Drafts for the lawyer; general terms in Step 4, membership terms in Step 6 |
 | R20 | Turn the page's photo into a sketch: **coloured or black-and-white**, the person chooses (founder, 26 Dec 2026) | 1 | Made on the phone, the original is kept, switch back any time (section 7.2a) |
-| R21 | DILO logo and "dilowish.com" on the cover and on every page; stylish inside pages (founder, 26 Dec 2026) | 1 | Small logo + website in the page footer; 3 page designs to start |
+| R21 | DILO logo and "dilowish.com" on the cover and on every page; stylish inside pages (founder, 26 Dec 2026) | 1 | Logo very small, in a corner next to "dilowish.com" (cover: bottom-right; pages: footer), never in the middle; the owner's name is the hero of the cover. 3 page designs to start |
 
 Not in version 1: entries for a past day (unless the founder wants it, Q3), public share links, more than one photo
 per entry, video, voice recordings, an Android app version, and printing or shipping by DILO.
