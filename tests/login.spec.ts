@@ -156,7 +156,7 @@ test.describe("live site", () => {
     await expect(page).toHaveURL(/\/onboarding\/$/);
     await page.getByRole("button", { name: "Skip" }).click();
     await expect(page).toHaveURL(/\/letter\/\?welcome=1$/);
-    await expect(page.getByTestId("letter")).toContainText("Thank you for joining DILO");
+    await expect(page.getByTestId("letter")).toContainText("Welcome to the DILO Wish family.");
     await page.getByTestId("letter-continue").click();
     await expect(page).toHaveURL(/\/home\/$/);
   });

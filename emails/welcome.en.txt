@@ -1,23 +1,26 @@
-Subject: Welcome to DILO, {{first_name}}
+Subject: Welcome to DILO Wish, {{first_name}}
 
 Dear {{first_name}},
 
-Thank you for joining DILO. I'm Rajesh Kumar, the founder. DILO helps a family put its love into the one thing someone truly wants, not into gifts that sit in a cupboard.
+Welcome to the DILO Wish family. We're truly excited to have you here.
 
-WHAT YOU CAN DO ON DILO
-- Family & wishes: private groups, special days, wish lists, "I gave" records and thank-you cards.
-- Invitation cards: weddings, birthdays and more, with music and RSVP. Business invitations too.
+WHAT OUR NAME MEANS
+- DIL: your heart, your love.
+- O: your circle: family, friends and the people who are yours.
+- Wish: the dreams and good wishes you hold for them.
+DILO Wish is where your heart, your people and their dreams come together.
+
+WHAT YOU CAN DO ON DILO WISH
+- Family & wishes: private groups, special days, wish lists and thank-you cards.
+- Invitation cards: wedding, birthday and business cards, with music and RSVP.
 - DreamLive: turn a dream into your phone wallpaper.
 - My Diary: speak or type. It stays on your phone.
-- Every day: family calendar, horoscope and gift prices.
 
-OUR PROMISES
-- Your groups are private. Only people you approve get in.
-- DILO never touches your money. Give by cash or UPI, and just note it here.
-- We don't sell your details or use them for ads.
+OUR PROMISE
+Your groups are private, DILO Wish never touches your money, and we never sell your details or use them for ads.
 
-DILO is new. Tell me what to improve from Profile → Send feedback. It comes straight to me.
+We're committed to giving you the best experience. DILO Wish is new, and your feedback is what will make it better. Tell us what you love and what we can improve from Profile → Send feedback. It comes straight to me.
 
 Warm regards,
 Rajesh Kumar
-Founder, DILO · dilowish.com
+Founder, DILO Wish · dilowish.com

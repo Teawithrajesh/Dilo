@@ -306,11 +306,19 @@ T30. **(26 Dec 2026) HEIC photos are converted on the phone with heic-to.** Foun
      file; the LGPL notice and source links are on `/privacy/` ("Free software we use"). Cost: ₹0. First used in My
      Diary; other photo places can use it later.
 
-T31. **(26 Dec 2026) The welcome letter is signed "Rajesh Kumar".** Founder: "राज की जगह Rajesh Kumar करो". The letter
-     (app, both languages) and the welcome emails use Rajesh Kumar / राजेश कुमार. The sign is his name in a
-     handwriting-style font (Great Vibes), with the printed name and "Founder, DILO · dilowish.com" below. A real
-     signature image is not used on the public site or in the public repo (it could be copied); a separate public
-     autograph is possible later, only if the founder sends one and says so.
+T31. **(26 Dec 2026) The welcome letter is from "Rajesh Kumar", with no signature.** Founder: "राज की जगह Rajesh Kumar
+     करो", then "sign की ज़रूरत नहीं है जब name लिखा जा रहा है". The letter (app, both languages) and the welcome
+     emails end with "Warm regards," / "शुभकामनाओं सहित,", the printed name Rajesh Kumar / राजेश कुमार and
+     "Founder, DILO Wish · dilowish.com". No signature image or signature font. A real signature is never put on the
+     public site or in the public repo (it could be copied).
+
+T32. **(26 Dec 2026) The meaning of the name, and the letter's look.** Founder: "DILO Wish का मतलब बताओ: DIL + O + Wish.
+     DIL = दिल, O = your social circle, Wish = wish". The welcome letter explains it (DIL: your heart; O: your circle,
+     family, friends and your own people; Wish: the dreams you hold for them) and says "we're excited to welcome you"
+     and "we're committed to the best experience, please give feedback". It stays short (one page), has the DILO
+     logo at the top (on a navy seal, its "DIL" is white), and the founder's chosen look ("इस तरह का font और page
+     colour करो", with a screenshot of the earlier letter): cream paper #f8f1e6, Cormorant, dark ink, gold-brown
+     labels, a double gold frame (fonts already in the app).
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).

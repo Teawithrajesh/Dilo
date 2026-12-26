@@ -6,6 +6,23 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — Welcome letter: the meaning of "DILO Wish", logo, cream-paper look, no signature (same branch `letter-name`, PR #129).**
+  - Founder (approved script + "logo भी add करो, font और page colour royal और unique हो, sign की ज़रूरत नहीं"):
+    decisions T31 (updated) and T32.
+  - Letter: welcome + "we're truly excited" → **What our name means** (three boxes: DIL / the gradient O from the logo /
+    Wish) → what you can do (4 lines) → our promise (one line) → "we're committed to the best experience" + feedback →
+    "Warm regards," + **Rajesh Kumar** (printed, Cormorant) + "Founder, DILO Wish · dilowish.com".
+  - Look: the founder first asked for royal colours, then "light golden white", then sent a screenshot of the earlier
+    letter: "इस तरह का font और page colour करो". So: cream paper (#f8f1e6), Cormorant (English) and the app's
+    Devanagari font (Hindi), dark ink, gold-brown labels, a double gold frame, and the DILO logo on a small navy seal
+    with a gold ring (its "DIL" is white). Only fonts already installed. No signature font.
+  - One page: on a computer it is 640 × 1110 px (A4 is 1123 px). Emails rebuilt in the same royal style (logo from
+    dilowish.com). Demo notice: "A welcome letter from Rajesh Kumar, founder of DILO Wish."
+  - Tests (`tests/letter.spec.ts`): logo loads, meaning block (3 parts, gradient O), sections, no signature,
+    name and subject in Cormorant, cream paper colour, ink and label contrast ≥ 4.5, ≤ 200 words, emails.
+  - Full suite: 943 passed, 2 failed (the live-site sign-up test in `tests/login.spec.ts` still looked for the old line
+    "Thank you for joining DILO"; fixed to "Welcome to the DILO Wish family."), then login + letter specs: 42 passed.
+    Contrast 16 AA, types, secrets OK.
 - **26 Dec — Welcome letter rewritten, more professional (same branch `letter-name`, PR #129).**
   - Founder: "Welcome letter professional बनाओ, अब तक DILO पर जो काम हुआ है उसे short में letter में summarize करो,
     और signature इतना बड़ा नहीं चाहिए".
