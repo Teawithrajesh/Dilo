@@ -63,6 +63,54 @@ another session. This file is the shared memory: **read it at the start, update 
   - **PR #123** (branch `easy-app`). Tests: 895 passed, 15 skipped (phone-only on desktop), 0 failed; contrast, types, secrets OK.
   - Next: steps B ("यह क्या है?" panel on every page), C (Welcome with sign-up / sign-in card), D (bottom tabs, only if
     the founder agrees). Each needs the founder's OK after he sees Step A.
+- **26 Dec — My Diary: new direction = speak → page (branch `diary-voice`, T29 updated).**
+  - Founder **cancelled the own-handwriting feature** ("खुद की राइटिंग वाला काम को कैंसिल करो"). PR #122 closed
+    without merging; branch `diary-step1` kept for the record. New: speak (Hindi + English first) → the exact words on
+    a stylish page in a good handwriting-style font; 1 photo per page with original / colour sketch / B&W sketch; date
+    marked by itself when writing starts (a new day opens a fresh page); DILO logo + dilowish.com on cover and pages.
+    Speech: Basic = phone's own, Premium = AI (after T7). Recorded in T29 and `docs/DIARY_PLAN.md` (box at the top,
+    R2–R4, R20, R21, 7.2a, 7.3, steps).
+  - On this branch: `@fontsource/kalam` 6.0.0 (approved) + `site/` in tsconfig "exclude", carried over from
+    `diary-step1`. No app code yet.
+  - **Preview for the founder (artifact, demo only, nothing uploaded):** https://claude.ai/artifact/G6kFCd6ndjPtagywhymRjb
+    — cover with name (the hero; logo only tiny in the corner next to dilowish.com, founder 26 Dec), 3 covers, speaking (browser speech, `speech` capability) + typing, 5 font samples (Kalam,
+    Tillana, Amita, Yatra One, Kurale), 3 page designs, 1 photo ≤ 200 KB with colour / B&W sketch (3 strengths), auto
+    date + "बदला गया" note, pages kept only in that browser. Speaking needs the link opened in **Chrome**; inside the
+    Claude app the mic doesn't work (keyboard 🎤 still does). Checked here with a fake speech engine in Chromium
+    (Pixel 7): phrases added once each, date marked, photo 23–44 KB, reload keeps pages, new-day page, no page errors.
+    Not checked: real speech on a phone (needs the founder).
+  - Founder's first test (26 Dec): a gallery photo would not add ("फ़ोटो नहीं खुल सकी"). Cause not known yet (likely a
+    HEIC photo or the phone's browser). Fixed in the preview: the photo is opened 3 ways (createImageBitmap → blob
+    image → data image), HEIC/AVIF is detected with a clear message, and any failure shows a small code (type · size ·
+    format · step) for a screenshot. Checked in Chromium, also inside a sandboxed frame with a CSP like Claude's.
+  - Founder's screenshot (26 Dec, Brave on Android): "(image/heic · 0.5 MB · heic · open-abc)" = the photo is **HEIC**,
+    which Chrome/Brave can't open. Fixed in the preview: HEIC is converted to JPEG **on the phone** with the free
+    library **heic-to 1.6.7** (LGPL-3.0, libheif inside; CSP-safe build, no eval), loaded from jsDelivr only when a
+    HEIC photo is chosen; the photo is never uploaded. Checked in Chromium inside a sandboxed frame with a CSP like
+    Claude's, with a stand-in for the CDN (the container can't reach jsDelivr): a 3000×4000 HEIC appeared in 1.4 s as
+    61 KB; a broken HEIC shows a clear message with a code. Not checked: the real CDN and the founder's phone.
+    For the real app heic-to would be a new dependency (founder's approval needed; LGPL notice in the credits).
+  - Preview source saved in `docs/diary-preview/` (not part of the app), because this session's container was replaced
+    and the old scratch files were lost.
+  - Next: founder tests the preview, picks fonts/designs and says OK → build it into dilowish.com (new Step 1).
+    Old artifacts: handwriting test copy (obsolete) https://claude.ai/artifact/7AQaTTXUWqvR1CF95nF9xe.
+- **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, PR #122 CLOSED 26 Dec, not merged; cancelled).**
+  - Founder: "121 merge kar diya, Step 1 shuru karo" = plan approved + `@fontsource/kalam` 6.0.0 approved. The 7
+    questions (section 15) were not answered: the recommendations are recorded as "assumed" in T29.
+  - Built: hidden page `/diary/hand-test/` (noindex, not linked, not in the sitemap) + `lib/diary/hand/` +
+    `components/diary/hand/`. Way A = photo of the guided rows (Web Worker, bad-photo messages, optional A4 sheet with
+    corner squares); Way B = finger pad; required review (redo, swap, remove, "made by DILO" shapes, "यह मेरी अपनी
+    लिखावट है" tick); the 8 test lines + a free text box; saved only on this phone (`dilo-hand-v1`). No upload.
+  - Sample pages (computer-drawn in Kalam, never real writing): 58/58 Hindi, 72/72 English, ≈ 0.9 s a page; set ≈ 46 KB.
+    Lines 1–7 complete; line 8 shows `२०२६,` in Kalam with "3 letters missing · Add them".
+  - Known limits: only tested on computer-drawn pages; low rakar (`ट्र`) faint on the sample; slant not measured.
+    Details: `docs/DIARY_PLAN.md` 5.8, note `docs/notes/diary-step1.md`. Also: `site/` added to tsconfig "exclude".
+  - Tests (26 Dec, really run on the final build): full suite 901 passed, 15 skipped (old skips), 0 failed; new
+    `tests/diary-hand.spec.ts` 20/20; `lint:types`, `test:contrast` (16/16) and `test:secrets` pass.
+  - Test copy for the founder's phone before the merge (artifact, same code, private):
+    https://claude.ai/artifact/7AQaTTXUWqvR1CF95nF9xe. In Claude's frame print and "Delete" don't work, and letters may
+    be gone when the page is closed. After the merge: `dilowish.com/diary/hand-test/`.
+  - Outcome: the founder cancelled the handwriting feature the same day (entry above).
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
   - Founder: "esko pura pdho aur sirf step 0 shuru kro" (the My Diary brief). No app code, migration or dependency.
   - Written: `docs/DIARY_PLAN.md` (repo audit, data model, shape lists, storage maths, cost check with 26 Dec prices,
@@ -75,8 +123,7 @@ another session. This file is the shared memory: **read it at the start, update 
   - Founder added (26 Dec): **photo → black-and-white pencil sketch** option in the diary. Planned in
     `docs/DIARY_PLAN.md` 7.2a (on the phone, ₹0, original kept, 3 strengths) and in T29. Try-it page (artifact):
     https://claude.ai/artifact/WzNd4sVoJThw88dxzWC5qb
-  - PR #121. Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
-    go / no-go), which also needs approval for `@fontsource/kalam` (SIL OFL, self-hosted).
+  - PR #121 (merged 26 Dec). Step 1 started the same day (entry above).
   - Still open from before: live check of visitors after PR #120 was merged.
 - **25 Dec — Migration 0021 applied to live Supabase** (founder: "0021 migration Supabase mein laga do").
   - Before: last migration 0020, no visitor tables. After: last migration `0021_site_visitors`.

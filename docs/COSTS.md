@@ -17,7 +17,8 @@ Every paid service needs an estimate and the founder's approval **before** it is
 | — | My Diary: AI speech for Premium (T29, Step 6) | per audio minute, capped at the monthly limit per member | OpenAI `gpt-transcribe` US$0.0045/min ≈ ₹0.42 (26 Dec 2026; 60 min ≈ ₹25 per member a month). Compare at least 3 services in Step 6 | Proposed (Diary Step 6) |
 | — | My Diary: payment gateway fees (T29, Step 6, after T7) | per payment, incl. UPI AutoPay mandates | about 2% + GST (assumption; check the gateway's official page) | Proposed (Diary Step 6) |
 | — | Lawyer: diary terms, membership and refund terms (T29) | one-time | Quote needed | Proposed (Diary Steps 4 and 6) |
-| — | `@fontsource/kalam` (fallback handwriting font, SIL OFL 1.1) | free, self-hosted | ₹0 | Proposed (Diary Step 1, needs approval as a new dependency) |
+| 26 Dec 2026 | `@fontsource/kalam` 6.0.0 (diary font, handwriting style, Hindi + English; SIL OFL 1.1) | free, self-hosted | ₹0 | **Approved** (founder: "121 merge kar diya, Step 1 shuru karo"; Diary Step 1) |
+| 26 Dec 2026 | `heic-to` 1.6.7 (HEIC → JPEG on the phone for diary photos; LGPL-3.0, libheif inside, 3.2 MB loaded only for HEIC photos) | free, self-hosted | ₹0 | **Proposed** — used in the preview only (from jsDelivr); needs the founder's approval before the real app |
 
 ## Rule from 5 Dec 2026: every service prepaid or capped
 No postpaid service that can create a surprise bill. Supabase stays Free (spend cap ON if ever on Pro);
