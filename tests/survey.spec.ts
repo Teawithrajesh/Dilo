@@ -71,7 +71,7 @@ test("the full survey, one question per screen, with the gift", async ({ page })
     had_group_gift: "1-2", occasions: ["other", "birthday", "wedding"], other_occasion: "Griha pravesh", organiser: "me",
     coordination: ["whatsapp"], problems: ["collecting", "unknown_wish"], pain: 3, wishlist_feel: "great", money_way: "upi",
     would_use: "yes", hard_times: "late", comment: "Shaadi mein hisaab bahut mushkil tha", name: "Reena", city: "jaipur", wants_gift: true,
-    contact: "9812345610", consent_text_version: "v3",
+    contact: "9812345610", consent_text_version: "v4",
   });
 
   // one gift per phone number; the count went down

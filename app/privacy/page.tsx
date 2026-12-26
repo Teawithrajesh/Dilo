@@ -21,6 +21,7 @@ export default function Privacy() {
         <ul className="mt-2 list-disc space-y-2 pl-6">
           <li data-testid="account-note"><b>Your account (beta):</b> if you make an account, we keep your email (to sign you in, verify it once, and send a link if you forget your password) and the name you choose. Your password is kept by our sign-in provider (Supabase) only in a scrambled form (a hash); nobody at DILO can read it. Your email is never shown to other people; your name is shown only to people in your own communities. Emails are sent by our email provider (Resend), and an &ldquo;I&apos;m not a robot&rdquo; check by Cloudflare Turnstile protects the sign-in page from spam.</li>
           <li data-testid="photos-note"><b>Photos (beta):</b> photos you add (your profile, a community, a celebration, or your photo on a thank-you card if you tick it) are made small on your phone (about 200 KB) and kept in private storage at our database provider (Supabase). Only people in that community can see them, through links that stop working after an hour. When you change a photo, the old one is deleted.</li>
+          <li data-testid="diary-note"><b>My Diary (beta):</b> what you write or say in My Diary, and its photos, stay only in this browser on your phone; nothing from the diary is sent to DILO. If you choose to speak, your phone or browser may send your voice to its own speech service (for example Google) to turn it into words; DILO itself never records or keeps your voice. HEIC photos are converted into normal photos on your phone. Clearing your browser&apos;s data deletes the diary.</li>
           <li><b>Early access:</b> your email (required), and your name and city if you choose to give them. We use them only to tell you when DILO opens and to invite you to try it.</li>
           <li data-testid="survey-note"><b>Survey:</b> your answers about how your family gives group gifts today, and your name and city if you choose to give them. If you ask for the survey gift, also your phone number or email, used only to tell you when DILO opens and to add your Sparkles. We use the answers only to understand what families need.</li>
           <li><b>Feedback:</b> what you write, your rating, and a name or phone/email only if you add them. We use it only to improve DILO.</li>
@@ -42,6 +43,16 @@ export default function Privacy() {
 
         <h2 className={h}>Age</h2>
         <p className="mt-2">Early access and the survey gift are for people aged 18 and over.</p>
+
+        <h2 className={h}>Free software we use</h2>
+        <p className="mt-2" data-testid="licences">
+          To open HEIC photos (from many Samsung phones and iPhones) on your phone, My Diary uses <b>heic-to</b> 1.6.7, which has{" "}
+          <b>libheif</b> inside. Both are free software under the GNU Lesser General Public License, version 3 (LGPL-3.0). We use heic-to
+          unchanged, and it loads as its own separate file only when you pick a HEIC photo. Its source code:{" "}
+          <a className="underline" href="https://github.com/hoppergee/heic-to" rel="noopener noreferrer">github.com/hoppergee/heic-to</a> and{" "}
+          <a className="underline" href="https://github.com/strukturag/libheif" rel="noopener noreferrer">github.com/strukturag/libheif</a>. The licence:{" "}
+          <a className="underline" href="https://www.gnu.org/licenses/lgpl-3.0.html" rel="noopener noreferrer">gnu.org/licenses/lgpl-3.0</a>.
+        </p>
       </article>
     </main>
   );

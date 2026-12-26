@@ -27,11 +27,20 @@
   Account में save (दूसरे phone पर भी दिखे) Step 4 में आएगा, उसके लिए अलग approval लगेगा।
 - **तारीख**: phone की अपनी घड़ी (India time) से। रात 12 बजे के बाद नया दिन = नया पन्ना।
 - **स्केच**: photo को phone पर ही canvas से बदलते हैं (colour dodge + blur)। असली photo साथ रहती है।
-- **HEIC photo** (कई Samsung/iPhone photos): Brave/Chrome इसे नहीं खोल पाते। अभी साफ़ संदेश आता है: photo का
-  screenshot लेकर वो लगाइए, या camera से नई photo। HEIC को अपने-आप बदलने के लिए "heic-to" library चाहिए, उसके लिए आपकी हाँ चाहिए।
+- **HEIC photo** (कई Samsung/iPhone photos): Brave/Chrome इसे नहीं खोल पाते। आपकी हाँ (T30) के बाद अब
+  "heic-to" library इसे **इसी phone पर** normal photo (JPEG) में बदल देती है, फिर वही 200 KB वाला नियम।
+  यह library करीब 3 MB की है, इसलिए यह अलग file में रहती है और सिर्फ़ तभी आती है जब आप HEIC photo चुनें।
+  Photo कहीं upload नहीं होती। Library मुफ़्त है (LGPL licence), उसका नाम और link privacy page पर "Free software we use" में है।
 
 ## आपने क्या सीखा?
 - **Browser speech** मुफ़्त है, पर हर browser में नहीं चलता, और internet चाहिए। इसलिए typing हमेशा साथ रखते हैं।
 - **"Save हुआ" तभी बोलो जब सच में हुआ**: code save पूरा होने का इंतज़ार करता है, फिर ही ✓ दिखाता है।
 - **Test में नकली mic**: tests असली mic नहीं छूते। एक नकली speech engine शब्द "बोलता" है, ताकि हम जाँच सकें कि हर वाक्य एक ही बार जुड़ा।
 - **Time zone**: test India time में चलता है, ताकि "रात 12:10" पर नया दिन सही गिना जाए।
+
+## बाद में जोड़ा: HEIC (26 Dec 2026)
+- **क्या:** HEIC photo अब डायरी में लग जाती है। बदलते समय लिखा आता है "HEIC फ़ोटो को इसी phone पर JPEG में बदल रहे हैं…"।
+- **क्यों:** आपकी अपनी photo HEIC थी और नहीं लग रही थी।
+- **कैसे:** Browser पहले खुद photo खोलने की कोशिश करता है। न खुले और फ़ाइल HEIC हो, तो heic-to (अलग file) load होकर photo बदलती है।
+- **सीखा:** बड़ी library को "ज़रूरत पड़ने पर ही load" (lazy load) करने से बाकी लोगों का page भारी नहीं होता।
+  LGPL library इस्तेमाल करें तो उसका नाम, licence और source का link दिखाना होता है।

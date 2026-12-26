@@ -6,6 +6,20 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — My Diary: HEIC photos now work (heic-to, added to PR #127 on branch `diary-app`).**
+  - Founder: "heic-to जोड़ो" (T30). PR #127 was still open (not merged), so this went into the same PR: one merge.
+    Its Cloudflare "Workers Builds" check fails like on every earlier PR branch (#121–#126); `main` builds fine.
+  - `heic-to` 1.6.7 (LGPL-3.0, CSP-safe build) in `package.json`. `lib/diary/photo.ts`: if the browser can't open the
+    photo and it is HEIC, heic-to turns it into a picture **on the phone**, then the usual ≤ 200 KB JPEG. The page
+    says "HEIC फ़ोटो को इसी phone पर JPEG में बदल रहे हैं…" meanwhile. The ~3 MB converter is a separate file, loaded
+    only when a HEIC photo is chosen. Clear messages if it can't load (internet) or the file is broken.
+  - `/privacy/`: new "My Diary (beta)" line (kept on the phone; speech may go to the browser's speech service) and
+    "Free software we use" (heic-to + libheif, LGPL-3.0, source and licence links). Privacy version v3 → v4.
+  - Tests: a real HEIC made for the test (`tests/fixtures/sample-landscape.heic`, 6 KB coloured picture) is
+    converted to a ≤ 200 KB JPEG; converter not downloaded before; broken HEIC and failed download messages;
+    privacy page checks. A 12 MP HEIC converted in about 1.4 s here (a phone will be slower).
+    Full suite: 945 passed, 0 failed, 15 skipped; contrast, types, secrets OK.
+  - Not checked: a real HEIC from the founder's phone in Brave (please try once after merge).
 - **26 Dec — My Diary Step 1: speak → page, built into the app (branch `diary-app`).**
   - PR #126 (bottom tabs) was merged. Founder: "अब डायरी पर काम शुरू करो". Built from the founder-tested preview
     (`docs/diary-preview/`), branch `diary-voice` merged in (Kalam font, plan, T29).

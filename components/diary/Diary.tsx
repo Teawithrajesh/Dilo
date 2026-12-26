@@ -275,7 +275,7 @@ export function Diary({ owner }: { owner: string }) {
     setBusyPhoto(true);
     setStatus({ text: "फ़ोटो खुल रही है…" });
     try {
-      const blob = await shrinkPhoto(f);
+      const blob = await shrinkPhoto(f, () => setStatus({ text: "HEIC फ़ोटो को इसी phone पर JPEG में बदल रहे हैं… कुछ सेकंड लगेंगे।" }));
       patchPage((p) => markStarted({ ...p, photo: blob }));
       setStatus({ text: "" });
     } catch (err) {

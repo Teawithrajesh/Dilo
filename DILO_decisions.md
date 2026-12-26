@@ -299,6 +299,13 @@ T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary
        - **Preview first:** a claude.ai preview link for the founder to test on his phone; only after his OK is it
          built into dilowish.com. PR #122 (handwriting proof) was closed without merging; branch `diary-step1` is kept.
 
+T30. **(26 Dec 2026) HEIC photos are converted on the phone with heic-to.** Founder: "heic-to जोड़ो". Many Samsung and
+     iPhone photos are HEIC, which Chrome and Brave can't open (the founder's own photo was one). The free library
+     **heic-to 1.6.7** (LGPL-3.0, libheif inside; the CSP-safe build) turns them into normal photos on the phone. Its
+     ~3 MB code loads only when a HEIC photo is chosen; the photo is never uploaded. Used unchanged, as its own separate
+     file; the LGPL notice and source links are on `/privacy/` ("Free software we use"). Cost: ₹0. First used in My
+     Diary; other photo places can use it later.
+
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
 - **GST registration:** charging 18% GST and issuing GST invoices needs a GSTIN. Check with a CA when it is required

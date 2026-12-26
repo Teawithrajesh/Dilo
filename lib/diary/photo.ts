@@ -4,8 +4,9 @@ import type { PhotoMode } from "./types";
 
 // Photos for the diary: opened and made small on the phone (≤ 200 KB, DILO rule), never uploaded in Step 1.
 // Learned in the preview (26 Dec 2026): phones and browsers differ, so a photo is opened 3 ways, and HEIC photos
-// (many Samsung / iPhone pictures) are recognised and explained, because Chrome and Brave can't open them.
-// HEIC → JPEG on the phone needs the heic-to library, which waits for the founder's approval (new dependency).
+// (many Samsung / iPhone pictures) are recognised, because Chrome and Brave can't open them.
+// HEIC is turned into a normal picture on the phone with heic-to (founder approved, 26 Dec 2026: "heic-to जोड़ो";
+// LGPL-3.0, credited on /privacy/). Its ~3 MB code loads only when a HEIC photo is chosen, and the photo never leaves the phone.
 
 export const MAX_PHOTO = 200 * 1024;
 
@@ -57,11 +58,29 @@ export async function sniff(file: Blob): Promise<"heic" | "avif" | ""> {
 
 const toBlob = (c: HTMLCanvasElement, q: number) => new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", q));
 
-/** Any photo → a JPEG of at most 200 KB (redrawing drops location data), or a PhotoError with a short code. */
-export async function shrinkPhoto(file: Blob): Promise<Blob> {
+/** HEIC → a picture the browser can draw, made on this phone by heic-to (loaded only now). */
+async function fromHeic(file: Blob): Promise<Decoded> {
+  let heicTo: typeof import("heic-to/csp").heicTo;
+  try { ({ heicTo } = await import("heic-to/csp")); }
+  catch { throw new PhotoError("heic-load", "heic"); }
+  try {
+    const bm = await heicTo({ blob: file, type: "bitmap" });
+    if (!bm.width) throw new Error("empty");
+    return { src: bm, w: bm.width, h: bm.height, done: () => bm.close() };
+  } catch { throw new PhotoError("heic-convert", "heic"); }
+}
+
+/** Any photo → a JPEG of at most 200 KB (redrawing drops location data), or a PhotoError with a short code.
+ *  `onHeic` is called when a HEIC photo has to be converted first (that takes a few seconds). */
+export async function shrinkPhoto(file: Blob, onHeic?: () => void): Promise<Blob> {
   let im: Decoded;
   try { im = await decode(file); }
-  catch (e) { throw new PhotoError((e as PhotoError).step ?? "open", await sniff(file)); }
+  catch (e) {
+    const kind = await sniff(file);
+    if (kind !== "heic") throw new PhotoError((e as PhotoError).step ?? "open", kind);
+    onHeic?.();
+    im = await fromHeic(file);
+  }
   try {
     let max = 1400;
     for (let tries = 0; tries < 6; tries++) {
@@ -88,7 +107,8 @@ export async function shrinkPhoto(file: Blob): Promise<Blob> {
 export function photoMessage(err: unknown, file: File): string {
   const e = err instanceof PhotoError ? err : new PhotoError("x");
   const code = `(${[file.type || "type?", `${(file.size / 1048576).toFixed(1)} MB`, e.kind, e.step].filter(Boolean).join(" · ")})`;
-  if (e.kind === "heic") return `यह HEIC फ़ोटो है, जो यह browser नहीं खोल पाता। इसी फ़ोटो का screenshot लेकर वो लगाएँ, या camera से नई फ़ोटो लें। ${code}`;
+  if (e.step === "heic-load") return `HEIC फ़ोटो बदलने वाला हिस्सा load नहीं हो सका (पहली बार internet चाहिए)। Internet देखकर फिर से कोशिश करें। ${code}`;
+  if (e.kind === "heic") return `यह HEIC फ़ोटो बदल नहीं सकी (शायद फ़ाइल अधूरी या खराब है)। इसी फ़ोटो का screenshot लेकर वो लगाएँ, या camera से नई फ़ोटो लें। ${code}`;
   return `यह फ़ोटो नहीं खुल सकी। कोई दूसरी फ़ोटो चुनें। ${code}`;
 }
 

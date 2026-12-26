@@ -236,16 +236,46 @@ test("photo: made small (≤ 200 KB) on the phone; colour and B&W sketch, back t
   expect(s.pages[0].photo).toBeNull();
 });
 
-test("photo: a HEIC picture gets a clear message and nothing is added", async ({ page }) => {
+test("photo: a HEIC picture is converted on the phone (≤ 200 KB JPEG); a broken HEIC or file gets a clear message", async ({ page }) => {
   await fakeSpeech(page, "none");
+  const big: string[] = []; // the ~3 MB converter must load only once a HEIC photo is chosen
+  page.on("response", async (r) => { if (/\/_next\/static\/chunks\/.+\.js$/.test(r.url()) && (await r.body().catch(() => Buffer.alloc(0))).length > 2_000_000) big.push(r.url()); });
   await openDiary(page);
-  const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic\0\0\0\0mif1heic"), Buffer.alloc(600, 7)]);
-  await page.getByTestId("diary-photo-input").setInputFiles({ name: "IMG_3001.HEIC", mimeType: "image/heic", buffer: heic });
-  await expect(page.getByTestId("diary-status")).toContainText("यह HEIC फ़ोटो है");
-  await expect(page.getByTestId("diary-status")).toContainText("heic");
+  await page.getByTestId("diary-words").fill("बिना HEIC के");
+  await saved(page);
+  expect(big).toEqual([]);
+  // A real HEIC (made for the test: a coloured picture, no person), which this browser can't open by itself
+  await page.getByTestId("diary-photo-input").setInputFiles("tests/fixtures/sample-landscape.heic");
+  await expect(page.getByTestId("diary-photo")).toHaveAttribute("data-mode", "original", { timeout: 30_000 });
+  expect(big).toHaveLength(1);
+  await expect(page.getByTestId("diary-status")).toHaveText("");
+  await saved(page);
+  const s = await stored(page);
+  expect(s.pages[0].photo).toMatchObject({ type: "image/jpeg" });
+  expect((s.pages[0].photo as { size: number }).size).toBeLessThanOrEqual(200 * 1024);
+  const size = await page.getByTestId("diary-photo").locator("img").evaluate(async (img: HTMLImageElement) => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; });
+  expect(size).toEqual([1400, 1050]); // 1600 × 1200 made smaller, shape kept
+  await page.getByRole("radio", { name: /ब्लैक एंड वाइट स्केच · B&W sketch/ }).click();
+  await expect(page.getByTestId("diary-photo").locator("img")).toHaveAttribute("data-shown", "bw-2"); // a new page starts at the middle strength
+
+  // Only the header of a HEIC: it can't be converted, so the person is told what to do
+  await page.getByTestId("diary-new").click();
+  const broken = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic\0\0\0\0mif1heic"), Buffer.alloc(600, 7)]);
+  await page.getByTestId("diary-photo-input").setInputFiles({ name: "IMG_3001.HEIC", mimeType: "image/heic", buffer: broken });
+  await expect(page.getByTestId("diary-status")).toContainText("यह HEIC फ़ोटो बदल नहीं सकी", { timeout: 30_000 });
+  await expect(page.getByTestId("diary-status")).toContainText("heic-convert");
   await expect(page.getByTestId("diary-photo")).toHaveCount(0);
   await page.getByTestId("diary-photo-input").setInputFiles({ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
   await expect(page.getByTestId("diary-status")).toContainText("यह फ़ोटो नहीं खुल सकी");
+});
+
+test("photo: if the HEIC converter can't be downloaded, the message says so", async ({ page }) => {
+  await fakeSpeech(page, "none");
+  await openDiary(page);
+  await page.route(/\/_next\/static\/chunks\//, (r) => r.abort()); // every new piece of code fails to load from now on
+  await page.getByTestId("diary-photo-input").setInputFiles("tests/fixtures/sample-landscape.heic");
+  await expect(page.getByTestId("diary-status")).toContainText("HEIC फ़ोटो बदलने वाला हिस्सा load नहीं हो सका", { timeout: 30_000 });
+  await expect(page.getByTestId("diary-photo")).toHaveCount(0);
 });
 
 test("pages: new page, previous and next, swipe, delete needs a second tap; everything is still there after a reload", async ({ page }) => {
