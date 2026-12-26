@@ -6,6 +6,15 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — आसान DILO: one clear order (plan + design preview only; branch `easy-app`).**
+  - Founder: people are confused after login; make one page listing every feature in order with a tap-to-explain,
+    premium look; put sign up / sign in where a newcomer expects it; every page should explain itself.
+  - Audit: Home has 12 blocks (≈4,700 px) with no order or explanation; sign up / sign in are on separate pages;
+    Gift finder, DreamLive, horoscope and business cards are hidden inside other pages.
+  - Plan: `docs/EASY_APP_PLAN.md` (Welcome with a sign-up / sign-in card at the top → same sign-up flow → Home = map of
+    DILO, 8 features in 3 groups, tap = what it is + 3 steps + open → "यह क्या है?" panel on every page).
+  - Design preview (artifact, 3 phone screens, demo only): https://claude.ai/artifact/X1HpMuf7dhCoeHbRTZE9oT
+  - No app code changed. Next: the founder answers the 4 questions in the plan and approves; then steps A–D, one PR each.
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
   - Founder: "esko pura pdho aur sirf step 0 shuru kro" (the My Diary brief). No app code, migration or dependency.
   - Written: `docs/DIARY_PLAN.md` (repo audit, data model, shape lists, storage maths, cost check with 26 Dec prices,
