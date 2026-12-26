@@ -14,7 +14,8 @@ another session. This file is the shared memory: **read it at the start, update 
     (all real links, from `CREATE_LINKS` in `lib/features.ts`); diary shows "जल्द · Soon" and is not a link. Has its "यह क्या है?" strip.
   - Daily is still reachable: Home → और भी → "रोज़ का" (`more-daily`). Page titles: Communities → परिवार, Notifications → Alerts.
     Home tour is now 11 steps (new "बनाएँ · Create" step).
-  - Tests: tab names updated in 12 specs; new `tests/tabs.spec.ts`. Note: `docs/notes/bottom-tabs.md`.
+  - Tests: tab names updated in the specs; new `tests/tabs.spec.ts`. Note: `docs/notes/bottom-tabs.md`.
+    **PR #126.** Full suite: 921 passed, 0 failed, 15 skipped.
   - With this, all four steps (A–D) of `docs/EASY_APP_PLAN.md` are built.
 - **26 Dec — आसान DILO Step C: sign-up / sign-in card on the Welcome page (branch `easy-start`).**
   - PR #124 (Step B, "यह क्या है?" strip) was merged. Founder: "अब sign-up sign-in card बनाओ".
