@@ -17,6 +17,11 @@ another session. This file is the shared memory: **read it at the start, update 
     Lines 1–7 complete; line 8 shows `२०२६,` in Kalam with "3 letters missing · Add them".
   - Known limits: only tested on computer-drawn pages; low rakar (`ट्र`) faint on the sample; slant not measured.
     Details: `docs/DIARY_PLAN.md` 5.8, note `docs/notes/diary-step1.md`. Also: `site/` added to tsconfig "exclude".
+  - Tests (26 Dec, really run on the final build): full suite 901 passed, 15 skipped (old skips), 0 failed; new
+    `tests/diary-hand.spec.ts` 20/20; `lint:types`, `test:contrast` (16/16) and `test:secrets` pass.
+  - Test copy for the founder's phone before the merge (artifact, same code, private):
+    https://claude.ai/artifact/7AQaTTXUWqvR1CF95nF9xe. In Claude's frame print and "Delete" don't work, and letters may
+    be gone when the page is closed. After the merge: `dilowish.com/diary/hand-test/`.
   - Next: the founder writes his own page on the test page and says **GO / NO-GO**. Then Step 2.
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
   - Founder: "esko pura pdho aur sirf step 0 shuru kro" (the My Diary brief). No app code, migration or dependency.

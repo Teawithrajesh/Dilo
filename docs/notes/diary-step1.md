@@ -53,7 +53,7 @@
 ## Test results (26 Dec 2026, सच में चलाए गए)
 - नए tests: `tests/diary-hand.spec.ts` (phone + desktop): text के नियम, आठों लाइनें, एक जैसा seed, ख़राब photos, printed sheet, उँगली से लिखना, और "photo कहीं भेजी नहीं गई"।
 - Sample page: Hindi 58/58, English 72/72 अक्षर पढ़े गए, लगभग 0.9 सेकंड में (computer पर)।
-- पूरी suite, `test:contrast`, `test:secrets` और `lint:types` के नतीजे PR में लिखे हैं।
+- पूरी suite (final build पर): 901 pass, 15 skip (पुराने skips), 0 fail। `lint:types`, `test:contrast` (16/16) और `test:secrets` भी pass।
 
 ## आगे क्या? (बाकी काम)
 - Founder अपने काग़ज़ पर quick set लिखें, photo लें, और बताएँ: **GO** या **NO-GO**।
