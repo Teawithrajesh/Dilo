@@ -390,6 +390,10 @@ page" button; never anyone's real writing).
   (canvas redraw), never enlarged, placed like a pasted print with the text below. One photo per entry. Before choosing,
   the counter "फ़ोटो 6/10 · 6 of 10 photos" (Step 4A).
 
+- **Opening a photo (learned in the preview, 26 Dec 2026):** the founder's first gallery photo failed to open. The
+  real app opens a photo 3 ways (createImageBitmap → `<img>` from a blob URL → `<img>` from a data URL), detects
+  HEIC/HEIF/AVIF from the file's first bytes and says so plainly, and shows a short error code when all fail.
+
 ### 7.2a Photo → sketch (founder, 26 Dec 2026; Step 2)
 
 - **Changed 26 Dec 2026 (founder):** "रंगीन या ब्लैक एंड वाइट दोनों ऑप्शन दे दो". Three choices under the photo:

@@ -22,6 +22,10 @@ another session. This file is the shared memory: **read it at the start, update 
     Claude app the mic doesn't work (keyboard 🎤 still does). Checked here with a fake speech engine in Chromium
     (Pixel 7): phrases added once each, date marked, photo 23–44 KB, reload keeps pages, new-day page, no page errors.
     Not checked: real speech on a phone (needs the founder).
+  - Founder's first test (26 Dec): a gallery photo would not add ("फ़ोटो नहीं खुल सकी"). Cause not known yet (likely a
+    HEIC photo or the phone's browser). Fixed in the preview: the photo is opened 3 ways (createImageBitmap → blob
+    image → data image), HEIC/AVIF is detected with a clear message, and any failure shows a small code (type · size ·
+    format · step) for a screenshot. Checked in Chromium, also inside a sandboxed frame with a CSP like Claude's.
   - Next: founder tests the preview, picks fonts/designs and says OK → build it into dilowish.com (new Step 1).
     Old artifacts: handwriting test copy (obsolete) https://claude.ai/artifact/7AQaTTXUWqvR1CF95nF9xe.
 - **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, PR #122 CLOSED 26 Dec, not merged; cancelled).**
