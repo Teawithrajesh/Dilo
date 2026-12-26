@@ -6,6 +6,17 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — Welcome letter: founder's name Rajesh Kumar + handwriting-style sign (branch `letter-name`).**
+  - Founder: "Welcome letter पर नाम बदलो, राज की जगह Rajesh Kumar करो, और मेरा real sign भी लगाओ या guide करो".
+  - `lib/welcomeLetter.ts`: name Rajesh Kumar / राजेश कुमार everywhere in the letter (both languages), the demo Alerts
+    notice, and the welcome emails (`emails/`, rebuilt by `scripts/build-emails.mjs`).
+  - Sign-off is now professional: closing words → the sign "Rajesh Kumar" in a handwriting-style font (Great Vibes,
+    already installed, ₹0, blue ink) → printed name → "Founder, DILO · dilowish.com".
+  - **Not his real signature:** the site and the repo are public, and a real signature there could be copied onto
+    papers. If he wants a real one, he can make a separate "public autograph" (not his bank signature); the steps are in
+    `docs/notes/welcome-letter-sign.md`.
+  - Tests: `tests/letter.spec.ts` checks the name, the sign font, printed name and title (both languages) and the emails.
+    Full suite: 945 passed, 0 failed, 15 skipped; contrast, types, secrets OK.
 - **26 Dec — My Diary: HEIC photos now work (heic-to, added to PR #127 on branch `diary-app`).**
   - Founder: "heic-to जोड़ो" (T30). PR #127 was still open (not merged), so this went into the same PR: one merge.
     Its Cloudflare "Workers Builds" check fails like on every earlier PR branch (#121–#126); `main` builds fine.

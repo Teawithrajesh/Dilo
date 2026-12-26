@@ -16,8 +16,17 @@ test("a new member gets the founder's welcome letter and can read it in English 
   await expect(page.getByTestId("letter")).toContainText("Hi Neha,");
   await expect(page.getByTestId("letter")).toContainText("went into a cupboard and stayed there");
   await expect(page.getByTestId("letter")).toContainText("DILO never touches your money");
+  // founder's name (26 Dec 2026): Rajesh Kumar, signed in a handwriting-style font, then the printed name and title
+  await expect(page.getByTestId("letter")).toContainText("I'm Rajesh Kumar, and I started DILO");
+  await expect(page.getByTestId("letter")).not.toContainText("I'm Raj,");
+  await expect(page.getByTestId("letter-sign")).toHaveText("Rajesh Kumar");
+  await expect(page.getByTestId("letter-sign")).toHaveCSS("font-family", /Great Vibes/);
+  await expect(page.getByTestId("letter-name")).toHaveText("Rajesh Kumar");
+  await expect(page.getByTestId("letter")).toContainText("Founder, DILO · dilowish.com");
   await page.getByRole("tab", { name: "हिंदी" }).click();
   await expect(page.getByTestId("letter")).toContainText("नमस्ते Neha जी,");
+  await expect(page.getByTestId("letter")).toContainText("मैं राजेश कुमार हूँ");
+  await expect(page.getByTestId("letter-name")).toHaveText("राजेश कुमार");
   await expect(page.getByTestId("letter")).toHaveAttribute("lang", "hi");
 });
 
@@ -39,6 +48,8 @@ test("the welcome email templates match the letter and use the name placeholder"
     expect(html).toContain("{{first_name}}");
     expect(txt).toContain("{{first_name}}");
     expect(html).toContain(lang === "en" ? "DILO never touches your money" : "DILO आपके पैसों को कभी नहीं छूता");
+    expect(html).toContain(lang === "en" ? "I'm Rajesh Kumar" : "मैं राजेश कुमार हूँ");
+    expect(txt).not.toMatch(/\bRaj\b|राज\s/);
   }
 });
 

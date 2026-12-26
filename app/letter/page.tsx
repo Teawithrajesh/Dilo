@@ -1,5 +1,6 @@
 "use client";
 
+import "@fontsource/great-vibes/400.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
@@ -57,8 +58,9 @@ export default function LetterPage() {
           {l.closing.map((p, i) => <p key={i}>{p}</p>)}
           <div className="pt-2">
             <p>{l.signoff[0]}</p>
-            <p className="mt-1 font-serif text-[1.8rem] italic leading-none" style={{ color: "#7a1f3d" }}>{l.signoff[1]}</p>
-            <p className="mt-1 text-small" style={{ color: "#5c4630" }}>{l.signoff[2]}</p>
+            <p className="mt-2 text-[2.6rem] leading-none" lang="en" aria-hidden data-testid="letter-sign" style={{ color: "#1d2b6b", fontFamily: '"Great Vibes", cursive' }}>{l.signoff[1]}</p>
+            <p className="mt-2 font-semibold" data-testid="letter-name">{l.signoff[2]}</p>
+            <p className="mt-0.5 text-small" style={{ color: "#5c4630" }}>{l.signoff[3]}</p>
           </div>
         </div>
       </article>

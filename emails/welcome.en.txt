@@ -2,7 +2,7 @@ Subject: Welcome to DILO, {{first_name}}
 
 Hi {{first_name}},
 
-Thank you for joining DILO. I'm Raj, and I started DILO for a simple reason.
+Thank you for joining DILO. I'm Rajesh Kumar, and I started DILO for a simple reason.
 
 Think about the last wedding or birthday in your family. Everyone came with love, and everyone brought something. A dinner set. Another wall clock. Three of the same sarees. A few envelopes. The person whose day it was felt grateful, but a lot of those gifts went into a cupboard and stayed there.
 
@@ -18,8 +18,8 @@ A few things you should know:
 
 Here's one small thing you can do today. Think of the next birthday, engagement, wedding or anniversary in your family, and ask that person one question: "What would truly make you happy this year?" Then put that dream on DILO and invite the family.
 
-I'd love to hear how it goes. Just reply to this email. It comes straight to me.
+I'd love to hear how it goes. Write to me from Profile → Send feedback. It comes straight to me.
 
 With warmth,
-Raj
-Founder, DILO
+Rajesh Kumar
+Founder, DILO · dilowish.com
