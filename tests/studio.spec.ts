@@ -33,12 +33,15 @@ test("studio home: hero, occasions and designs; banner stays", async ({ page }) 
   await expect(page.getByTestId("studio-design").first()).toContainText("Luxury Black & Gold");
 });
 
-test("home links to the studio", async ({ page }) => {
+test("home's invitation tile opens the studio on the chosen occasion", async ({ page }) => {
   await page.goto("/signin/");
   await page.getByRole("button", { name: /^Priya Sharma/ }).click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByTestId("studio-card").click();
-  await expect(page).toHaveURL(/\/studio\/$/);
+  await page.getByTestId("tile-invite").click();
+  await page.getByTestId("tile-invite-panel").getByRole("link", { name: /जन्मदिन/ }).click();
+  await expect(page).toHaveURL(/\/invitations\/\?occasion=birthday#designs$/);
+  await expect(page.getByRole("radio", { name: /Birthday/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("studio-design").first()).toContainText("Luxury Black & Gold");
 });
 
 test("wedding: edit names and five functions; live preview follows; undo; saved after reload", async ({ page }) => {

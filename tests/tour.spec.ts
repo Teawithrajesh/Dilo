@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 // The first-visit guided tour. These tests start as brand-new visitors (nothing remembered on the device).
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -30,8 +31,8 @@ test("a new person gets the home tour once; it walks through the whole app and i
     await next(page).click();
   }
   expect(titles).toEqual([
-    "Welcome to DILO, Priya!", "Today, for your people", "Upcoming celebrations", "Your communities", "Start your own community",
-    "Dreams that came true", "Daily Sparkles", "Communities tab", "Notifications", "Your profile",
+    "Welcome to DILO, Priya!", "Today, for your people", "Invitation cards · निमंत्रण कार्ड", "Dream wallpaper · सपनों का Wallpaper",
+    "My Diary · मेरी डायरी", "Family & wishes · परिवार और जश्न", "Daily Sparkles", "Communities tab", "Notifications", "Your profile",
   ]);
   await expect(page.getByTestId("tour")).toHaveCount(0);
 
@@ -84,7 +85,7 @@ test("Skip, Esc and the keyboard: the tour ends and stays ended", async ({ page 
   await expect(page.getByTestId("tour")).toHaveCount(0);
 });
 
-test("steps that aren't on the page are skipped (the admin has no Today card, Sparkles or communities)", async ({ page }) => {
+test("steps that aren't on the page are skipped (the admin has no Today card or Sparkles)", async ({ page }) => {
   await signInAs(page, "DILO Admin");
   await expect(card(page)).toBeVisible();
   const seen: string[] = [];
@@ -102,6 +103,7 @@ test("steps that aren't on the page are skipped (the admin has no Today card, Sp
 test("first visit to a celebration shows the celebration tour", async ({ page }) => {
   await signInAs(page, "Neha Verma");
   await card(page).getByRole("button", { name: "Skip tour" }).click();
+  await openFamily(page);
   await page.getByTestId("event-card").filter({ hasText: "Anjali's Wedding" }).first().click();
   await expect(page).toHaveURL(/\/event\/\?id=anjali-wedding$/);
   await expect(card(page)).toBeVisible();

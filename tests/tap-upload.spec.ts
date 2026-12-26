@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 // Real taps on the upload buttons (not direct file injection), so overlapping layers are caught.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
@@ -8,6 +9,7 @@ async function signInAsPriya(page: Page) {
   await page.getByRole("button", { name: /^Priya Sharma/ }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 
 async function tapAndPick(page: Page, label: string) {

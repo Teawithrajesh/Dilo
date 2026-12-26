@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 async function signIn(page: Page, full: string) {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 const at = (d: string) => new Date(`${d}T10:00:00`);
 async function newDay(page: Page, d: string) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 // Damaged, old or blocked browser storage must never break a page.
 async function signIn(page: Page, full: string) {
@@ -6,6 +7,7 @@ async function signIn(page: Page, full: string) {
   await page.getByRole("button", { name: new RegExp(`^${full}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 
 for (const [label, value] of [["garbage", "xx{"], ["wrong shape", "{}"], ["bad numbers", JSON.stringify({ balance: -5, streak: 99, last: "2026-13-45", history: "x" })]] as const) {

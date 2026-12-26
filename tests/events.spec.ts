@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamily } from "./helpers/home";
 
 const fullName: Record<string, string> = { Priya: "Priya Sharma", Amit: "Amit Sharma", Neha: "Neha Verma", Ravi: "Ravi Kumar" };
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`${name}$`) });
@@ -8,6 +9,7 @@ async function signInAs(page: Page, name: string) {
   await page.getByRole("button", { name: new RegExp(`^${fullName[name]}`) }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 /** From an event page: back to its community, then switch person (keeps demo changes). */
 async function switchFromEvent(page: Page, community: string, name: string) {
@@ -16,6 +18,7 @@ async function switchFromEvent(page: Page, community: string, name: string) {
   await page.getByRole("button", { name: "Switch demo person" }).click();
   await page.getByRole("button", { name: new RegExp(`^${fullName[name]}`) }).click();
   await expect(page).toHaveURL(/\/home\/$/);
+  await openFamily(page);
 }
 const openEvent = (page: Page, title: string) => page.getByTestId("event-card").filter({ hasText: title }).click();
 const wish = (page: Page, title: string) => page.getByTestId("wish").filter({ hasText: title });

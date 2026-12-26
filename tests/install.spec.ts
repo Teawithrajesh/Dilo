@@ -17,7 +17,7 @@ test("no install offer from the browser: the card shows simple steps for this ph
   await page.getByTestId("install-btn").click(); // समझ गया
   await expect(card(page)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("tab").first()).toBeVisible();
+  await expect(page.getByTestId("home-tiles")).toHaveAttribute("data-ready", "");
   await expect(card(page)).toHaveCount(0);
 });
 
@@ -41,7 +41,7 @@ test("'बाद में' hides it for now", async ({ page }) => {
   await card(page).getByRole("button", { name: "बाद में" }).click();
   await expect(card(page)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("tab").first()).toBeVisible();
+  await expect(page.getByTestId("home-tiles")).toHaveAttribute("data-ready", "");
   await expect(card(page)).toHaveCount(0);
 });
 
@@ -51,7 +51,7 @@ test("already installed (opened from the home screen): no card", async ({ page }
     window.matchMedia = (q: string) => (q.includes("display-mode: standalone") ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList) : mm(q));
   });
   await signInAs(page, "Priya Sharma");
-  await expect(page.getByRole("tab").first()).toBeVisible();
+  await expect(page.getByTestId("home-tiles")).toHaveAttribute("data-ready", "");
   await expect(card(page)).toHaveCount(0);
 });
 
