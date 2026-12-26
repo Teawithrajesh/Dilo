@@ -184,12 +184,17 @@ finger), swap with a neighbour, or delete. Shapes DILO derived itself (half form
 ### 5.3 How a letter set is stored
 
 ```
-HandSet { v: 1, scripts: ["deva","latn"], pen: 0.042, slant: -3.5, made: "2026-12-26",
-          glyphs: [ { k: "क", n: 0, d: "M120 40 C…", adv: 610, box: [x0,y0,x1,y1], head: 120, stem: 540 }, … ] }
+HandSet { v: 1, scripts: ["deva","latn"], pen: 85, slant: 0, made: "2026-12-26",
+          glyphs: [ { k: "क", n: 0, d: "120 40 6 -3 …;…", adv: 610, box: [x0,y0,x1,y1], head: [y,x0,x1], stem: 540,
+                      br: 590, src: "photo" }, … ] }
 ```
 
-- `k` = label, `n` = variant number (0, 1, 2), `d` = outline in units of 1/1000 of the letter height (whole numbers),
-  `head` = the top line's height for Hindi letters, `stem` = where the vertical bar is.
+- `k` = label, `n` = variant number (0, 1, 2), `d` = outline in units of 1/1000 of the letter height (whole numbers;
+  each loop is a start point and small steps, loops split by `;`, drawn as smooth curves), `head` = the top line's
+  height and ends for Hindi letters, `stem` = where the vertical bar is, `br` = right edge of the body (where `ा`
+  joins), `pen` = pen width in the same units. Marks also keep their zone (`z`) and anchor (`ax`). `src` says where a
+  shape came from: `photo`, `finger` or `dilo` (made by DILO).
+- (Step 1 code, 26 Dec 2026: this is the real format, `lib/diary/hand/types.ts`.)
 - Size: about 300 to 600 bytes per shape after simplification. The full set of 244 shapes is roughly 75–150 KB; the
   database limit is 400 KB.
 - The set lives in the account (Step 4), private like the entries. It is not a photo, so the photo lock doesn't count it.
@@ -276,6 +281,27 @@ The founder writes the quick set on his own paper. The page stays only on his ph
 Go if **(a)** he says it looks like his writing and **(b)** all 8 test lines are complete and in order. If not, stop
 and show the options with costs: more shapes per letter, joined English letters, the printed sheet only, or a paid
 handwriting service (only with a cost estimate and approval).
+
+### 5.8 Step 1 result (26 Dec 2026, branch `diary-step1`)
+
+Built: the hidden page `/diary/hand-test/` (noindex, not linked, not in the sitemap) and `lib/diary/hand/`:
+`sheet.ts` (guided rows), `shape.ts` (clusters and cluster rules), `image.ts` + `read.ts` (photo steps, in a Web Worker
+through `worker.ts` / `client.ts`), `printsheet.ts` (optional A4 sheet with 4 corner squares), `trace.ts` + `letter.ts`
+(outlines, top line, stem, marks), `layout.ts` + `svg.ts` (one placed-shape list; SVG now, PDF in Step 5), `store.ts`
+(this phone only, `dilo-hand-v1`), `sample.ts` (a computer-drawn sample page in Kalam, for tests and the "Try a sample
+page" button; never anyone's real writing).
+
+- Guided rows as built: Hindi 6 rows (58 shapes; the stem rakar is written in `प्र`, the low one in `ट्र`; marks are
+  written on `क`), English 8 rows of 9 (72 shapes).
+- Measured on the sample pages (computer, Chromium): 58/58 Hindi and 72/72 English read in about 0.8–0.9 s a page,
+  also from the printed sheet. Saved set with both scripts: 132 shapes ≈ 46 KB (≈ 350 bytes a shape). Not measured
+  yet on a phone.
+- The 8 test lines: complete and in order with the quick set; line 8 shows `२०२६,` in Kalam with "3 letters missing"
+  and an "Add them" button that opens the finger pad for `२ ० ६`.
+- Known limits: tested only on computer-drawn pages, so real handwriting is the open question (go / no-go); the low
+  rakar (`ट्र`) came out faint on the sample; slant is not measured yet (0); one variant per letter in the quick set;
+  if a phone can't start the Web Worker, the page reads the photo on the main screen (slower) and says so; Kalam loads
+  when the test page opens (it is measured there).
 
 ---
 

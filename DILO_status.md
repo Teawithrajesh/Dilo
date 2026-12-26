@@ -6,6 +6,18 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, T29).**
+  - Founder: "121 merge kar diya, Step 1 shuru karo" = plan approved + `@fontsource/kalam` 6.0.0 approved. The 7
+    questions (section 15) were not answered: the recommendations are recorded as "assumed" in T29.
+  - Built: hidden page `/diary/hand-test/` (noindex, not linked, not in the sitemap) + `lib/diary/hand/` +
+    `components/diary/hand/`. Way A = photo of the guided rows (Web Worker, bad-photo messages, optional A4 sheet with
+    corner squares); Way B = finger pad; required review (redo, swap, remove, "made by DILO" shapes, "यह मेरी अपनी
+    लिखावट है" tick); the 8 test lines + a free text box; saved only on this phone (`dilo-hand-v1`). No upload.
+  - Sample pages (computer-drawn in Kalam, never real writing): 58/58 Hindi, 72/72 English, ≈ 0.9 s a page; set ≈ 46 KB.
+    Lines 1–7 complete; line 8 shows `२०२६,` in Kalam with "3 letters missing · Add them".
+  - Known limits: only tested on computer-drawn pages; low rakar (`ट्र`) faint on the sample; slant not measured.
+    Details: `docs/DIARY_PLAN.md` 5.8, note `docs/notes/diary-step1.md`. Also: `site/` added to tsconfig "exclude".
+  - Next: the founder writes his own page on the test page and says **GO / NO-GO**. Then Step 2.
 - **26 Dec — My Diary · मेरी डायरी, Step 0: plan only (branch `diary-step0`, founder decision T29).**
   - Founder: "esko pura pdho aur sirf step 0 shuru kro" (the My Diary brief). No app code, migration or dependency.
   - Written: `docs/DIARY_PLAN.md` (repo audit, data model, shape lists, storage maths, cost check with 26 Dec prices,
@@ -18,8 +30,7 @@ another session. This file is the shared memory: **read it at the start, update 
   - Founder added (26 Dec): **photo → black-and-white pencil sketch** option in the diary. Planned in
     `docs/DIARY_PLAN.md` 7.2a (on the phone, ₹0, original kept, 3 strengths) and in T29. Try-it page (artifact):
     https://claude.ai/artifact/WzNd4sVoJThw88dxzWC5qb
-  - PR #121. Next: the founder answers the questions (section 15) and approves the plan; then Step 1 (handwriting proof,
-    go / no-go), which also needs approval for `@fontsource/kalam` (SIL OFL, self-hosted).
+  - PR #121 (merged 26 Dec). Step 1 started the same day (entry above).
   - Still open from before: live check of visitors after PR #120 was merged.
 - **25 Dec — Migration 0021 applied to live Supabase** (founder: "0021 migration Supabase mein laga do").
   - Before: last migration 0020, no visitor tables. After: last migration `0021_site_visitors`.

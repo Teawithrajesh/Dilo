@@ -272,6 +272,13 @@ T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary
        it into a black-and-white pencil sketch. Plan: made on the phone (₹0, no AI, no upload for the effect), three
        strengths, the original is saved and the sketch is drawn from it, so switching back always works
        (`docs/DIARY_PLAN.md` section 7.2a, Step 2).
+     - **(26 Dec 2026) Plan approved, Step 1 started.** Founder: "121 merge kar diya, Step 1 shuru karo" (the answer to
+       "approve the plan and add `@fontsource/kalam` in Step 1?"). So `@fontsource/kalam` 6.0.0 is approved.
+     - **Assumed (26 Dec 2026):** the 7 questions in section 15 were not answered, so the recommendations apply until the
+       founder says otherwise: (1) Premium 60 photos in all of DILO and 60 AI minutes a month; (2) no payment guard inside
+       the private diary, only when a page is shared; (3) no pages for past days in version 1; (4) old entries can be
+       changed, with an "edited" note and the original date; (5) adults only at launch; (6) covers 1, 2, 4, 5, 6, 7
+       (Basic gets 1 and 6); (7) "Premium · जल्द आ रहा है", with no price shown until payment is real.
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).
