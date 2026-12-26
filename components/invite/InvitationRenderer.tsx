@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { calendarFile, directionsLink, inviteTitle } from "@/lib/invite/drafts";
 import { functionCalendarFile, functionDirections, functionTheme } from "@/lib/invite/functions";
-import { MUSIC, startMusic, tuneOf, type Player } from "@/lib/invite/music";
+import { MUSIC, tuneOf } from "@/lib/invite/music";
+import { MusicNote, musicPlaying, useMusic } from "./book/book";
 import { WORDS, isPair } from "@/lib/invite/occasions";
 import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import { paletteFor, templateById } from "@/lib/invite/templates";
@@ -246,17 +247,13 @@ function ClassicRenderer({ inv, mode = "full", startOpen = false, slug, pass, on
   const [drag, setDrag] = useState(0);
   const y0 = useRef<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const player = useRef<Player | null>(null);
-  const [music, setMusic] = useState(false);
 
   // A full-page invitation always starts at the top (cover first). Moving here from a scrolled page
   // (e.g. the builder's "Preview ▶") used to keep the old scroll position and show the end first.
   useEffect(() => { if (mode === "full") window.scrollTo(0, 0); }, [mode, inv.id]);
 
   // Music: stops when the design changes, music is turned off, or the guest leaves.
-  useEffect(() => {
-    return () => { player.current?.stop(); player.current = null; setMusic(false); };
-  }, [inv.template, inv.musicOff, inv.music]);
+  const { music, playMusic } = useMusic(inv, templateById(inv.template)?.music ?? "wedding");
 
   // Sections fade in as they scroll into view (they are fully visible without JS / with reduced motion).
   // The mark is a data-in attribute, not a class: React rewrites className when a section changes
@@ -324,11 +321,6 @@ function ClassicRenderer({ inv, mode = "full", startOpen = false, slug, pass, on
   const dir = directionsLink(inv);
   const cal = calendarFile(inv, title);
 
-  const playMusic = (on: boolean) => {
-    if (on && !player.current) player.current = startMusic(tuneOf(inv.music, t.music));
-    else player.current?.setMuted(!on);
-    setMusic(on && !!player.current);
-  };
   // The guest's tap that opens the invitation also starts the music (browsers allow sound only after a tap).
   const open = () => { setOpened(true); setPetalKey((k) => k + 1); if (mode === "full" && !inv.musicOff) playMusic(true); };
   const reveal = () => { if (!revealed) { setRevealed(true); setPetalKey((k) => k + 1); } };
@@ -643,11 +635,12 @@ function ClassicRenderer({ inv, mode = "full", startOpen = false, slug, pass, on
 
       {(opened || startOpen) && !inv.musicOff && (
         <div className="inv-music-wrap">
-          <button type="button" className="inv-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">
-            <span aria-hidden>{music ? "♫" : "♪"}</span>
-            <span className="inv-music-l">{music ? "Music on" : "Play music"}</span>
+          <button type="button" className="inv-music" aria-pressed={musicPlaying(music)} onClick={() => playMusic(!musicPlaying(music))} data-testid="inv-music">
+            <span aria-hidden>{music.state === "on" ? "♫" : "♪"}</span>
+            <span className="inv-music-l">{music.state === "on" ? "Music on" : music.state === "starting" ? "Music…" : "Play music"}</span>
             <span className="sr-only">: {MUSIC[tuneOf(inv.music, t.music)].en}</span>
           </button>
+          <MusicNote music={music} className="inv-music-note" />
         </div>
       )}
 
