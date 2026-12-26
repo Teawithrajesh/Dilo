@@ -26,6 +26,15 @@ another session. This file is the shared memory: **read it at the start, update 
     HEIC photo or the phone's browser). Fixed in the preview: the photo is opened 3 ways (createImageBitmap → blob
     image → data image), HEIC/AVIF is detected with a clear message, and any failure shows a small code (type · size ·
     format · step) for a screenshot. Checked in Chromium, also inside a sandboxed frame with a CSP like Claude's.
+  - Founder's screenshot (26 Dec, Brave on Android): "(image/heic · 0.5 MB · heic · open-abc)" = the photo is **HEIC**,
+    which Chrome/Brave can't open. Fixed in the preview: HEIC is converted to JPEG **on the phone** with the free
+    library **heic-to 1.6.7** (LGPL-3.0, libheif inside; CSP-safe build, no eval), loaded from jsDelivr only when a
+    HEIC photo is chosen; the photo is never uploaded. Checked in Chromium inside a sandboxed frame with a CSP like
+    Claude's, with a stand-in for the CDN (the container can't reach jsDelivr): a 3000×4000 HEIC appeared in 1.4 s as
+    61 KB; a broken HEIC shows a clear message with a code. Not checked: the real CDN and the founder's phone.
+    For the real app heic-to would be a new dependency (founder's approval needed; LGPL notice in the credits).
+  - Preview source saved in `docs/diary-preview/` (not part of the app), because this session's container was replaced
+    and the old scratch files were lost.
   - Next: founder tests the preview, picks fonts/designs and says OK → build it into dilowish.com (new Step 1).
     Old artifacts: handwriting test copy (obsolete) https://claude.ai/artifact/7AQaTTXUWqvR1CF95nF9xe.
 - **26 Dec — My Diary, Step 1: handwriting proof (branch `diary-step1`, PR #122 CLOSED 26 Dec, not merged; cancelled).**

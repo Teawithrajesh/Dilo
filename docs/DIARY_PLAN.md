@@ -393,6 +393,10 @@ page" button; never anyone's real writing).
 - **Opening a photo (learned in the preview, 26 Dec 2026):** the founder's first gallery photo failed to open. The
   real app opens a photo 3 ways (createImageBitmap → `<img>` from a blob URL → `<img>` from a data URL), detects
   HEIC/HEIF/AVIF from the file's first bytes and says so plainly, and shows a short error code when all fail.
+  The founder's photo was HEIC (Brave on Android can't open it). Many Samsung and iPhone photos are HEIC, so the real
+  app converts HEIC to JPEG **on the phone** with **heic-to** (free, LGPL-3.0, libheif inside; the CSP-safe build, loaded
+  only when a HEIC photo is chosen, self-hosted from npm). This is a new dependency: it needs the founder's approval
+  before Step 1, and the LGPL notice goes on the credits page.
 
 ### 7.2a Photo → sketch (founder, 26 Dec 2026; Step 2)
 
