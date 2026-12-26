@@ -42,17 +42,23 @@ test.describe("landing page", () => {
     await noHorizontalScroll(page);
   });
 
-  test("has all its sections (hero, 3 steps, before vs DILO, celebrations, trust, FAQ, final call)", async ({ page }) => {
+  test("has all its sections (hero with the start card, what you can do, 3 steps, before vs DILO, celebrations, trust, FAQ, final call)", async ({ page }) => {
     await expect(page.locator("header")).toHaveCount(1);
-    await expect(page.locator("main > section")).toHaveCount(7);
+    await expect(page.locator("main > section")).toHaveCount(8);
+    await expect(page.locator("#what li")).toHaveCount(4);
+    await expect(page.locator("#what")).toContainText("मेरी डायरी");
+    await expect(page.locator("#what")).toContainText("जल्द · Soon");
     await expect(page.locator("footer")).toHaveCount(1);
   });
 
-  test("Hindi first: the heading, slogan and trust chips; Start free goes to demo sign-in", async ({ page }) => {
+  test("Hindi first: the heading, slogan and trust chips; the start card on this phone copy says it is a demo", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("अपनों के सपने, मिलकर पूरे करें");
     await expect(page.getByText("Connecting Hearts, Creating Happiness")).toBeVisible();
     await expect(page.getByText("💸 DILO पैसे नहीं छूता")).toBeVisible();
-    await page.getByRole("link", { name: /मुफ़्त में शुरू करें · Start free/ }).click();
+    const card = page.getByTestId("start-card");
+    await expect(card.getByTestId("start-demo")).toContainText("dilowish.com");
+    await expect(card.locator("input")).toHaveCount(0); // no form that could not work here
+    await card.getByRole("link", { name: /Demo देखें · Try the demo/ }).click();
     await expect(page).toHaveURL(/\/signin\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try DILO as…");
   });
@@ -64,9 +70,10 @@ test.describe("landing page", () => {
     await expect(page.locator("#how li")).toHaveCount(3);
   });
 
-  test("Sign in button goes to demo sign-in", async ({ page }) => {
-    await page.getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/signin\/$/);
+  test("the header's Sign in jumps to the start card", async ({ page }) => {
+    await page.getByTestId("header-signin").click();
+    await expect(page).toHaveURL(/\/welcome\/#signin$/);
+    await expect(page.getByTestId("start-card")).toBeInViewport();
   });
 
   test("every link points somewhere real", async ({ page, request }) => {

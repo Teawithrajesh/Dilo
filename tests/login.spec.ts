@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Request } from "@playwright/test";
 
 // Real accounts: email + password login on the live build (site/); the email is verified once (10 Dec 2026). Supabase is FAKED — tests never reach the real project.
@@ -262,17 +263,83 @@ test.describe("live site", () => {
     void context;
   });
 
-  test("the password checklist ticks each rule while typing; Start free on the welcome page opens Create account", async ({ page }) => {
+  test("the password checklist ticks each rule while typing; the welcome page's start card opens on Create account", async ({ page }) => {
     await fakeAuth(page);
     await page.goto("/welcome/");
-    await page.getByRole("link", { name: /Start free/ }).click();
-    await expect(page).toHaveURL(/\/login\/\?mode=signup$/);
-    await expect(page.getByTestId("login-signup")).toBeVisible();
+    await expect(page.getByTestId("start-card").getByTestId("login-signup")).toBeVisible();
+    await expect(page.getByTestId("login-tab-signup")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(0);
     await page.getByTestId("signup-password").fill("abc1");
     await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(2);
     await page.getByTestId("signup-password").fill("abcd1234@");
     await expect(page.getByTestId("password-rules").locator("li[data-ok=true]")).toHaveCount(4);
+  });
+
+  test("welcome start card: no robot-check script until you start; create an account and verify, all in the card", async ({ page }) => {
+    const calls = await fakeAuth(page, { name: "Sunita Sharma" });
+    const cf: string[] = [];
+    page.on("request", (r) => { if (r.url().startsWith("https://challenges.cloudflare.com/")) cf.push(r.url()); });
+    await page.goto("/welcome/");
+    const card = page.getByTestId("start-card");
+    await expect(card.getByTestId("login-signup")).toBeVisible();
+    await expect(card.getByTestId("turnstile")).toHaveCount(0);
+    expect(cf).toEqual([]); // most visitors only read the page: nothing loads from Cloudflare for them
+
+    await card.getByLabel("Your name · आपका नाम").fill("Sunita Sharma");
+    await expect(card.getByTestId("turnstile")).toHaveText("passed");
+    await card.getByLabel("Email").fill("sunita@example.com");
+    await card.getByTestId("signup-password").fill("Mehendi@2026");
+    await card.getByTestId("signup-password2").fill("Mehendi@2026");
+    await card.getByRole("button", { name: /Create account ·/ }).click();
+    await expect(card.getByTestId("login-verify")).toContainText("sunita@example.com");
+    await expect(page).toHaveURL(/\/welcome\/$/);
+    expect(authCall(calls, "signup")[0].postDataJSON()).toMatchObject({ email: "sunita@example.com", data: { display_name: "Sunita Sharma" } });
+    expect(await page.evaluate(() => localStorage.getItem("dilo-auth"))).toBeNull(); // not signed in until verified
+
+    await card.getByLabel("Or type the code from the email").fill("123456");
+    await card.getByRole("button", { name: /Continue · आगे बढ़ें/ }).click();
+    await expect(page).toHaveURL(/\/onboarding\/$/); // new account: the short welcome tour first
+  });
+
+  test("welcome: the header's Sign in opens the Sign in tab; signing in goes to the app; next visit shows Open my DILO", async ({ page }) => {
+    await fakeAuth(page, { name: "Sunita Sharma" });
+    await page.goto("/welcome/");
+    await page.getByTestId("header-signin").click();
+    await expect(page).toHaveURL(/#signin$/);
+    const card = page.getByTestId("start-card");
+    await expect(page.getByTestId("login-tab-signin")).toHaveAttribute("aria-selected", "true");
+    await card.getByLabel("Email").fill("sunita@example.com");
+    await card.getByTestId("login-password").fill("wrong-one-1!");
+    await expect(card.getByTestId("turnstile")).toHaveText("passed");
+    await card.getByRole("button", { name: /Sign in · अंदर जाएँ/ }).click();
+    await expect(card.locator("p[role=alert]")).toBeVisible(); // a wrong password says so, nothing pretends to work
+    await expect(page).toHaveURL(/\/welcome\/#signin$/);
+    await card.getByTestId("login-password").fill("Mehendi@2026");
+    await expect(card.getByTestId("turnstile")).toHaveText("passed");
+    await card.getByRole("button", { name: /Sign in · अंदर जाएँ/ }).click();
+    await expect(page).toHaveURL(/\/home\/$/);
+
+    await page.goto("/welcome/");
+    await expect(page.getByTestId("start-open")).toHaveAttribute("href", "/home/");
+    await expect(page.getByTestId("start-card").locator("input")).toHaveCount(0);
+  });
+
+  test("welcome start card: 44 px targets and no accessibility problems", async ({ page }) => {
+    await fakeAuth(page);
+    await page.goto("/welcome/");
+    const card = page.getByTestId("start-card");
+    for (const tab of ["signup", "signin"]) {
+      await page.getByTestId(`login-tab-${tab}`).click();
+      // the tabs fade between colours; check once the fade has finished
+      await expect(page.getByTestId(`login-tab-${tab}`)).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(page.getByTestId(`login-tab-${tab === "signup" ? "signin" : "signup"}`)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      const small = await card.locator("a, button").evaluateAll((els) => els.filter((e) => {
+        const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 44 && !e.closest("p");
+      }).map((e) => e.textContent?.trim()));
+      expect(small, tab).toEqual([]);
+      const r = await new AxeBuilder({ page }).include('[data-testid="start-card"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(r.violations.map((v) => `${tab} ${v.id}`)).toEqual([]);
+    }
   });
 
   test("the account page needs a sign-in", async ({ page }) => {

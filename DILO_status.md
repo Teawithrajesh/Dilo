@@ -6,6 +6,18 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — आसान DILO Step C: sign-up / sign-in card on the Welcome page (branch `easy-start`).**
+  - PR #124 (Step B, "यह क्या है?" strip) was merged. Founder: "अब sign-up sign-in card बनाओ".
+  - The login flow moved from `app/login/page.tsx` into `components/auth/LoginFlow.tsx` (same code, same checks).
+    `/login/` still shows it as a full page (email links go there). `/welcome/` shows it as the start card (`embedded`).
+  - Card: tabs "नया account · Sign up" (default) and "Sign in · अंदर आएँ"; verify-email code also inside the card.
+    Header "Sign in" → `#signin`. Signed-in visitors see "मेरा DILO खोलें". Turnstile loads only once someone starts.
+  - Phone copy (preview, no accounts): the card says it is a demo and links "Demo देखें"; no form.
+  - New section "DILO में आप क्या कर सकते हैं?" (the 4 Home tiles; invitation and gift finder links kept).
+    The sample card + DILO mascot moved to the final call. Password "Show" button is now 44 px.
+  - Tests: landing.spec and login.spec updated + new start-card tests (fake Supabase and fake Turnstile).
+    Note: `docs/notes/start-card.md`.
+  - Next: Step D (bottom tabs) only if the founder agrees.
 - **26 Dec — आसान DILO Step B: "यह क्या है?" strip on every inner page (branch `easy-help`).**
   - PR #123 (Step A, new Home with 4 tiles) was merged by the founder. He then asked: "अब यह क्या है पट्टी बनाओ".
   - `components/app/PageHelp.tsx` + `PAGE_HELP` in `lib/features.ts`: one sentence + 3 steps, "समझ गया, छुपाएँ",
