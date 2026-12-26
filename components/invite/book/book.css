@@ -20,5 +20,6 @@
 .bk-dots button::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgba(243,230,200,.4); }
 .bk-dots button[aria-current]::after { background: var(--bk-gold); inset: 6px; }
 .bk-music { min-height: 40px; padding: .4rem .9rem; border-radius: 999px; border: 1px solid rgba(243,230,200,.5); background: rgba(0,0,0,.2); color: #f3e6c8; font: 600 .8rem var(--font-sans); cursor: pointer; }
+.bk-music-note { max-width: 18rem; padding: .5rem .75rem; border-radius: .8rem; background: #0a1440; color: #fff; font: 600 .78rem/1.4 var(--font-sans); text-align: center; }
 .bk-made { display: flex; align-items: center; gap: .4rem; color: #f3e6c8; font: .75rem var(--font-sans); opacity: .85; }
 .bk-made img { width: 18px; height: auto; }

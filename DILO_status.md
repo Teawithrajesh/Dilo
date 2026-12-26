@@ -6,6 +6,22 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — Invitation music: the button tells the truth (branch `music-honest`).**
+  - Founder: "Invitation card में music नहीं आ रहा". Checked on dilowish.com: all 27 designs play their music in a
+    phone-sized Chromium after the opening tap (files served, no page errors).
+  - Database (read-only, counts and settings only): 4 invitations, all Luxury. **The birthday one (velvet-gift,
+    published 10 Dec) has music off on its live link**, because it was published while still on Basic (Basic has no
+    music; the server removes it at publish). Its draft has music on, so **"Publish changes"** in the builder brings
+    the music back. Not changed by us (the owner publishes). The royal-heritage link (13 Dec) has music on.
+  - Found and fixed: the button said "♫ Music on" even when the phone or browser blocked the sound or the file didn't
+    load. Now `lib/invite/music.ts` reports the real state; the button says "Music on" only while it plays, "Music…"
+    while it loads, and otherwise "Play music" with a short note ("Browser ने आवाज़ रोक दी। ♪ दबाकर चलाएँ।" or
+    "Music नहीं चल सका (code)। Internet देखकर ♪ फिर से दबाएँ।"). One tap tries again (the file is fetched again).
+    Same for the classic designs and the book designs (Passport, Express, Chat, Delivery), via `useMusic` in `book.tsx`.
+  - Tests: new `tests/music-honest.spec.ts` (blocked by the browser; file can't load then real playback; Passport).
+    Note: `docs/notes/music-honest.md`. Full suite: 951 passed, 0 failed, 15 skipped; contrast, types, secrets OK.
+- **26 Dec — PR #127 (My Diary Step 1 + HEIC) merged and live.** Checked on dilowish.com: `/diary/` (noindex) asks to
+  sign in when signed out; the HEIC converter file is served (3.2 MB); `/privacy/` shows v4 and "Free software we use".
 - **26 Dec — My Diary: HEIC photos now work (heic-to, added to PR #127 on branch `diary-app`).**
   - Founder: "heic-to जोड़ो" (T30). PR #127 was still open (not merged), so this went into the same PR: one merge.
     Its Cloudflare "Workers Builds" check fails like on every earlier PR branch (#121–#126); `main` builds fine.

@@ -26,14 +26,20 @@ export const tuneOf = (chosen: unknown, fallback: MusicId): MusicId => (isMusicI
 
 export type Player = { stop: () => void; setMuted: (m: boolean) => void };
 
-/** A recorded track, looped, faded in. Pauses when the tab is hidden. */
-function playFile(src: string): Player | null {
+/** What the guest's music button may say. "on" only once the phone really plays; a browser that blocks the sound,
+ *  or a file that can't load, is shown as such (never "Music on" while it is silent). */
+export type MusicState = "off" | "starting" | "on" | "blocked" | "failed";
+export type MusicReport = (state: MusicState, code?: string) => void;
+
+/** A recorded track, looped, faded in. Pauses when the tab is hidden. Reports its real state to `report`. */
+function playFile(src: string, report: MusicReport): Player | null {
   if (typeof Audio === "undefined") return null;
   const a = new Audio(src);
   a.loop = true;
   a.preload = "auto";
   a.volume = 0;
-  let muted = false, fade = 0;
+  let muted = false, stopped = false, fade = 0;
+  const say: MusicReport = (st, code) => { if (!stopped) report(st, code); };
   const fadeTo = (target: number) => {
     window.clearInterval(fade);
     let steps = 0;
@@ -44,19 +50,31 @@ function playFile(src: string): Player | null {
       if (a.volume === target || ++steps > 20) window.clearInterval(fade);
     }, 100);
   };
-  const play = () => { void a.play().then(() => fadeTo(0.8)).catch(() => {}); };
+  const play = () => {
+    if (a.error) a.load(); // the file failed before (e.g. no internet): fetch it again
+    say("starting");
+    void a.play().then(
+      () => { if (muted || stopped) return; fadeTo(0.8); say("on"); },
+      (e: unknown) => {
+        if (muted || stopped) return;
+        const name = (e as { name?: string } | null)?.name || "error";
+        if (name === "AbortError") return; // a newer play() or pause() replaced this one
+        say(name === "NotAllowedError" ? "blocked" : "failed", a.error ? `media-${a.error.code}` : name);
+      },
+    );
+  };
   play();
   const onHide = () => { if (document.hidden) a.pause(); else if (!muted) play(); };
   document.addEventListener("visibilitychange", onHide);
   return {
-    setMuted(m) { muted = m; if (m) { window.clearInterval(fade); a.pause(); } else play(); },
-    stop() { window.clearInterval(fade); document.removeEventListener("visibilitychange", onHide); a.pause(); a.removeAttribute("src"); a.load(); },
+    setMuted(m) { muted = m; if (m) { window.clearInterval(fade); a.pause(); say("off"); } else play(); },
+    stop() { stopped = true; window.clearInterval(fade); document.removeEventListener("visibilitychange", onHide); a.pause(); a.removeAttribute("src"); a.load(); },
   };
 }
 
-/** Starts looping music. Returns null where audio isn't available. */
-export function startMusic(id: MusicId): Player | null {
-  return playFile(MUSIC[tuneOf(id, "wedding")].src);
+/** Starts looping music and reports what really happens. Returns null where audio isn't available. */
+export function startMusic(id: MusicId, report: MusicReport): Player | null {
+  return playFile(MUSIC[tuneOf(id, "wedding")].src, report);
 }
 
 /** The organiser listens to a track before choosing it: plays the first 15 s once. Returns a stop function. */

@@ -2,7 +2,7 @@
 
 import "./book.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { startMusic, tuneOf, type MusicId, type Player } from "@/lib/invite/music";
+import { startMusic, tuneOf, type MusicId, type MusicState, type Player } from "@/lib/invite/music";
 import { deviceKey, passReplyId, saveReply, type GuestReply } from "@/lib/invite/publish";
 import type { Invitation } from "@/lib/invite/types";
 
@@ -44,17 +44,34 @@ export function useBook(count: number) {
   return { at, dirn, go, bind };
 }
 
+/** The music button's real state ("on" only while the phone plays) and a short code when it can't play. */
+export type MusicView = { state: MusicState; code: string };
+export const musicPlaying = (m: MusicView) => m.state === "on" || m.state === "starting";
+
 /** Background music for a design (starts only after a tap, as browsers require). */
 export function useMusic(inv: Invitation, fallback: MusicId) {
-  const [music, setMusic] = useState(false);
+  const [music, setMusic] = useState<MusicView>({ state: "off", code: "" });
   const player = useRef<Player | null>(null);
-  useEffect(() => () => { player.current?.stop(); player.current = null; }, [inv.music, inv.musicOff]);
+  useEffect(() => () => { player.current?.stop(); player.current = null; setMusic({ state: "off", code: "" }); }, [inv.template, inv.music, inv.musicOff, fallback]);
   const playMusic = (on: boolean) => {
-    if (on && !player.current) player.current = startMusic(tuneOf(inv.music, fallback));
-    else player.current?.setMuted(!on);
-    setMusic(on && !!player.current);
+    if (on && !player.current) {
+      player.current = startMusic(tuneOf(inv.music, fallback), (state, code = "") => setMusic({ state, code }));
+      if (!player.current) setMusic({ state: "failed", code: "no-audio" });
+    } else player.current?.setMuted(!on);
   };
   return { music, playMusic };
+}
+
+/** Said next to the music button when the phone didn't play it (shown, not hidden: the guest can tap again). */
+export function MusicNote({ music, className }: { music: MusicView; className: string }) {
+  if (music.state !== "blocked" && music.state !== "failed") return null;
+  return (
+    <span className={className} role="status" data-testid="inv-music-note" lang="hi">
+      {music.state === "blocked"
+        ? "Browser ने आवाज़ रोक दी। ♪ दबाकर चलाएँ।"
+        : `Music नहीं चल सका${music.code ? ` (${music.code})` : ""}। Internet देखकर ♪ फिर से दबाएँ।`}
+    </span>
+  );
 }
 
 export function BookNav({ at, count, go, label }: { at: number; count: number; go: (i: number) => void; label: (i: number) => string }) {
@@ -69,11 +86,17 @@ export function BookNav({ at, count, go, label }: { at: number; count: number; g
   );
 }
 
-export function BookFooter({ inv, music, playMusic }: { inv: Invitation; music: boolean; playMusic: (on: boolean) => void }) {
+export function BookFooter({ inv, music, playMusic }: { inv: Invitation; music: MusicView; playMusic: (on: boolean) => void }) {
+  const on = musicPlaying(music);
   return (
     <>
       {!inv.musicOff && (
-        <button type="button" className="bk-music" aria-pressed={music} onClick={() => playMusic(!music)} data-testid="inv-music">{music ? "♫ Music on" : "♪ Play music"}</button>
+        <>
+          <button type="button" className="bk-music" aria-pressed={on} onClick={() => playMusic(!on)} data-testid="inv-music">
+            {music.state === "on" ? "♫ Music on" : music.state === "starting" ? "♪ Music…" : "♪ Play music"}
+          </button>
+          <MusicNote music={music} className="bk-music-note" />
+        </>
       )}
       <p className="bk-made">
         {/* eslint-disable-next-line @next/next/no-img-element */}
