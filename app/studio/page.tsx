@@ -11,6 +11,7 @@ import { COMMUNITY_LABEL, templateById, templatesFor, type Community } from "@/l
 import type { Invitation, OccasionId } from "@/lib/invite/types";
 import * as cloud from "@/lib/invite/cloud";
 import { hasSession } from "@/lib/auth";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // Invitation Studio home: pick an occasion, pick a design, or continue a draft.
 // Phase 1 (demo): drafts are kept on this phone; publishing a link comes with real accounts.
@@ -87,6 +88,7 @@ export default function Studio() {
           </Link>
           <Link href="/home/" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-small font-semibold">App</Link>
         </header>
+        <PageHelp className="mx-auto mt-4 max-w-2xl" />
 
         <section className="pt-10 text-center" data-testid="studio-hero">
           <p className="mx-auto w-max rounded-full border border-gold/35 bg-gold/10 px-3 py-1 text-tiny font-bold text-[#ffd27a]">✨ Premium interactive invitations</p>

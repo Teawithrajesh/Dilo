@@ -6,6 +6,18 @@ another session. This file is the shared memory: **read it at the start, update 
 
 ## Right now (updated 26 Dec 2026)
 
+- **26 Dec — आसान DILO Step B: "यह क्या है?" strip on every inner page (branch `easy-help`).**
+  - PR #123 (Step A, new Home with 4 tiles) was merged by the founder. He then asked: "अब यह क्या है पट्टी बनाओ".
+  - `components/app/PageHelp.tsx` + `PAGE_HELP` in `lib/features.ts`: one sentence + 3 steps, "समझ गया, छुपाएँ",
+    then a small "? यह क्या है?" button to open it again. Hidden per page on this device (`dilo-help-hidden`).
+  - In AppShell and DreamShell (all their pages), plus studio, studio editor, business pages + editor, event, gifts.
+    Not on Home (tiles explain), sign-in, letter, admin, feedback, account, guest pages, or the DreamLive canvas
+    editor (the strip pushed the picture off the phone screen; the wallpaper page before it explains).
+  - Also: Hindi text no longer gets wide letter-spacing ("यह क्या है?", "और भी") because it breaks the letters.
+  - Tests: new `tests/page-help.spec.ts`. Note: `docs/notes/page-help.md`. **PR #124.**
+    Full suite: 907 passed, 2 failed (canvas drag, fixed by removing the strip there), 15 skipped; after the fix the
+    canvas, page-help, wallpaper and audit-mobile specs pass.
+  - Next: Step C (Welcome with sign-up / sign-in card) and Step D (bottom tabs), each only after the founder's OK.
 - **26 Dec — आसान DILO: one clear order (plan + design preview only; branch `easy-app`).**
   - Founder: people are confused after login; make one page listing every feature in order with a tap-to-explain,
     premium look; put sign up / sign in where a newcomer expects it; every page should explain itself.

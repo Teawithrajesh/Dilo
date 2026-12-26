@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Glows } from "@/components/landing/Glows";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // Open to everyone, no login needed (founder, 13 Dec 2026: linked from the front page).
 // Gift finder, version 1 (founder, 13 Dec 2026, decision T19): type a product name, model or barcode number, then
@@ -24,6 +25,7 @@ export default function Gifts() {
       <Glows variant="soft" />
       <div className="relative mx-auto max-w-md">
         <Link href="/welcome/" className="inline-flex min-h-11 items-center text-small font-semibold text-white/70">← DILO</Link>
+        <PageHelp className="mt-2" />
         <h1 className="mt-2 font-display text-[1.75rem] font-extrabold">🎁 Gift finder · गिफ़्ट खोजें</h1>
         <p className="mt-1 text-white/70">Type the product, model or barcode number. Then compare it on every shop in one tap. Electronics first.</p>
 

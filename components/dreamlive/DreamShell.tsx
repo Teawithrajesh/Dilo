@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePhoto } from "@/lib/dreamlive/store";
 import { categoryLabel, type Dream } from "@/lib/dreamlive/types";
+import { PageHelp } from "@/components/app/PageHelp";
 
 /** DreamLive frame: works without signing in (T23), so it doesn't use the signed-in AppShell. */
 export function DreamShell({ children, back }: { children: React.ReactNode; back?: { href: string; label: string } }) {
@@ -19,7 +20,10 @@ export function DreamShell({ children, back }: { children: React.ReactNode; back
           <Link href={back?.href ?? "/"} className="inline-flex min-h-11 items-center text-small font-semibold text-white/80">{back?.label ?? "← DILO"}</Link>
         </div>
       </header>
-      <main className="mx-auto max-w-2xl px-4 pt-6">{children}</main>
+      <main className="mx-auto max-w-2xl px-4 pt-6">
+        <PageHelp className="mb-6" />
+        {children}
+      </main>
     </div>
   );
 }

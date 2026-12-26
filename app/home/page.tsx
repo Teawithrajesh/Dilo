@@ -98,7 +98,7 @@ export default function Home() {
       />
 
       <div className="mt-8 flex items-center gap-3">
-        <h2 className="text-tiny font-bold tracking-[0.2em] text-[#e8c473]">और भी · MORE</h2>
+        <h2 className="text-small font-bold text-[#e8c473]">और भी <span className="text-tiny tracking-[0.2em]">· MORE</span></h2>
         <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-[#e8c473]/45 to-transparent" />
       </div>
       {!d_isAdmin && <SparklesCard />}

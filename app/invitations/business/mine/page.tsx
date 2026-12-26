@@ -10,6 +10,7 @@ import { ACCOUNT_PHOTO_LIMIT, syncNow, syncSoon } from "@/lib/biz/cloud";
 import { deleteDraft, duplicateDraft, listDrafts, MAX_DRAFTS, readBook, setFavorite } from "@/lib/biz/store";
 import { bizTemplateById } from "@/lib/biz/templates";
 import type { BizInvite } from "@/lib/biz/types";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // My business invitations: every invitation, with its guests and what happened to it. Live site: kept in the DILO
 // account too (lib/biz/cloud.ts), so the same list shows on every phone the person signs in on.
@@ -118,6 +119,8 @@ export default function MyBusinessInvitations() {
           </div>
           <Link href="/invitations/business/#designs" className="inline-flex min-h-11 items-center rounded-full bg-orange px-5 text-small font-extrabold text-navy" data-testid="biz-new">+ New invitation</Link>
         </div>
+
+        <PageHelp className="mt-4 max-w-2xl" />
 
         {who.live && (
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-small" role="status" data-testid="biz-sync" data-phase={cloud.phase}>

@@ -13,6 +13,7 @@ import { syncSoon } from "@/lib/biz/cloud";
 import { createDraft, deleteDraft, duplicateDraft, listDrafts } from "@/lib/biz/store";
 import { BIZ_TEMPLATES, bizTemplateById } from "@/lib/biz/templates";
 import type { BizInvite } from "@/lib/biz/types";
+import { PageHelp } from "@/components/app/PageHelp";
 
 // Business Invitation Studio, part of the Invitation Studio (/invitations/). Pick a category, pick one of five
 // designs, then edit everything. Live site: made in the person's account (sign-in needed); phone build: demo.
@@ -80,6 +81,7 @@ export default function BusinessStudio() {
           </Link>
           <Link href="/invitations/" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-small font-semibold">All invitations</Link>
         </header>
+        <PageHelp className="mx-auto mt-4 max-w-2xl" />
 
         <section className="pt-10 text-center" data-testid="biz-hero">
           <p className="mx-auto w-max rounded-full border border-gold/35 bg-gold/10 px-3 py-1 text-tiny font-bold text-[#ffd27a]">New · Business &amp; corporate</p>
