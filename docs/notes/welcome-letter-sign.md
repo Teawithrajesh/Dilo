@@ -13,6 +13,18 @@
 ## क्यों बनाया?
 - आपने कहा था कि नाम बदलो और sign लगाओ, या बताओ कि professional welcome letter कैसा होता है।
 
+## दूसरा बदलाव (उसी दिन): letter और professional
+- आपने कहा: letter professional बनाओ, अब तक का सारा काम short में बताओ, और sign छोटा करो।
+- अब letter में दो नए हिस्से हैं:
+  - **"DILO पर आप क्या कर सकते हैं":** परिवार और जश्न, निमंत्रण कार्ड, Business निमंत्रण, सपनों का Wallpaper,
+    मेरी डायरी और रोज़ के लिए। हर एक पर एक लाइन।
+  - **"हमारे वादे":** private groups, पैसे को हाथ नहीं लगाते, और आपकी जानकारी न बेचते हैं, न ads के लिए
+    इस्तेमाल करते हैं। (यह वही बात है जो privacy page पर लिखी है।)
+- फिर आपने कहा "short में लिखो, एक page में आना चाहिए"। अब पूरा letter लगभग 150 शब्दों का है और एक page में आता है।
+  हर काम पर बस एक लाइन। Sign अब छोटा है (पहले से लगभग आधा)।
+- Test यह भी जाँचता है कि letter 170 शब्दों से लंबा न हो।
+- **नियम:** letter में सिर्फ़ वही काम लिखा है जो बन चुका है। नया काम बने, तो `lib/welcomeLetter.ts` में एक लाइन जोड़ें।
+
 ## एक professional welcome letter में क्या होता है?
 1. **Letterhead:** logo और tagline। हमारे letter में DILO logo और "Together, We Make Dreams Come True" है।
 2. **Subject:** "Welcome to DILO, Neha"।

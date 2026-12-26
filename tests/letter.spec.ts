@@ -13,11 +13,24 @@ test("a new member gets the founder's welcome letter and can read it in English 
   await notice.getByRole("link").click();
   await expect(page).toHaveURL(/\/letter\/$/);
   await expect(page.getByTestId("letter-subject")).toHaveText("Welcome to DILO, Neha");
-  await expect(page.getByTestId("letter")).toContainText("Hi Neha,");
-  await expect(page.getByTestId("letter")).toContainText("went into a cupboard and stayed there");
+  await expect(page.getByTestId("letter")).toContainText("Dear Neha,");
+  await expect(page.getByTestId("letter")).toContainText("not into gifts that sit in a cupboard");
   await expect(page.getByTestId("letter")).toContainText("DILO never touches your money");
   // founder's name (26 Dec 2026): Rajesh Kumar, signed in a handwriting-style font, then the printed name and title
-  await expect(page.getByTestId("letter")).toContainText("I'm Rajesh Kumar, and I started DILO");
+  await expect(page.getByTestId("letter")).toContainText("I'm Rajesh Kumar, the founder.");
+  // a short summary of what DILO does today, then the promises (26 Dec 2026)
+  const sections = page.getByTestId("letter-section");
+  await expect(sections).toHaveCount(2);
+  await expect(sections.nth(0).getByRole("heading")).toHaveText("What you can do on DILO");
+  for (const t of ["Family & wishes:", "Invitation cards:", "Business invitations too", "DreamLive:", "My Diary:", "Every day:"]) await expect(sections.nth(0)).toContainText(t);
+  await expect(sections.nth(1).getByRole("heading")).toHaveText("Our promises");
+  await expect(sections.nth(1)).toContainText("We don't sell your details");
+  // short: the whole letter fits one page (founder, 26 Dec 2026)
+  const words = (await page.getByTestId("letter").innerText()).split(/\s+/).filter(Boolean).length;
+  expect(words).toBeLessThanOrEqual(180);
+  // the sign is modest, not a big headline
+  const signPx = await page.getByTestId("letter-sign").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(signPx).toBeLessThanOrEqual(30);
   await expect(page.getByTestId("letter")).not.toContainText("I'm Raj,");
   await expect(page.getByTestId("letter-sign")).toHaveText("Rajesh Kumar");
   await expect(page.getByTestId("letter-sign")).toHaveCSS("font-family", /Great Vibes/);
@@ -25,7 +38,9 @@ test("a new member gets the founder's welcome letter and can read it in English 
   await expect(page.getByTestId("letter")).toContainText("Founder, DILO · dilowish.com");
   await page.getByRole("tab", { name: "हिंदी" }).click();
   await expect(page.getByTestId("letter")).toContainText("नमस्ते Neha जी,");
-  await expect(page.getByTestId("letter")).toContainText("मैं राजेश कुमार हूँ");
+  await expect(page.getByTestId("letter")).toContainText("मैं राजेश कुमार हूँ, DILO का founder।");
+  await expect(page.getByTestId("letter-section").nth(0).getByRole("heading")).toHaveText("DILO पर आप क्या कर सकते हैं");
+  await expect(page.getByTestId("letter-section").nth(1)).toContainText("DILO आपके पैसों को कभी नहीं छूता");
   await expect(page.getByTestId("letter-name")).toHaveText("राजेश कुमार");
   await expect(page.getByTestId("letter")).toHaveAttribute("lang", "hi");
 });

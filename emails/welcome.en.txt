@@ -1,25 +1,23 @@
 Subject: Welcome to DILO, {{first_name}}
 
-Hi {{first_name}},
+Dear {{first_name}},
 
-Thank you for joining DILO. I'm Rajesh Kumar, and I started DILO for a simple reason.
+Thank you for joining DILO. I'm Rajesh Kumar, the founder. DILO helps a family put its love into the one thing someone truly wants, not into gifts that sit in a cupboard.
 
-Think about the last wedding or birthday in your family. Everyone came with love, and everyone brought something. A dinner set. Another wall clock. Three of the same sarees. A few envelopes. The person whose day it was felt grateful, but a lot of those gifts went into a cupboard and stayed there.
+WHAT YOU CAN DO ON DILO
+- Family & wishes: private groups, special days, wish lists, "I gave" records and thank-you cards.
+- Invitation cards: weddings, birthdays and more, with music and RSVP. Business invitations too.
+- DreamLive: turn a dream into your phone wallpaper.
+- My Diary: speak or type. It stays on your phone.
+- Every day: family calendar, horoscope and gift prices.
 
-Now imagine if all that love had gone into one thing they really wanted. The camera your nephew has been saving for. The trip your parents never got to take. A new pair of glasses for Dadi, and a lunch with the whole family around her.
+OUR PROMISES
+- Your groups are private. Only people you approve get in.
+- DILO never touches your money. Give by cash or UPI, and just note it here.
+- We don't sell your details or use them for ads.
 
-That's what DILO is for. When someone you love has a special day, the family can see their dream, add to it together, and watch it come true. Nobody has to give a lot. A little from many people adds up to something that actually matters to them.
+DILO is new. Tell me what to improve from Profile → Send feedback. It comes straight to me.
 
-A few things you should know:
-
-- Your community is private. Only people you approve can get in.
-- DILO never touches your money. You give the way you always do, cash or UPI, and just note it here so everyone can see the dream getting closer.
-- If you'd rather give quietly, you can. Only the organiser will see your name, so they can say thank you.
-
-Here's one small thing you can do today. Think of the next birthday, engagement, wedding or anniversary in your family, and ask that person one question: "What would truly make you happy this year?" Then put that dream on DILO and invite the family.
-
-I'd love to hear how it goes. Write to me from Profile → Send feedback. It comes straight to me.
-
-With warmth,
+Warm regards,
 Rajesh Kumar
 Founder, DILO · dilowish.com
