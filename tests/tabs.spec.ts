@@ -38,7 +38,7 @@ test("five tabs in the new order, each opens its page; Daily is still one tap aw
   await expect(page.getByTestId("daily-hero")).toBeVisible();
 });
 
-test("बनाएँ: every card opens a real page; the diary says Soon and is not a link", async ({ page }) => {
+test("बनाएँ: every card opens a real page", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
   await page.goto("/create/");
   await expect(page.getByTestId("page-help")).toContainText("कुछ भी नया बनाना हो");
@@ -49,8 +49,7 @@ test("बनाएँ: every card opens a real page; the diary says Soon and is 
     const r = await page.request.get(c.href.split("#")[0]);
     expect(r.status(), c.href).toBe(200);
   }
-  await expect(page.getByTestId("create-diary")).toContainText("जल्द · Soon");
-  await expect(page.getByTestId("create-diary").locator("a")).toHaveCount(0);
+  await expect(page.getByTestId("create-diary")).toHaveAttribute("href", "/diary/");
 
   await page.getByTestId("create-invite").click();
   await expect(page).toHaveURL(/\/invitations\/#designs$/);

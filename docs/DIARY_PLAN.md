@@ -7,7 +7,19 @@ The brief was checked against the repo on 26 Dec 2026. It still matches: `main` 
 last migration is `0021_site_visitors`, and the last founder decision is T28. The founder's decisions from the brief
 are recorded as **T29** in `DILO_decisions.md`. The questions he still has to answer are in section 15.
 
-Short version:
+> **Change of direction (26 Dec 2026, founder).** The own-handwriting feature is **cancelled**: "खुद की राइटिंग वाला
+> काम कैंसिल करो". People would find it a headache, and their writing would never match the cut-out letters. New
+> direction: **the person speaks, and the exact words in the language they speak (Hindi or English first) are printed on
+> a stylish diary page in a good-looking handwriting-style font, with one photo per page.** The photo can stay as it is
+> or become a **coloured sketch or a black-and-white sketch** (the person chooses). The date is marked automatically the
+> day writing starts. The DILO logo and "dilowish.com" are on the cover and on every page. Speech: Basic uses the
+> phone's own speech, Premium uses AI transcription (as before). The handwriting proof (Step 1, PR #122) was closed
+> without merging; its branch `diary-step1` is kept for the record. Section 5 is kept below only as history.
+> **First a preview for the founder to try** (a claude.ai link, demo only, nothing uploaded); only after his OK does it
+> get built into dilowish.com as the new Step 1. The text below this box is the original Step 0 plan; where it talks
+> about handwriting, this box wins.
+
+Short version (original Step 0 plan; the handwriting parts are cancelled, see the box above):
 
 - **The hard part is the handwriting.** Learning any handwriting from a random page needs a trained AI model, and DILO
   doesn't have one. Version 1 uses a **guided page** instead: the person copies short rows of letters onto plain paper
@@ -83,15 +95,15 @@ replaces these checks with one function that counts by the uploader (`storage.ob
 | # | Requirement | Step | How |
 |---|---|---|---|
 | R1 | Speak, and the diary writes it | 3 | Browser speech (free) with a typing fallback (section 6) |
-| R2 | Learn the handwriting from a photographed page | 1 | Guided page, cut out on the phone, review screen (section 5) |
-| R3 | Spoken words appear in that handwriting | 1–2 | Layout engine + the person's shapes; missing shapes in a fallback font, with a count |
-| R4 | A photo with the text below | 2 | One photo per entry, pasted-print look, ≤ 250 KB |
+| R2 | ~~Learn the handwriting from a photographed page~~ **Cancelled 26 Dec 2026** (founder) | — | — |
+| R3 | Spoken words appear exactly, in the language spoken, in a good handwriting-style font (26 Dec 2026) | 1 | Hindi + English first; the person can choose from a few fonts that suit both scripts (font choice after the preview) |
+| R4 | A photo with the text below | 1 | **One photo per page** (founder, 26 Dec 2026), pasted-print look, ≤ 200 KB |
 | R5 | Premium look, name on the diary | 2 | Closed hardcover, foil-style name |
 | R6 | Choose the cover and the inside pages | 2 | Cover step in setup + "डायरी का लुक · Diary look" |
 | R7 | Closed hard cover, opens, page by page | 2 | 3D opening, `useBook`, one page on phones, a spread on wide screens |
 | R8 | Date added automatically | 2 | Local date when the page is **started** (section 7.3) |
 | R9 | Lines about the person | 2 | 60+ original lines, from the name and up to 3 chosen words |
-| R10 | Saved and printable in their handwriting | 4, 5 | Account sync; print-ready PDFs (Premium) |
+| R10 | Saved and printable | 4, 5 | Account sync; print-ready PDFs (Premium) |
 | R11 | Only in the person's own login | 2, 4 | Sign-in on the live site, RLS owner-only |
 | R12 | Optional lock; share chosen pages | 4, 5 | 6-digit PIN on the phone; share one page as a picture |
 | R13 | Its own space inside DILO | 2 | `/diary/` with its own frame, a card on Home |
@@ -101,7 +113,8 @@ replaces these checks with one function that counts by the uploader (`storage.ob
 | R17 | Every photo made small automatically, 200–250 KB | 2 | `compressPhoto` with the diary sizes |
 | R18 | Print book = download, Premium only | 5 | Made on the phone, never uploaded |
 | R19 | Terms finished with the feature | 4, 6 | Drafts for the lawyer; general terms in Step 4, membership terms in Step 6 |
-| R20 | Turn the entry's photo into a black-and-white pencil sketch (founder, 26 Dec 2026) | 2 | Made on the phone, the original is kept, switch back any time (section 7.2a) |
+| R20 | Turn the page's photo into a sketch: **coloured or black-and-white**, the person chooses (founder, 26 Dec 2026) | 1 | Made on the phone, the original is kept, switch back any time (section 7.2a) |
+| R21 | DILO logo and "dilowish.com" on the cover and on every page; stylish inside pages (founder, 26 Dec 2026) | 1 | Logo very small, in a corner next to "dilowish.com" (cover: bottom-right; pages: footer), never in the middle; the owner's name is the hero of the cover. 3 page designs to start |
 
 Not in version 1: entries for a past day (unless the founder wants it, Q3), public share links, more than one photo
 per entry, video, voice recordings, an Android app version, and printing or shipping by DILO.
@@ -138,7 +151,11 @@ lib/plans.ts               Basic / Premium limits, the same numbers the database
 
 ---
 
-## 5. Handwriting (`lib/diary/hand/`): the risk to prove in Step 1
+## 5. Handwriting (`lib/diary/hand/`): CANCELLED 26 Dec 2026 (kept as history)
+
+> The founder cancelled this feature on 26 Dec 2026 after Step 1 was built (PR #122, closed without merging; branch
+> `diary-step1` kept). Nothing in this section will be built. The approved font dependency `@fontsource/kalam` stays,
+> now as one of the diary fonts.
 
 ### 5.1 What we promise, honestly
 
@@ -184,12 +201,17 @@ finger), swap with a neighbour, or delete. Shapes DILO derived itself (half form
 ### 5.3 How a letter set is stored
 
 ```
-HandSet { v: 1, scripts: ["deva","latn"], pen: 0.042, slant: -3.5, made: "2026-12-26",
-          glyphs: [ { k: "क", n: 0, d: "M120 40 C…", adv: 610, box: [x0,y0,x1,y1], head: 120, stem: 540 }, … ] }
+HandSet { v: 1, scripts: ["deva","latn"], pen: 85, slant: 0, made: "2026-12-26",
+          glyphs: [ { k: "क", n: 0, d: "120 40 6 -3 …;…", adv: 610, box: [x0,y0,x1,y1], head: [y,x0,x1], stem: 540,
+                      br: 590, src: "photo" }, … ] }
 ```
 
-- `k` = label, `n` = variant number (0, 1, 2), `d` = outline in units of 1/1000 of the letter height (whole numbers),
-  `head` = the top line's height for Hindi letters, `stem` = where the vertical bar is.
+- `k` = label, `n` = variant number (0, 1, 2), `d` = outline in units of 1/1000 of the letter height (whole numbers;
+  each loop is a start point and small steps, loops split by `;`, drawn as smooth curves), `head` = the top line's
+  height and ends for Hindi letters, `stem` = where the vertical bar is, `br` = right edge of the body (where `ा`
+  joins), `pen` = pen width in the same units. Marks also keep their zone (`z`) and anchor (`ax`). `src` says where a
+  shape came from: `photo`, `finger` or `dilo` (made by DILO).
+- (Step 1 code, 26 Dec 2026: this is the real format, `lib/diary/hand/types.ts`.)
 - Size: about 300 to 600 bytes per shape after simplification. The full set of 244 shapes is roughly 75–150 KB; the
   database limit is 400 KB.
 - The set lives in the account (Step 4), private like the entries. It is not a photo, so the photo lock doesn't count it.
@@ -277,6 +299,27 @@ Go if **(a)** he says it looks like his writing and **(b)** all 8 test lines are
 and show the options with costs: more shapes per letter, joined English letters, the printed sheet only, or a paid
 handwriting service (only with a cost estimate and approval).
 
+### 5.8 Step 1 result (26 Dec 2026, branch `diary-step1`)
+
+Built: the hidden page `/diary/hand-test/` (noindex, not linked, not in the sitemap) and `lib/diary/hand/`:
+`sheet.ts` (guided rows), `shape.ts` (clusters and cluster rules), `image.ts` + `read.ts` (photo steps, in a Web Worker
+through `worker.ts` / `client.ts`), `printsheet.ts` (optional A4 sheet with 4 corner squares), `trace.ts` + `letter.ts`
+(outlines, top line, stem, marks), `layout.ts` + `svg.ts` (one placed-shape list; SVG now, PDF in Step 5), `store.ts`
+(this phone only, `dilo-hand-v1`), `sample.ts` (a computer-drawn sample page in Kalam, for tests and the "Try a sample
+page" button; never anyone's real writing).
+
+- Guided rows as built: Hindi 6 rows (58 shapes; the stem rakar is written in `प्र`, the low one in `ट्र`; marks are
+  written on `क`), English 8 rows of 9 (72 shapes).
+- Measured on the sample pages (computer, Chromium): 58/58 Hindi and 72/72 English read in about 0.8–0.9 s a page,
+  also from the printed sheet. Saved set with both scripts: 132 shapes ≈ 46 KB (≈ 350 bytes a shape). Not measured
+  yet on a phone.
+- The 8 test lines: complete and in order with the quick set; line 8 shows `२०२६,` in Kalam with "3 letters missing"
+  and an "Add them" button that opens the finger pad for `२ ० ६`.
+- Known limits: tested only on computer-drawn pages, so real handwriting is the open question (go / no-go); the low
+  rakar (`ट्र`) came out faint on the sample; slant is not measured yet (0); one variant per letter in the quick set;
+  if a phone can't start the Web Worker, the page reads the photo on the main screen (slower) and says so; Kalam loads
+  when the test page opens (it is measured there).
+
 ---
 
 ## 6. Speaking (`lib/diary/speech.ts`, Step 3)
@@ -347,8 +390,20 @@ handwriting service (only with a cost estimate and approval).
   (canvas redraw), never enlarged, placed like a pasted print with the text below. One photo per entry. Before choosing,
   the counter "फ़ोटो 6/10 · 6 of 10 photos" (Step 4A).
 
+- **Opening a photo (learned in the preview, 26 Dec 2026):** the founder's first gallery photo failed to open. The
+  real app opens a photo 3 ways (createImageBitmap → `<img>` from a blob URL → `<img>` from a data URL), detects
+  HEIC/HEIF/AVIF from the file's first bytes and says so plainly, and shows a short error code when all fail.
+  The founder's photo was HEIC (Brave on Android can't open it). Many Samsung and iPhone photos are HEIC, so the real
+  app converts HEIC to JPEG **on the phone** with **heic-to** (free, LGPL-3.0, libheif inside; the CSP-safe build, loaded
+  only when a HEIC photo is chosen, self-hosted from npm). This is a new dependency: it needs the founder's approval
+  before Step 1, and the LGPL notice goes on the credits page.
+
 ### 7.2a Photo → sketch (founder, 26 Dec 2026; Step 2)
 
+- **Changed 26 Dec 2026 (founder):** "रंगीन या ब्लैक एंड वाइट दोनों ऑप्शन दे दो". Three choices under the photo:
+  **असली · Original**, **रंगीन स्केच · Colour sketch** (the photo's own colours, lighter, under the pencil lines) and
+  **ब्लैक एंड वाइट स्केच · B&W sketch**. The preview builds both on the phone. The steps below are for the B&W
+  sketch; the colour sketch multiplies the same pencil lines over a lighter, slightly more saturated copy of the photo.
 - After choosing a photo, two buttons under the preview: **"फ़ोटो · Photo"** and **"स्केच · Sketch"**. Sketch
   turns it into a black-and-white pencil drawing. Three strengths: **हल्का · Light**, **मध्यम · Medium** (default),
   **गहरा · Dark**. The choice can be changed later from the entry, any number of times.
@@ -369,6 +424,10 @@ handwriting service (only with a cost estimate and approval).
 - A try-it page (made on 26 Dec for the founder) shows the effect on any photo from his phone, which stays on his phone.
 
 ### 7.3 The date rule
+
+- **Founder, 26 Dec 2026:** "जब भी कोई लिखने लगे तो उस दिन का डेट रिमेंबर करके खुद वेबसाइट मार्क कर दे". The date is
+  stamped by itself the moment the first word or photo goes on a page. Opening the diary on a new day lands on a fresh
+  page. Writing more on an older page keeps its date and adds a small "बदला गया · edited" note with the day.
 
 - The phone's local date (`todayIso()`) and the start time are stamped when the page is **started**. Stored as `day:
   "YYYY-MM-DD"`, `started: "HH:MM"` and the phone's time-zone offset.
@@ -592,10 +651,11 @@ services). GST and the payment fee are assumptions: ask the CA about GST; the fe
 
 | Step | Work | Needs |
 |---|---|---|
-| **0** | This plan, T29, costs, Hindi note, 8 cover sketches | Founder's approval and the answers in section 15 |
-| **1** | Handwriting proof: hidden demo page, ways A and B, review, drawing of the 8 test lines | Approval of `@fontsource/kalam`; the founder tries it with his own page (go / no-go) |
-| **2** | The book: cover, looks, name, opening, page turning, date, typed entries, photo with the sketch option, lines (phone only) | — |
-| **3** | Speaking (section 6) with the fallback | — |
+| **0** | This plan, T29, costs, Hindi note, 8 cover sketches | Done (PR #121 merged) |
+| ~~1~~ | ~~Handwriting proof~~ | **Cancelled 26 Dec 2026** (PR #122 closed, branch kept) |
+| **Preview** | A claude.ai preview link: speak (Hindi / English) or type, stylish page, 1 photo with original / colour sketch / B&W sketch, automatic date, logo + website, 5 font samples, 3 page designs | The founder tries it on his phone and says OK |
+| **1 (new)** | Speaking + the page, built into dilowish.com: cover, name, opening, page turning, date, speaking (section 6) with the typing fallback, 1 photo with both sketches, the chosen fonts and page designs (phone only) | **Built 26 Dec 2026 (branch `diary-app`)** with Kalam only, all 3 covers and 3 page designs as choices; HEIC photos are converted on the phone with heic-to (founder approved 26 Dec, T30). Any font besides Kalam is a new dependency to approve |
+| **2** | Lines about the person, more covers and page designs, search | — |
 | **4A** | The 10-photo lock for all of DILO: migration 0022, counters, "My photos" | Separate approval to apply 0022 live |
 | **4** | Account: general terms + privacy update, migration 0023, sync, two phones, PIN, sign-out cleanup, delete | Separate approval to apply 0023 live; lawyer's look at the general terms before they go live |
 | **5** | Keep and share: print-ready download (Premium), one-page sharing, search and calendar | Premium parts stay behind the plan check ("Coming soon") |

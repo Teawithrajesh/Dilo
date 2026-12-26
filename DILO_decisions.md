@@ -272,6 +272,39 @@ T29. **(26 Dec 2026) My Diary · मेरी डायरी.** A private diary
        it into a black-and-white pencil sketch. Plan: made on the phone (₹0, no AI, no upload for the effect), three
        strengths, the original is saved and the sketch is drawn from it, so switching back always works
        (`docs/DIARY_PLAN.md` section 7.2a, Step 2).
+     - **(26 Dec 2026) Plan approved, Step 1 started.** Founder: "121 merge kar diya, Step 1 shuru karo" (the answer to
+       "approve the plan and add `@fontsource/kalam` in Step 1?"). So `@fontsource/kalam` 6.0.0 is approved.
+     - **Assumed (26 Dec 2026):** the 7 questions in section 15 were not answered, so the recommendations apply until the
+       founder says otherwise: (1) Premium 60 photos in all of DILO and 60 AI minutes a month; (2) no payment guard inside
+       the private diary, only when a page is shared; (3) no pages for past days in version 1; (4) old entries can be
+       changed, with an "edited" note and the original date; (5) adults only at launch; (6) covers 1, 2, 4, 5, 6, 7
+       (Basic gets 1 and 6); (7) "Premium · जल्द आ रहा है", with no price shown until payment is real.
+     - **(26 Dec 2026, founder) Change of direction: own handwriting CANCELLED.** "खुद की राइटिंग वाला काम को कैंसिल
+       करो… बंदा बस बोल के डायरी लिखे… जो भी वो लैंग्वेज बोले उसको एक्यूरेट वहाँ पर छप जाए। विद इमेजेस।" This replaces
+       the "Speak → own handwriting" bullet above. Now:
+       - The person **speaks**; the exact words, in the language spoken, are printed on the page. **Hindi + English
+         first** (Marathi also works, being Devanagari). Typing stays as the fallback.
+       - **Speech:** Basic = the phone's / browser's own speech (₹0); Premium = AI transcription (only after T7).
+       - **Font:** a good-looking handwriting-style font that suits both Hindi and English ("जो राइटिंग में अच्छा लगे",
+         not a plain basic one). The founder picks from samples in the preview; Kalam is already approved, any other
+         font is a new dependency to approve.
+       - **One photo per page.** The photo can stay as it is or become a **coloured sketch or a black-and-white
+         sketch** — the person chooses ("रंगीन या ब्लैक एंड वाइट दोनों ऑप्शन दे दो").
+       - **Stylish inside pages**, and the **DILO logo and "dilowish.com"** on the cover and on the pages.
+         Founder, same day: the logo must be **very small, in a corner next to dilowish.com, never in the middle of
+         the cover** ("जिसकी डायरी है उसकी वो डायरी दिखनी चाहिए… हमारा ज़्यादा दिखने का नहीं"). The owner's name is
+         the main thing on the cover.
+       - **The date is marked automatically** the day writing starts ("जब भी कोई लिखने लगे तो उस दिन का डेट… खुद
+         मार्क कर दे"); a new day opens a fresh page.
+       - **Preview first:** a claude.ai preview link for the founder to test on his phone; only after his OK is it
+         built into dilowish.com. PR #122 (handwriting proof) was closed without merging; branch `diary-step1` is kept.
+
+T30. **(26 Dec 2026) HEIC photos are converted on the phone with heic-to.** Founder: "heic-to जोड़ो". Many Samsung and
+     iPhone photos are HEIC, which Chrome and Brave can't open (the founder's own photo was one). The free library
+     **heic-to 1.6.7** (LGPL-3.0, libheif inside; the CSP-safe build) turns them into normal photos on the phone. Its
+     ~3 MB code loads only when a HEIC photo is chosen; the photo is never uploaded. Used unchanged, as its own separate
+     file; the LGPL notice and source links are on `/privacy/` ("Free software we use"). Cost: ₹0. First used in My
+     Diary; other photo places can use it later.
 
 ### Templates — open questions (added 9 Dec 2026, to check before taking any money)
 - T7 payment method (founder).

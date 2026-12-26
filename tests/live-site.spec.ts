@@ -44,7 +44,7 @@ test("early access on the live site goes to Supabase with consent", async ({ pag
   await expect(page.getByTestId("early-access-done")).toContainText("You're on the list!");
   expect(calls).toHaveLength(1);
   expect(calls[0].url()).toBe(`${SUPABASE}early_access`);
-  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v3" });
+  expect(calls[0].postDataJSON()).toEqual({ email: "sunita@example.com", name: null, city: "Jaipur", consent: true, consent_text_version: "v4" });
 });
 
 test("an email already on the list is recognised (Supabase says 409)", async ({ page }) => {
@@ -101,7 +101,7 @@ test("the survey on the live site goes to Supabase (insert only) and shows gifts
   const insert = calls.find((c) => c.url() === `${SUPABASE}survey_responses`)!;
   expect(insert.method()).toBe("POST");
   expect(insert.headers()["apikey"]).toMatch(/^sb_publishable_/);
-  expect(insert.postDataJSON()).toMatchObject({ had_group_gift: "no", occasions: null, wishlist_feel: "ok", money_way: "upi", would_use: "yes", hard_times: "together", wants_gift: true, contact: "reena@example.com", consent_text_version: "v3" });
+  expect(insert.postDataJSON()).toMatchObject({ had_group_gift: "no", occasions: null, wishlist_feel: "ok", money_way: "upi", would_use: "yes", hard_times: "together", wants_gift: true, contact: "reena@example.com", consent_text_version: "v4" });
   expect(await page.evaluate(() => localStorage.getItem("dilo-survey"))).toBeNull();
 });
 

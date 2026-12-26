@@ -47,6 +47,14 @@ test("privacy notice explains what, why, where, how long and your rights", async
   await expect(page.getByText("हम Cloudflare Web Analytics से सिर्फ़ गिनती देखते हैं")).toBeVisible();
   const mail = page.getByRole("link", { name: "hello@dilowish.com" });
   await expect(mail).toHaveAttribute("href", "mailto:hello@dilowish.com");
+  // My Diary: stays on the phone; speech may go to the browser's own service; HEIC converted on the phone
+  await expect(page.getByTestId("diary-note")).toContainText("stay only in this browser on your phone");
+  await expect(page.getByTestId("diary-note")).toContainText("DILO itself never records or keeps your voice");
+  // heic-to is LGPL-3.0: notice + source + licence links
+  await expect(page.getByRole("heading", { name: "Free software we use" })).toBeVisible();
+  await expect(page.getByTestId("licences")).toContainText("LGPL-3.0");
+  await expect(page.getByRole("link", { name: "github.com/hoppergee/heic-to" })).toHaveAttribute("href", "https://github.com/hoppergee/heic-to");
+  await expect(page.getByRole("link", { name: "gnu.org/licenses/lgpl-3.0" })).toHaveAttribute("href", "https://www.gnu.org/licenses/lgpl-3.0.html");
 });
 
 test("the demo is kept out of search engines", async ({ request }) => {

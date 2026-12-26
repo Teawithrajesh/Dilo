@@ -24,7 +24,7 @@ test("four big buttons in order, all closed on the first visit", async ({ page }
   }
   await expect(tile(page, "invite")).toContainText("निमंत्रण कार्ड");
   await expect(tile(page, "dream")).toContainText("सपनों का Wallpaper");
-  await expect(tile(page, "diary")).toContainText("जल्द · Soon");
+  await expect(tile(page, "diary")).toContainText("मेरी डायरी");
   await expect(tile(page, "family")).toContainText("परिवार और जश्न");
   // the old long list is gone from the top level: family content waits inside its tile
   await expect(page.getByTestId("community-link")).toHaveCount(0);
@@ -69,12 +69,14 @@ test("every next button goes to a real page", async ({ page }) => {
   for (const t of HOME_TILES) for (const o of t.options ?? []) expect(o.href).toMatch(/^\/[a-z]/);
 });
 
-test("My Diary says it is coming and has no links yet", async ({ page }) => {
+test("My Diary opens today's page or the cover", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
   await tile(page, "diary").click();
-  await expect(panel(page, "diary")).toContainText("My Diary अभी बन रही है");
-  await expect(panel(page, "diary").getByRole("link")).toHaveCount(0);
+  await expect(panel(page, "diary").getByRole("link")).toHaveCount(2);
+  await expect(panel(page, "diary").getByRole("link", { name: /आज का पन्ना/ })).toHaveAttribute("href", "/diary/");
+  await expect(panel(page, "diary").getByRole("link", { name: /नाम और कवर/ })).toHaveAttribute("href", "/diary/#cover");
 });
+
 
 test("family tile holds groups, coming up and dreams; Home remembers the open tile", async ({ page }) => {
   await signInAs(page, "Priya Sharma");
